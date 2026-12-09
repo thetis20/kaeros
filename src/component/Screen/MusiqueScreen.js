@@ -6,6 +6,7 @@ import useTags from '../Hook/useTags';
 import useMediaPreview from '../Hook/useMediaPreview';
 import useNavigationGuard from '../Hook/useNavigationGuard';
 import TagMultiSelect from '../Tag/TagMultiSelect';
+import DurationInput from '../Form/DurationInput';
 import { getFilename, hasSource, resolveAutoFillName } from '../../lib/filename';
 
 const EMPTY_FORM = { name: '', tags: [], startOffsetMs: 0 };
@@ -129,17 +130,16 @@ function MusiqueScreen({ guardRef }) {
                 </div>
                 {errors.src && <div className="invalid-feedback">{errors.src}</div>}
 
-                <label htmlFor="track-start-offset" className="field-label" style={{marginTop: 12, display: 'block'}}>{t('musique.form.startOffset')}</label>
-                <input
-                    type="number"
+                <span className="field-label" style={{marginTop: 12, display: 'block'}}>{t('musique.form.startOffset')}</span>
+                <DurationInput
                     id="track-start-offset"
-                    min="0"
-                    style={{ width: '100%', marginBottom: 10 }}
-                    className={errors.startOffsetMs ? 'is-invalid' : ''}
+                    name="startOffsetMs"
+                    label={t('musique.form.startOffset')}
+                    invalid={!!errors.startOffsetMs}
                     value={value.startOffsetMs ?? ''}
-                    onChange={(e) => {
+                    onChange={(ms) => {
                         setDirty(true);
-                        setValue({ ...value, startOffsetMs: e.target.value });
+                        setValue({ ...value, startOffsetMs: ms });
                         if (errors.startOffsetMs) setErrors({ ...errors, startOffsetMs: undefined });
                     }}
                 />

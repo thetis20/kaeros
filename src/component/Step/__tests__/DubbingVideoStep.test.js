@@ -172,12 +172,12 @@ describe('DubbingVideoStep component', () => {
 
     it('shows the current start offset value, defaulting to 0', () => {
         renderStep();
-        expect(screen.getByText('Début : 0 ms')).toBeTruthy();
+        expect(screen.getByText('Début : 0:00.000')).toBeTruthy();
     });
 
     it('shows the current end offset value when set', () => {
         renderStep({endOffsetMs: '9000'});
-        expect(screen.getByText('Fin : 9000 ms')).toBeTruthy();
+        expect(screen.getByText('Fin : 0:09.000')).toBeTruthy();
     });
 
     it('shows the "until the end" label when the end offset is empty', () => {
@@ -187,8 +187,8 @@ describe('DubbingVideoStep component', () => {
 
     it('does not render the offset fields or the popin while it is closed', () => {
         renderStep();
-        expect(document.querySelector('input[name="startOffsetMs"]')).toBeNull();
-        expect(document.querySelector('input[name="endOffsetMs"]')).toBeNull();
+        expect(document.querySelector('input[name="startOffsetMs.min"]')).toBeNull();
+        expect(document.querySelector('input[name="endOffsetMs.min"]')).toBeNull();
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
@@ -197,8 +197,8 @@ describe('DubbingVideoStep component', () => {
         fireEvent.click(screen.getByLabelText("Configurer le début de l'extrait"));
 
         expect(screen.getByRole('dialog')).toBeTruthy();
-        expect(document.querySelector('input[name="startOffsetMs"]')).toBeTruthy();
-        expect(document.querySelector('input[name="endOffsetMs"]')).toBeNull();
+        expect(document.querySelector('input[name="startOffsetMs.min"]')).toBeTruthy();
+        expect(document.querySelector('input[name="endOffsetMs.min"]')).toBeNull();
     });
 
     it('opens the end offset popin when its gear button is clicked', () => {
@@ -206,8 +206,8 @@ describe('DubbingVideoStep component', () => {
         fireEvent.click(screen.getByLabelText("Configurer la fin de l'extrait"));
 
         expect(screen.getByRole('dialog')).toBeTruthy();
-        expect(document.querySelector('input[name="endOffsetMs"]')).toBeTruthy();
-        expect(document.querySelector('input[name="startOffsetMs"]')).toBeNull();
+        expect(document.querySelector('input[name="endOffsetMs.min"]')).toBeTruthy();
+        expect(document.querySelector('input[name="startOffsetMs.min"]')).toBeNull();
     });
 
     it('closes the popin when its close button is clicked', () => {
@@ -222,20 +222,20 @@ describe('DubbingVideoStep component', () => {
     it('editing the start offset field from the popin updates the value and clears its error', () => {
         const {setValue, setErrors} = renderStep({startOffsetMs: '', errors: {startOffsetMs: 'missing'}});
         fireEvent.click(screen.getByLabelText("Configurer le début de l'extrait"));
-        const startInput = document.querySelector('input[name="startOffsetMs"]');
+        const startInput = document.querySelector('input[name="startOffsetMs.ms"]');
         fireEvent.change(startInput, {target: {value: '100'}});
 
-        expect(setValue).toHaveBeenCalledWith(expect.objectContaining({startOffsetMs: '100'}));
+        expect(setValue).toHaveBeenCalledWith(expect.objectContaining({startOffsetMs: 100}));
         expect(setErrors).toHaveBeenCalledWith(expect.objectContaining({startOffsetMs: undefined}));
     });
 
     it('editing the end offset field from the popin updates the value and clears its error', () => {
         const {setValue, setErrors} = renderStep({endOffsetMs: '', errors: {endOffsetMs: 'missing'}});
         fireEvent.click(screen.getByLabelText("Configurer la fin de l'extrait"));
-        const endInput = document.querySelector('input[name="endOffsetMs"]');
+        const endInput = document.querySelector('input[name="endOffsetMs.ms"]');
         fireEvent.change(endInput, {target: {value: '500'}});
 
-        expect(setValue).toHaveBeenCalledWith(expect.objectContaining({endOffsetMs: '500'}));
+        expect(setValue).toHaveBeenCalledWith(expect.objectContaining({endOffsetMs: 500}));
         expect(setErrors).toHaveBeenCalledWith(expect.objectContaining({endOffsetMs: undefined}));
     });
 
@@ -353,7 +353,7 @@ describe('DubbingVideoStep component', () => {
 
     it('shows the default fade-out recap of 1000 ms when fadeOutMs is not set', () => {
         renderStep();
-        expect(screen.getByText('fondu sortant : 1000 ms')).toBeTruthy();
+        expect(screen.getByText('fondu sortant : 0:01.000')).toBeTruthy();
     });
 
     it('shows "sans fondu sortant" when fadeOutMs is 0', () => {
@@ -363,7 +363,7 @@ describe('DubbingVideoStep component', () => {
 
     it('shows a custom fade-out recap when fadeOutMs is set', () => {
         renderStep({fadeOutMs: '2000'});
-        expect(screen.getByText('fondu sortant : 2000 ms')).toBeTruthy();
+        expect(screen.getByText('fondu sortant : 0:02.000')).toBeTruthy();
     });
 
     it('keeps the fadeOutMs error visible on the row while the popin is closed', () => {
@@ -374,7 +374,7 @@ describe('DubbingVideoStep component', () => {
 
     it('shows the default fade-in recap of 1000 ms when fadeInMs is not set', () => {
         renderStep();
-        expect(screen.getByText('fondu entrant : 1000 ms')).toBeTruthy();
+        expect(screen.getByText('fondu entrant : 0:01.000')).toBeTruthy();
     });
 
     it('shows "sans fondu entrant" when fadeInMs is 0', () => {
@@ -384,13 +384,13 @@ describe('DubbingVideoStep component', () => {
 
     it('shows a custom fade-in recap when fadeInMs is set', () => {
         renderStep({fadeInMs: '2000'});
-        expect(screen.getByText('fondu entrant : 2000 ms')).toBeTruthy();
+        expect(screen.getByText('fondu entrant : 0:02.000')).toBeTruthy();
     });
 
     it('recaps both fades with distinct labels so the two rows cannot be confused', () => {
         renderStep({fadeInMs: '500', fadeOutMs: '1500'});
-        expect(screen.getByText('fondu entrant : 500 ms')).toBeTruthy();
-        expect(screen.getByText('fondu sortant : 1500 ms')).toBeTruthy();
+        expect(screen.getByText('fondu entrant : 0:00.500')).toBeTruthy();
+        expect(screen.getByText('fondu sortant : 0:01.500')).toBeTruthy();
     });
 
     it('keeps the fadeInMs error visible on the row while the popin is closed', () => {

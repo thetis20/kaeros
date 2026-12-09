@@ -1,4 +1,4 @@
-import {extractDurationMs, formatRoundedDuration} from '../duration';
+import {extractDurationMs, formatRoundedDuration, splitMs, joinMs, formatMs} from '../duration';
 
 describe('formatRoundedDuration', () => {
     it.each([
@@ -43,5 +43,46 @@ describe('extractDurationMs', () => {
     it('returns null when the media duration is unknown or the window is empty', () => {
         expect(extractDurationMs({}, null)).toBeNull();
         expect(extractDurationMs({startOffsetMs: 130000}, 120000)).toBeNull();
+    });
+});
+
+describe('splitMs', () => {
+    it('splits a total into minutes, seconds and milliseconds', () => {
+        expect(splitMs(65250)).toEqual({min: '1', sec: '5', ms: '250'});
+        expect(splitMs('1000')).toEqual({min: '0', sec: '1', ms: '0'});
+    });
+
+    it.each([[''], [null], [undefined]])('returns empty parts for %p', (value) => {
+        expect(splitMs(value)).toEqual({min: '', sec: '', ms: ''});
+    });
+});
+
+describe('joinMs', () => {
+    it('sums the parts into milliseconds', () => {
+        expect(joinMs({min: '1', sec: '5', ms: '250'})).toBe(65250);
+        expect(joinMs({min: '', sec: '12', ms: ''})).toBe(12000);
+    });
+
+    it('accepts seconds above 59', () => {
+        expect(joinMs({min: '0', sec: '90', ms: '0'})).toBe(90000);
+    });
+
+    it('returns an empty string when every part is empty', () => {
+        expect(joinMs({min: '', sec: '', ms: ''})).toBe('');
+    });
+
+    it('keeps a negative part so validation can reject it', () => {
+        expect(joinMs({min: '', sec: '', ms: '-1'})).toBe(-1);
+    });
+});
+
+describe('formatMs', () => {
+    it.each([
+        [65250, '1:05.250'],
+        [0, '0:00.000'],
+        ['9000', '0:09.000'],
+        ['', '0:00.000'],
+    ])('%p -> %s', (value, expected) => {
+        expect(formatMs(value)).toBe(expected);
     });
 });

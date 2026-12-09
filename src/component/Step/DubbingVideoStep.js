@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { IconUpload, IconSettings } from '@tabler/icons-react';
 import { getFilename, hasSource, resolveAutoFillName } from '../../lib/filename';
 import { probeDurationMs } from '../../lib/mediaProbe';
-import { extractDurationMs, formatRoundedDuration } from '../../lib/duration';
+import { extractDurationMs, formatMs, formatRoundedDuration } from '../../lib/duration';
 import OffsetDialog from './OffsetDialog';
 
 export function validate(value, t) {
@@ -77,6 +77,14 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
         if (errors[name]) setErrors({...errors, [name]: undefined})
     }
 
+    function setField(name, fieldValue) {
+        setValue({
+            ...value,
+            [name]: fieldValue
+        })
+        if (errors[name]) setErrors({...errors, [name]: undefined})
+    }
+
     function openEnd() {
         setDialog('end');
         const endUnset = value.endOffsetMs === '' || value.endOffsetMs === null || value.endOffsetMs === undefined;
@@ -101,8 +109,8 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
         {errors.file && <div className="invalid-feedback">{errors.file}</div>}
 
         <div className="file-row">
-            <span>{t('step.form.startOffsetValue', {ms: value.startOffsetMs || 0})}</span>
-            <span>{Number(value.fadeInMs ?? 1000) > 0 ? t('step.form.fadeInValue', {ms: value.fadeInMs ?? 1000}) : t('step.form.fadeInNone')}</span>
+            <span>{t('step.form.startOffsetValue', {time: formatMs(value.startOffsetMs || 0)})}</span>
+            <span>{Number(value.fadeInMs ?? 1000) > 0 ? t('step.form.fadeInValue', {time: formatMs(value.fadeInMs ?? 1000)}) : t('step.form.fadeInNone')}</span>
             <button
                 type="button"
                 className="btn btn-icon"
@@ -114,8 +122,8 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
         {errors.fadeInMs && <div className="invalid-feedback">{errors.fadeInMs}</div>}
 
         <div className="file-row">
-            <span>{value.endOffsetMs ? t('step.form.endOffsetValue', {ms: value.endOffsetMs}) : t('step.form.endOffsetNone')}</span>
-            <span>{Number(value.fadeOutMs ?? 1000) > 0 ? t('step.form.fadeOutValue', {ms: value.fadeOutMs ?? 1000}) : t('step.form.fadeOutNone')}</span>
+            <span>{value.endOffsetMs ? t('step.form.endOffsetValue', {time: formatMs(value.endOffsetMs)}) : t('step.form.endOffsetNone')}</span>
+            <span>{Number(value.fadeOutMs ?? 1000) > 0 ? t('step.form.fadeOutValue', {time: formatMs(value.fadeOutMs ?? 1000)}) : t('step.form.fadeOutNone')}</span>
             <button
                 type="button"
                 className="btn btn-icon"
@@ -151,7 +159,7 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
             <OffsetDialog
                 anchor={dialog}
                 value={value}
-                onChange={handleChange}
+                onValueChange={setField}
                 error={dialog === 'start' ? errors.startOffsetMs : errors.endOffsetMs}
                 fadeError={dialog === 'start' ? errors.fadeInMs : errors.fadeOutMs}
                 onClose={() => setDialog(null)}

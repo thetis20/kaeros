@@ -96,16 +96,16 @@
         "label": "Joueurs",
         "help": "Séparer les jouers par un ;"
       },
-      "startOffset": "Début de l'extrait (ms)",
-      "endOffset": "Fin de l'extrait (ms, vide = jusqu'à la fin)",
-      "startOffsetValue": "Début : {{ms}} ms",
-      "endOffsetValue": "Fin : {{ms}} ms",
+      "startOffset": "Début de l'extrait",
+      "endOffset": "Fin de l'extrait (vide = jusqu'à la fin)",
+      "startOffsetValue": "Début : {{time}}",
+      "endOffsetValue": "Fin : {{time}}",
       "endOffsetNone": "Fin : jusqu'à la fin de la vidéo",
-      "fadeOut": "Fondu noir (ms avant la fin)",
-      "fadeOutValue": "fondu sortant : {{ms}} ms",
+      "fadeOut": "Fondu noir (avant la fin)",
+      "fadeOutValue": "fondu sortant : {{time}}",
       "fadeOutNone": "sans fondu sortant",
-      "fadeIn": "Fondu noir (ms après le début)",
-      "fadeInValue": "fondu entrant : {{ms}} ms",
+      "fadeIn": "Fondu noir (après le début)",
+      "fadeInValue": "fondu entrant : {{time}}",
       "fadeInNone": "sans fondu entrant",
       "configureStart": "Configurer le début de l'extrait",
       "configureEnd": "Configurer la fin de l'extrait",
@@ -120,10 +120,10 @@
         "impro": "Doit être un nombre entier positif (1 ou plus).",
         "minutes": "Doit être un nombre entier positif (1 ou plus).",
         "players": "Merci d'indiquer au moins un nom de joueur (séparés par ;).",
-        "startOffset": "Le début doit être un nombre entier positif (en millisecondes).",
-        "endOffset": "La fin doit être un nombre entier supérieur au début.",
-        "fadeOut": "Le fondu doit être un nombre entier positif (en millisecondes).",
-        "fadeIn": "Le fondu doit être un nombre entier positif (en millisecondes)."
+        "startOffset": "Le début doit être une durée positive (millisecondes entières).",
+        "endOffset": "La fin doit être supérieure au début.",
+        "fadeOut": "Le fondu doit être une durée positive (millisecondes entières).",
+        "fadeIn": "Le fondu doit être une durée positive (millisecondes entières)."
       }
     }
   },
@@ -292,14 +292,14 @@
       "createTag": "Créer « {{name}} »",
       "src": "Fichier audio",
       "placeholder": "Rechercher dans mes fichiers",
-      "startOffset": "Démarrage (ms)",
+      "startOffset": "Démarrage",
       "test": "Tester",
       "submit": "Enregistrer",
       "error": {
         "name": "Le nom est obligatoire.",
         "tags": "Veuillez sélectionner au moins un tag.",
         "src": "Un fichier audio est obligatoire.",
-        "startOffset": "Le point de départ doit être un nombre entier positif (en millisecondes)."
+        "startOffset": "Le point de départ doit être une durée positive (millisecondes entières)."
       }
     },
     "edit": "Modifier",
@@ -355,5 +355,10 @@
       "time": "Nouveau time",
       "battle-royal": "Nouveau battle royal"
     }
+  },
+  "duration": {
+    "minutes": "Minutes",
+    "seconds": "Secondes",
+    "milliseconds": "Millisecondes"
   }
 }

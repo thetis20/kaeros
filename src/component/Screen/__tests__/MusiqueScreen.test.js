@@ -39,6 +39,10 @@ describe('MusiqueScreen', () => {
         fireEvent.mouseDown(within(dropdown).getByRole('button', {name}));
     }
 
+    function setOffsetPart(part, value) {
+        fireEvent.change(document.querySelector(`input[name="startOffsetMs.${part}"]`), {target: {value}});
+    }
+
     it('shows validation errors and does not save when the add form is submitted empty', () => {
         render(<MusiqueScreen/>);
         fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
@@ -56,10 +60,10 @@ describe('MusiqueScreen', () => {
         selectTag('Disco');
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
         fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
-        fireEvent.change(screen.getByLabelText('Démarrage (ms)'), {target: {value: '-1'}});
+        setOffsetPart('ms', '-1');
         fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
 
-        expect(screen.getByText('Le point de départ doit être un nombre entier positif (en millisecondes).')).toBeTruthy();
+        expect(screen.getByText('Le point de départ doit être une durée positive (millisecondes entières).')).toBeTruthy();
         expect(window.electronAPI.trackSave).not.toHaveBeenCalled();
     });
 
@@ -70,12 +74,40 @@ describe('MusiqueScreen', () => {
         selectTag('Disco');
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
         fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
-        fireEvent.change(screen.getByLabelText('Démarrage (ms)'), {target: {value: '250'}});
+        setOffsetPart('ms', '250');
         fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
 
         expect(window.electronAPI.trackSave).toHaveBeenCalledWith(expect.objectContaining({
-            startOffsetMs: '250',
+            startOffsetMs: 250,
         }));
+    });
+
+    it('saves the start offset as milliseconds when entered in minutes and seconds', () => {
+        render(<MusiqueScreen/>);
+        seedTags(TAGS);
+        fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
+        selectTag('Disco');
+        const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
+        fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
+        setOffsetPart('min', '1');
+        setOffsetPart('sec', '5');
+        fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+
+        expect(window.electronAPI.trackSave).toHaveBeenCalledWith(expect.objectContaining({
+            startOffsetMs: 65000,
+        }));
+    });
+
+    it('displays an existing start offset split into minutes, seconds and milliseconds', () => {
+        render(<MusiqueScreen/>);
+        seedTracks([
+            {id: 't1', name: 'Générique', src: '/tmp/t1.mp3', tags: ['tag1'], startOffsetMs: 250},
+        ]);
+        fireEvent.click(screen.getByRole('button', {name: 'Modifier'}));
+
+        expect(document.querySelector('input[name="startOffsetMs.min"]').value).toBe('0');
+        expect(document.querySelector('input[name="startOffsetMs.sec"]').value).toBe('0');
+        expect(document.querySelector('input[name="startOffsetMs.ms"]').value).toBe('250');
     });
 
     it('does not show the test-playback button when no audio source is selected yet', () => {
@@ -89,7 +121,7 @@ describe('MusiqueScreen', () => {
         global.URL.revokeObjectURL = jest.fn();
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
         fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
-        fireEvent.change(screen.getByLabelText('Démarrage (ms)'), {target: {value: '250'}});
+        setOffsetPart('ms', '250');
 
         fireEvent.click(screen.getByRole('button', {name: 'Tester'}));
         const previewEl = document.querySelector('audio');

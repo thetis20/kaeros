@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { previewWindow, fadeWindow, fadeOpacity, fadeInWindow, fadeInOpacity } from '../../lib/mediaWindow';
 import useMediaPreview from '../Hook/useMediaPreview';
 import BlackFadeOverlay from '../Media/BlackFadeOverlay';
+import DurationInput from '../Form/DurationInput';
 
-function OffsetDialog({ anchor, value, onChange, error, fadeError, onClose }) {
+function OffsetDialog({ anchor, value, onValueChange, error, fadeError, onClose }) {
     const { t } = useTranslation();
     const { mediaRef: previewRef, play } = useMediaPreview();
     const inputRef = useRef(null);
@@ -58,28 +59,24 @@ function OffsetDialog({ anchor, value, onChange, error, fadeError, onClose }) {
             <div className="confirm-dialog-box" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
                 <h3>{fieldLabel}</h3>
 
-                <input
-                    type="number"
-                    min="0"
-                    ref={inputRef}
-                    aria-label={fieldLabel}
-                    className={error ? 'is-invalid' : ''}
-                    value={fieldValue}
+                <DurationInput
+                    inputRef={inputRef}
                     name={fieldName}
-                    onChange={onChange}
+                    label={fieldLabel}
+                    value={fieldValue}
+                    invalid={!!error}
+                    onChange={(ms) => onValueChange(fieldName, ms)}
                 />
                 {error && <div className="invalid-feedback">{error}</div>}
 
                 <div>
                     <span className="field-label">{fadeLabel}</span>
-                    <input
-                        type="number"
-                        min="0"
-                        aria-label={fadeLabel}
-                        className={fadeError ? 'is-invalid' : ''}
-                        value={fadeValue}
+                    <DurationInput
                         name={fadeFieldName}
-                        onChange={onChange}
+                        label={fadeLabel}
+                        value={fadeValue}
+                        invalid={!!fadeError}
+                        onChange={(ms) => onValueChange(fadeFieldName, ms)}
                     />
                     {fadeError && <div className="invalid-feedback">{fadeError}</div>}
                 </div>

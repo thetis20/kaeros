@@ -10,7 +10,7 @@ import VideoStep, {validate as validateVideo} from '../Step/VideoStep';
 import TimeStep, {validate as validateTime} from '../Step/TimeStep';
 import BattleRoyalStep, {validate as validateBattleRoyal} from '../Step/BattleRoyalStep';
 import useNavigationGuard from '../Hook/useNavigationGuard';
-import {checkLocalSteps, messageKeyFor} from '../../lib/mediaCheck';
+import {checkLocalSteps, issueName, messageKeyFor} from '../../lib/mediaCheck';
 
 const MEDIA_CHECK_DEBOUNCE_MS = 300;
 
@@ -109,7 +109,7 @@ function SessionCreationScreen({workflowId, onDone, guardRef}) {
         }
     }, [workflowId, fetchedSteps]);
 
-    const stepsSignature = steps.map(s => s.id + '|' + (s.src ?? '') + '|' + (s.file?.name ?? '')).join(',');
+    const stepsSignature = steps.map(s => [s.id, s.src ?? '', s.file?.name ?? '', s.revealSrc ?? '', s.revealFile?.name ?? ''].join('|')).join(',');
 
     useEffect(() => {
         let cancelled = false;
@@ -118,7 +118,7 @@ function SessionCreationScreen({workflowId, onDone, guardRef}) {
                 if (cancelled) return;
                 const nextIssues = {};
                 results.forEach(issue => {
-                    if (issue.code !== 'ok') nextIssues[issue.stepId] = issue;
+                    if (issue.code !== 'ok' && !nextIssues[issue.stepId]) nextIssues[issue.stepId] = issue;
                 });
                 setMediaIssuesByStepId(nextIssues);
             }).catch(() => {});
@@ -280,7 +280,7 @@ function SessionCreationScreen({workflowId, onDone, guardRef}) {
                                 {mediaIssue && (
                                     <span
                                         className="media-badge-error"
-                                        title={t(messageKeyFor(mediaIssue.code), {path: mediaIssue.src, name: mediaIssue.name})}
+                                        title={t(messageKeyFor(mediaIssue.code), {path: mediaIssue.src, name: issueName(mediaIssue, t)})}
                                     >
                                         <IconAlertTriangle size={14}/>
                                         {t('mediaCheck.badge')}
@@ -312,7 +312,7 @@ function SessionCreationScreen({workflowId, onDone, guardRef}) {
                                     />
                                     {mediaIssue && (
                                         <div className="media-error">
-                                            {t(messageKeyFor(mediaIssue.code), {path: mediaIssue.src, name: mediaIssue.name})}
+                                            {t(messageKeyFor(mediaIssue.code), {path: mediaIssue.src, name: issueName(mediaIssue, t)})}
                                         </div>
                                     )}
                                 </div>

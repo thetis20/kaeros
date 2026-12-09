@@ -7,6 +7,7 @@ jest.mock('../../../lib/mediaCheck', () => ({
     checkWorkflowMedia: jest.fn(),
     hasIssues: jest.fn((results) => results.some((result) => result.code !== 'ok')),
     messageKeyFor: jest.fn((code) => `mediaCheck.error.${code}`),
+    issueName: jest.fn((issue) => issue.name),
 }));
 
 describe('useSessionLaunch', () => {

@@ -42,4 +42,13 @@ describe('sourcesFromStep', () => {
             {id: 's3', kind: 'step', stepId: 's3', name: 'Dubbing', src: '/tmp/a.mov'},
         ]);
     });
+
+    it('adds the end image of a dubbing-video step as a second entry', () => {
+        const step = {id: 's3', type: 'dubbing-video', name: 'Dubbing', src: '/tmp/a.mov', revealSrc: '/tmp/end.png'};
+
+        expect(sourcesFromStep(step)).toEqual([
+            {id: 's3', kind: 'step', stepId: 's3', name: 'Dubbing', src: '/tmp/a.mov'},
+            {id: 's3:reveal', kind: 'step', stepId: 's3', name: 'Dubbing', src: '/tmp/end.png', role: 'reveal', type: 'image'},
+        ]);
+    });
 });

@@ -341,6 +341,7 @@
       "timeout": "Fichier trop lent à charger (disque réseau ou externe ?) : {{name}}",
       "check-failed": "La vérification des fichiers a échoué, impossible de garantir la session"
     },
+    "revealName": "{{name}} (image de fin)",
     "badge": "Fichier inutilisable",
     "banner": "{{count}} étape(s) ont un fichier inutilisable",
     "dialog": {

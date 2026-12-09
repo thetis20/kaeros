@@ -4,8 +4,8 @@ import SessionCreationScreen from '../SessionCreationScreen';
 import {checkLocalSteps} from '../../../lib/mediaCheck';
 
 jest.mock('../../../lib/mediaCheck', () => ({
+    ...jest.requireActual('../../../lib/mediaCheck'),
     checkLocalSteps: jest.fn(),
-    messageKeyFor: (code) => `mediaCheck.error.${code}`,
 }));
 
 describe('SessionCreationScreen - new session, local step list', () => {

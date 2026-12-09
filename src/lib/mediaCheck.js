@@ -20,6 +20,10 @@ export function messageKeyFor(code) {
     return `mediaCheck.error.${code}`;
 }
 
+export function issueName(issue, t) {
+    return issue.role === 'reveal' ? t('mediaCheck.revealName', {name: issue.name}) : issue.name;
+}
+
 export function hasIssues(results) {
     return results.some((result) => result.code !== 'ok');
 }
@@ -58,25 +62,38 @@ export async function checkWorkflowMedia(workflowId) {
     return entries.map((entry) => probedById.get(entry.id) || entry);
 }
 
+function localSources(step) {
+    const sources = [{id: step.id, stepId: step.id, name: step.name, src: step.src, file: step.file, type: step.type}];
+    if (step.type === 'dubbing-video' && (step.revealFile || step.revealSrc)) {
+        sources.push({
+            id: `${step.id}:reveal`,
+            stepId: step.id,
+            name: step.name,
+            src: step.revealSrc,
+            file: step.revealFile,
+            type: 'image',
+            role: 'reveal',
+        });
+    }
+    return sources;
+}
+
 export async function checkLocalSteps(steps) {
-    const mediaSteps = steps.filter((step) => MEDIA_STEP_TYPES.includes(step.type));
-    const stepsWithoutFile = mediaSteps.filter((step) => !step.file);
+    const sources = steps
+        .filter((step) => MEDIA_STEP_TYPES.includes(step.type))
+        .flatMap(localSources);
+    const sourcesWithoutFile = sources.filter((source) => !source.file);
 
     let diskResults = [];
-    if (stepsWithoutFile.length > 0) {
-        const items = stepsWithoutFile.map((step) => ({id: step.id, src: step.src}));
+    if (sourcesWithoutFile.length > 0) {
+        const items = sourcesWithoutFile.map((source) => ({id: source.id, src: source.src}));
         diskResults = await window.electronAPI.mediaCheckPaths(items);
     }
     const diskCodeById = new Map(diskResults.map((result) => [result.id, result.code]));
 
-    const candidates = mediaSteps.map((step) => ({
-        id: step.id,
-        stepId: step.id,
-        name: step.name,
-        src: step.src,
-        file: step.file,
-        type: step.type,
-        code: step.file ? 'ok' : (diskCodeById.get(step.id) || 'missing'),
+    const candidates = sources.map((source) => ({
+        ...source,
+        code: source.file ? 'ok' : (diskCodeById.get(source.id) || 'missing'),
     }));
 
     const toProbe = candidates.filter((candidate) => candidate.code === 'ok');
@@ -90,5 +107,6 @@ export async function checkLocalSteps(steps) {
         src: candidate.src,
         code: probedCodeById.get(candidate.id) || candidate.code,
         type: candidate.type,
+        ...(candidate.role ? {role: candidate.role} : {}),
     }));
 }

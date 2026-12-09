@@ -1,4 +1,4 @@
-import {checkWorkflowMedia, checkLocalSteps, hasIssues, messageKeyFor} from '../mediaCheck';
+import {checkWorkflowMedia, checkLocalSteps, hasIssues, issueName, messageKeyFor} from '../mediaCheck';
 import {probeAll} from '../mediaProbe';
 
 jest.mock('../mediaProbe', () => ({
@@ -19,6 +19,14 @@ describe('mediaCheck', () => {
         it('builds the i18n key from the error code', () => {
             expect(messageKeyFor('missing')).toBe('mediaCheck.error.missing');
             expect(messageKeyFor('decode-failed')).toBe('mediaCheck.error.decode-failed');
+        });
+    });
+
+    describe('issueName', () => {
+        it('suffixes the step name for an end image issue', () => {
+            const t = (key, {name}) => `${key}:${name}`;
+            expect(issueName({name: 'Step 1'}, t)).toBe('Step 1');
+            expect(issueName({name: 'Step 1', role: 'reveal'}, t)).toBe('mediaCheck.revealName:Step 1');
         });
     });
 
@@ -123,6 +131,37 @@ describe('mediaCheck', () => {
             expect(results).toEqual([
                 {id: 's1', stepId: 's1', name: 'Step 1', src: '/tmp/missing.png', code: 'missing', type: 'image'},
             ]);
+        });
+
+        it('checks the end image of a dubbing-video step as a separate image entry', async () => {
+            window.electronAPI.mediaCheckPaths.mockResolvedValue([
+                {id: 's1', src: '/tmp/clip.mp4', code: 'ok'},
+                {id: 's1:reveal', src: '/tmp/end.png', code: 'missing'},
+            ]);
+            const steps = [{id: 's1', type: 'dubbing-video', name: 'Step 1', src: '/tmp/clip.mp4', revealSrc: '/tmp/end.png'}];
+
+            const results = await checkLocalSteps(steps);
+
+            expect(window.electronAPI.mediaCheckPaths).toHaveBeenCalledWith([
+                {id: 's1', src: '/tmp/clip.mp4'},
+                {id: 's1:reveal', src: '/tmp/end.png'},
+            ]);
+            expect(results).toEqual([
+                {id: 's1', stepId: 's1', name: 'Step 1', src: '/tmp/clip.mp4', code: 'ok', type: 'dubbing-video'},
+                {id: 's1:reveal', stepId: 's1', name: 'Step 1', src: '/tmp/end.png', code: 'missing', type: 'image', role: 'reveal'},
+            ]);
+        });
+
+        it('probes a freshly picked end image directly, without the disk stage', async () => {
+            window.electronAPI.mediaCheckPaths.mockResolvedValue([{id: 's1', src: '/tmp/clip.mp4', code: 'ok'}]);
+            const revealFile = new File(['x'], 'end.png', {type: 'image/png'});
+            const steps = [{id: 's1', type: 'dubbing-video', name: 'Step 1', src: '/tmp/clip.mp4', revealFile}];
+
+            await checkLocalSteps(steps);
+
+            expect(window.electronAPI.mediaCheckPaths).toHaveBeenCalledWith([{id: 's1', src: '/tmp/clip.mp4'}]);
+            const probedItems = probeAll.mock.calls[0][0];
+            expect(probedItems).toContainEqual(expect.objectContaining({id: 's1:reveal', file: revealFile, type: 'image'}));
         });
 
         it('probes a step with a saved src once the disk stage passes', async () => {

@@ -19,6 +19,13 @@ describe('MediaErrorDialog', () => {
         expect(screen.getByText(/Fichier vide \(0 octet\) : \/amb\.mp3/)).toBeTruthy();
     });
 
+    it('labels a faulty end image with the step name and "image de fin"', () => {
+        const issues = [{id: 'e1:reveal', kind: 'step', name: 'Doublage 1', src: '/end.png', code: 'missing', role: 'reveal'}];
+        render(<MediaErrorDialog issues={issues} onClose={() => {}}/>);
+
+        expect(screen.getByText(/Doublage 1 \(image de fin\) — Fichier introuvable : \/end\.png/)).toBeTruthy();
+    });
+
     it('hides a group when it has no entries', () => {
         const issues = [{id: 'e1', kind: 'step', name: 'Etape 1', src: '/missing.mp4', code: 'missing'}];
         render(<MediaErrorDialog issues={issues} onClose={() => {}}/>);

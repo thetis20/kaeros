@@ -1,7 +1,7 @@
 import 'react';
 import {useEffect, useRef} from 'react';
 import {useTranslation} from 'react-i18next';
-import {messageKeyFor} from '../../lib/mediaCheck';
+import {issueName, messageKeyFor} from '../../lib/mediaCheck';
 
 function MediaErrorDialog({issues, onClose}) {
     const {t} = useTranslation();
@@ -29,7 +29,7 @@ function MediaErrorDialog({issues, onClose}) {
                 <ul style={{margin: 0, paddingLeft: 18}}>
                     {entries.map((entry) => (
                         <li key={entry.id} style={{color: 'var(--text-secondary)'}}>
-                            {entry.name} — {t(messageKeyFor(entry.code), {path: entry.src, name: entry.name})}
+                            {issueName(entry, t)} — {t(messageKeyFor(entry.code), {path: entry.src, name: issueName(entry, t)})}
                         </li>
                     ))}
                 </ul>

@@ -1,6 +1,6 @@
 import 'react';
 import {useTranslation} from 'react-i18next';
-import {IconMinus, IconPlus, IconPlayerPlay, IconPlayerPause, IconRepeat, IconRepeatOff} from '@tabler/icons-react';
+import {IconMinus, IconPlus, IconPlayerPlay, IconPlayerPause, IconRepeat, IconRepeatOff, IconPhoto} from '@tabler/icons-react';
 import useSession from '../Hook/useSession';
 import BattleRoyalStepController from '../Controller/BattleRoyalStepController';
 
@@ -39,8 +39,19 @@ function RegieLiveController() {
                             type="button"
                             className="btn btn-icon"
                             aria-label={track.paused ? t('regie.controller.play') : t('regie.controller.pause')}
+                            title={track.paused ? t('regie.controller.shortcut.play') : t('regie.controller.shortcut.pause')}
                             onClick={track.paused ? session.play : session.pause}
                         >{track.paused ? <IconPlayerPlay/> : <IconPlayerPause/>}</button>
+                        {track.revealSrc && (
+                            <button
+                                type="button"
+                                className="btn btn-icon"
+                                aria-label={t('regie.controller.reveal')}
+                                title={t('regie.controller.shortcut.reveal')}
+                                disabled={!track.canReveal()}
+                                onClick={session.reveal}
+                            ><IconPhoto/></button>
+                        )}
                     </div>
                 </>
             );
@@ -61,6 +72,7 @@ function RegieLiveController() {
                             type="button"
                             className="btn btn-icon"
                             aria-label={track.paused ? t('regie.controller.play') : t('regie.controller.pause')}
+                            title={track.paused ? t('regie.controller.shortcut.play') : t('regie.controller.shortcut.pause')}
                             onClick={track.paused ? session.play : session.pause}
                         >{track.paused ? <IconPlayerPlay/> : <IconPlayerPause/>}</button>
                         <button
@@ -84,6 +96,7 @@ function RegieLiveController() {
                             type="button"
                             className="btn btn-icon"
                             aria-label={t('regie.controller.improPrevious')}
+                            title={t('regie.controller.shortcut.minus')}
                             onClick={session.minus}
                             disabled={!session.canMinus()}
                         ><IconMinus/></button>
@@ -91,6 +104,7 @@ function RegieLiveController() {
                             type="button"
                             className="btn btn-icon"
                             aria-label={t('regie.controller.improNext')}
+                            title={t('regie.controller.shortcut.plus')}
                             onClick={session.plus}
                             disabled={!session.canPlus()}
                         ><IconPlus/></button>

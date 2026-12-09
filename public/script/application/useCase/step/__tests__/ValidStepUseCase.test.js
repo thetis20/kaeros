@@ -138,6 +138,38 @@ describe('ValidStepUseCase', () => {
         });
     });
 
+    describe('dubbing-video reveal', () => {
+        it('defaults revealScale to 80 when omitted, null or empty', () => {
+            expect(validStepUseCase.execute({name: 'Step One', type: 'dubbing-video'}).revealScale).toBe(80);
+            expect(validStepUseCase.execute({name: 'Step One', type: 'dubbing-video', revealScale: null}).revealScale).toBe(80);
+            expect(validStepUseCase.execute({name: 'Step One', type: 'dubbing-video', revealScale: ''}).revealScale).toBe(80);
+        });
+
+        it('coerces a numeric string revealScale and accepts the bounds', () => {
+            expect(validStepUseCase.execute({name: 'Step One', type: 'dubbing-video', revealScale: '40'}).revealScale).toBe(40);
+            expect(validStepUseCase.execute({name: 'Step One', type: 'dubbing-video', revealScale: 0}).revealScale).toBe(0);
+            expect(validStepUseCase.execute({name: 'Step One', type: 'dubbing-video', revealScale: 100}).revealScale).toBe(100);
+        });
+
+        it('rejects out-of-range or non-integer revealScale', () => {
+            expect(() => validStepUseCase.execute({name: 'Step One', type: 'dubbing-video', revealScale: -1})).toThrow('Invalid dubbing reveal scale');
+            expect(() => validStepUseCase.execute({name: 'Step One', type: 'dubbing-video', revealScale: 101})).toThrow('Invalid dubbing reveal scale');
+            expect(() => validStepUseCase.execute({name: 'Step One', type: 'dubbing-video', revealScale: 12.5})).toThrow('Invalid dubbing reveal scale');
+        });
+
+        it('normalizes an empty or missing revealSrc to null and keeps a set one', () => {
+            expect(validStepUseCase.execute({name: 'Step One', type: 'dubbing-video'}).revealSrc).toBeNull();
+            expect(validStepUseCase.execute({name: 'Step One', type: 'dubbing-video', revealSrc: ''}).revealSrc).toBeNull();
+            expect(validStepUseCase.execute({name: 'Step One', type: 'dubbing-video', revealSrc: '/tmp/r.png'}).revealSrc).toBe('/tmp/r.png');
+        });
+
+        it('does not touch reveal fields on a step of another type', () => {
+            const result = validStepUseCase.execute({name: 'Step One', type: 'image'});
+            expect(result.revealSrc).toBeUndefined();
+            expect(result.revealScale).toBeUndefined();
+        });
+    });
+
     describe('dubbing-video fadeInMs', () => {
         it('defaults fadeInMs to 1000 when omitted, null or empty', () => {
             const step = {name: 'Step One', type: 'dubbing-video'};

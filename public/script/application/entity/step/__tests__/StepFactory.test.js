@@ -52,6 +52,20 @@ describe('StepFactory', () => {
         expect(step.endOffsetMs).toBeNull();
     });
 
+    it('preserves revealSrc and revealScale of a dubbing-video step, defaulting to null and 80', () => {
+        const base = {type: 'dubbing-video', id: 's1', name: 'Step One', src: '/tmp/video.mp4', description: 'd', time: '2min', createdAt, updatedAt};
+
+        const step = StepFactory.fromData({...base, revealSrc: '/tmp/reveal.png', revealScale: 55});
+        expect(step.revealSrc).toBe('/tmp/reveal.png');
+        expect(step.revealScale).toBe(55);
+        expect(step.createdAt).toBe(createdAt);
+        expect(step.updatedAt).toBe(updatedAt);
+
+        const legacy = StepFactory.fromData(base);
+        expect(legacy.revealSrc).toBeNull();
+        expect(legacy.revealScale).toBe(80);
+    });
+
     it('reconstructs an image step', () => {
         const step = StepFactory.fromData({type: 'image', id: 's1', name: 'Step One', src: '/tmp/img.png', createdAt, updatedAt});
         expect(step).toBeInstanceOf(ImageStep);

@@ -2,6 +2,7 @@ import Track from "./Track"
 
 export const STATUS_DESCRIPTION = "STATUS_DESCRIPTION"
 export const STATUS_RUNNING = "STATUS_RUNNING"
+export const STATUS_REVEAL = "STATUS_REVEAL"
 
 export default class DubbingVideoTrack extends Track {
     constructor(track) {
@@ -17,17 +18,30 @@ export default class DubbingVideoTrack extends Track {
         this.status = track.status || STATUS_DESCRIPTION
         this.currentTime = track.currentTime || 0
         this.duration = track.duration || 0
+        this.revealSrc = track.revealSrc || null
+        this.revealScale = track.revealScale === undefined || track.revealScale === null ? 80 : track.revealScale
     }
 
     canPlay() {
-        return this.paused
+        return this.status !== STATUS_REVEAL && this.paused
     }
 
     canPause() {
-        return !this.paused
+        return this.status !== STATUS_REVEAL && !this.paused
+    }
+
+    canReveal() {
+        return !!this.revealSrc && this.status === STATUS_RUNNING
+    }
+
+    reveal() {
+        window.electronAPI.trackChange({status: STATUS_REVEAL, paused: true})
     }
 
     play() {
+        if (this.status === STATUS_REVEAL) {
+            return
+        }
         const changes = {paused: false}
         if (this.status === STATUS_DESCRIPTION) {
             changes.status = STATUS_RUNNING

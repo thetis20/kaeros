@@ -10,6 +10,8 @@ class DubbingVideoTrack extends Track {
         this.endOffsetMs = step.endOffsetMs
         this.fadeOutMs = step.fadeOutMs
         this.fadeInMs = step.fadeInMs
+        this.revealSrc = step.revealSrc
+        this.revealScale = step.revealScale
         this.paused = true
     }
 }

@@ -52,6 +52,20 @@ class ValidStepUseCase {
                 step.fadeInMs = fadeInMs;
             }
 
+            if (step.revealSrc === undefined || step.revealSrc === null || step.revealSrc === '') {
+                step.revealSrc = null;
+            }
+
+            if (step.revealScale === undefined || step.revealScale === null || step.revealScale === '') {
+                step.revealScale = 80;
+            } else {
+                const revealScale = Number(step.revealScale);
+                if (!Number.isInteger(revealScale) || revealScale < 0 || revealScale > 100) {
+                    throw new Error('Invalid dubbing reveal scale');
+                }
+                step.revealScale = revealScale;
+            }
+
             if (step.endOffsetMs !== null && step.endOffsetMs <= step.startOffsetMs) {
                 throw new Error('Invalid dubbing offsets range');
             }

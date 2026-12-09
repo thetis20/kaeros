@@ -121,12 +121,10 @@ class ImportWorkflowUseCase {
         delete stepData.updatedAt;
 
         if (MEDIA_TYPES.includes(stepData.type)) {
-            const relative = await this._resolveMedia(stepData.src, tmpDir);
-            const to = path.join(mediaDir, relative.name);
-            if (!copies.some((copy) => copy.to === to)) {
-                copies.push({from: relative.from, to});
+            stepData.src = await this._stageMedia(stepData.src, tmpDir, mediaDir, copies);
+            if (stepData.revealSrc) {
+                stepData.revealSrc = await this._stageMedia(stepData.revealSrc, tmpDir, mediaDir, copies);
             }
-            stepData.src = to;
         }
 
         try {
@@ -139,6 +137,15 @@ class ImportWorkflowUseCase {
         } catch (err) {
             throw new ImportError('step');
         }
+    }
+
+    async _stageMedia(src, tmpDir, mediaDir, copies) {
+        const relative = await this._resolveMedia(src, tmpDir);
+        const to = path.join(mediaDir, relative.name);
+        if (!copies.some((copy) => copy.to === to)) {
+            copies.push({from: relative.from, to});
+        }
+        return to;
     }
 
     /**

@@ -21,6 +21,12 @@ export default class Track {
         return false
     }
 
+    canReveal() {
+        return false
+    }
+
+    reveal() {}
+
     plus() {
         if (this.canPlus()) {
             window.electronAPI.trackChange({

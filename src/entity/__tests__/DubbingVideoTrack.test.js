@@ -1,4 +1,4 @@
-import DubbingVideoTrack, {STATUS_DESCRIPTION, STATUS_RUNNING} from '../DubbingVideoTrack';
+import DubbingVideoTrack, {STATUS_DESCRIPTION, STATUS_RUNNING, STATUS_REVEAL} from '../DubbingVideoTrack';
 
 describe('DubbingVideoTrack', () => {
     beforeEach(() => {
@@ -74,5 +74,33 @@ describe('DubbingVideoTrack', () => {
         expect(new DubbingVideoTrack({src: '/tmp/video.mp4', fadeInMs: 2500}).fadeInMs).toBe(2500);
         expect(new DubbingVideoTrack({}).fadeInMs).toBe(1000);
         expect(new DubbingVideoTrack({fadeInMs: 0}).fadeInMs).toBe(0);
+    });
+
+    it('defaults revealSrc to null and revealScale to 80', () => {
+        const track = new DubbingVideoTrack({});
+        expect(track.revealSrc).toBeNull();
+        expect(track.revealScale).toBe(80);
+        expect(new DubbingVideoTrack({revealSrc: '/tmp/a.png', revealScale: 50}).revealScale).toBe(50);
+        expect(new DubbingVideoTrack({revealScale: null}).revealScale).toBe(80);
+    });
+
+    it('canReveal requires a reveal image and STATUS_RUNNING', () => {
+        expect(new DubbingVideoTrack({revealSrc: '/tmp/a.png', status: STATUS_RUNNING}).canReveal()).toBe(true);
+        expect(new DubbingVideoTrack({revealSrc: '/tmp/a.png', status: STATUS_DESCRIPTION}).canReveal()).toBe(false);
+        expect(new DubbingVideoTrack({status: STATUS_RUNNING}).canReveal()).toBe(false);
+        expect(new DubbingVideoTrack({revealSrc: '/tmp/a.png', status: STATUS_REVEAL}).canReveal()).toBe(false);
+    });
+
+    it('reveal() switches to STATUS_REVEAL paused', () => {
+        new DubbingVideoTrack({revealSrc: '/tmp/a.png', status: STATUS_RUNNING}).reveal();
+        expect(window.electronAPI.trackChange).toHaveBeenCalledWith({status: STATUS_REVEAL, paused: true});
+    });
+
+    it('cannot play or pause in STATUS_REVEAL and play() is a no-op', () => {
+        const track = new DubbingVideoTrack({status: STATUS_REVEAL, paused: true});
+        expect(track.canPlay()).toBe(false);
+        expect(track.canPause()).toBe(false);
+        track.play();
+        expect(window.electronAPI.trackChange).not.toHaveBeenCalled();
     });
 });

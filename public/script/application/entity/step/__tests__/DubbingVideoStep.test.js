@@ -4,7 +4,7 @@ describe('DubbingVideoStep entity', () => {
     it('assigns id, name, src, description, time, startOffsetMs, endOffsetMs, fadeOutMs, fadeInMs, createdAt and updatedAt from the constructor', () => {
         const createdAt = new Date('2024-01-01T00:00:00.000Z');
         const updatedAt = new Date('2024-01-02T00:00:00.000Z');
-        const step = new DubbingVideoStep('s1', 'Step One', '/tmp/video.mp4', 'A description', '2min', 250, 5000, 2000, 1500, createdAt, updatedAt);
+        const step = new DubbingVideoStep('s1', 'Step One', '/tmp/video.mp4', 'A description', '2min', 250, 5000, 2000, 1500, '/tmp/reveal.png', 60, createdAt, updatedAt);
 
         expect(step.id).toBe('s1');
         expect(step.name).toBe('Step One');
@@ -16,6 +16,8 @@ describe('DubbingVideoStep entity', () => {
         expect(step.endOffsetMs).toBe(5000);
         expect(step.fadeOutMs).toBe(2000);
         expect(step.fadeInMs).toBe(1500);
+        expect(step.revealSrc).toBe('/tmp/reveal.png');
+        expect(step.revealScale).toBe(60);
         expect(step.createdAt).toBe(createdAt);
         expect(step.updatedAt).toBe(updatedAt);
     });
@@ -27,6 +29,8 @@ describe('DubbingVideoStep entity', () => {
         expect(step.endOffsetMs).toBeNull();
         expect(step.fadeOutMs).toBe(1000);
         expect(step.fadeInMs).toBe(1000);
+        expect(step.revealSrc).toBeNull();
+        expect(step.revealScale).toBe(80);
         expect(step.createdAt).toBeInstanceOf(Date);
         expect(step.updatedAt).toBeInstanceOf(Date);
     });

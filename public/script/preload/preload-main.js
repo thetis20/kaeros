@@ -54,6 +54,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
             value.src = webUtils.getPathForFile(value.file)
             delete value.file
         }
+        if (value.revealFile !== undefined) {
+            if (value.revealFile) {
+                value.revealSrc = webUtils.getPathForFile(value.revealFile)
+            }
+            delete value.revealFile
+        }
         ipcRenderer.send('step-save-main', {workflowId, value, afterIndex})
     },
     sessionFetch: () => ipcRenderer.send('session-fetch'),

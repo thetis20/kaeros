@@ -39,6 +39,8 @@ export default class Session {
         this.canMinus = this.canMinus.bind(this);
         this.plus = this.plus.bind(this);
         this.minus = this.minus.bind(this);
+        this.canReveal = this.canReveal.bind(this);
+        this.reveal = this.reveal.bind(this);
         this.play = this.play.bind(this);
         this.pause = this.pause.bind(this);
         this.stop = this.stop.bind(this);
@@ -85,6 +87,16 @@ export default class Session {
     minus() {
         if (this.track.canMinus()) {
             this.track.minus();
+        }
+    }
+
+    canReveal() {
+        return this.track.canReveal()
+    }
+
+    reveal() {
+        if (this.track.canReveal()) {
+            this.track.reveal();
         }
     }
 

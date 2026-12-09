@@ -74,6 +74,37 @@ describe('ImportWorkflowUseCase', () => {
         await expect(fs.access(ctx.getTmp())).rejects.toThrow();
     });
 
+    it('imports the revealSrc of a dubbing-video step as an absolute path and copies the file', async () => {
+        const m = manifest([
+            {type: 'dubbing-video', name: 'D', src: 'media/1-clip.mp4', description: 'd', time: '2min', revealSrc: 'media/2-reveal.png', revealScale: 60},
+            {type: 'dubbing-video', name: 'E', src: 'media/1-clip.mp4', description: 'd', time: '2min', revealSrc: null},
+        ]);
+        const ctx = build(m, {'media/1-clip.mp4': 'VID', 'media/2-reveal.png': 'REV'});
+
+        const result = await ctx.useCase.execute('/in.zip');
+
+        expect(result.ok).toBe(true);
+        const steps = ctx.createStepUseCase.execute.mock.calls.map((c) => c[1]);
+        const dir = path.join(mediaRoot, result.workflowId);
+        expect(steps[0].revealSrc).toBe(path.join(dir, '2-reveal.png'));
+        expect(steps[0].revealScale).toBe(60);
+        expect(await fs.readFile(path.join(dir, '2-reveal.png'), 'utf8')).toBe('REV');
+        expect(steps[1].revealSrc).toBeNull();
+        expect(steps[1].revealScale).toBe(80);
+    });
+
+    it('rejects a revealSrc escaping media/', async () => {
+        const m = manifest([
+            {type: 'dubbing-video', name: 'D', src: 'media/1-clip.mp4', description: 'd', time: '2min', revealSrc: '../session.json'},
+        ]);
+        const ctx = build(m, {'media/1-clip.mp4': 'VID'});
+
+        const result = await ctx.useCase.execute('/in.zip');
+
+        expect(result).toEqual({ok: false, error: 'invalid'});
+        expect(ctx.createStepUseCase.execute).not.toHaveBeenCalled();
+    });
+
     it('rejects an invalid format', async () => {
         const ctx = build(manifest([], {format: 'other'}));
         expect(await ctx.useCase.execute('/in.zip')).toEqual({ok: false, error: 'invalid'});

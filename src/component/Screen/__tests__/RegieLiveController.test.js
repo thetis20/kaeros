@@ -204,3 +204,43 @@ describe('RegieLiveController - battle-royal tab', () => {
         });
     });
 });
+
+describe('RegieLiveController - dubbing-video reveal', () => {
+    const revealName = /Afficher l'image|regie\.controller\.reveal/;
+    const makeSession = (track) => {
+        window.session = {track: {type: 'dubbing-video', src: '/tmp/video.mp4', currentTime: 0, duration: 10, paused: true, ...track}, steps: [{id: 's1', name: 'Sketch', type: 'dubbing-video'}], index: 0};
+    };
+
+    beforeEach(() => {
+        window.electronAPI = {trackChange: jest.fn()};
+    });
+    afterEach(() => {
+        delete window.session;
+    });
+
+    it('has no reveal button without revealSrc', () => {
+        makeSession({status: 'STATUS_RUNNING'});
+        render(<RegieLiveController/>);
+        expect(screen.queryByRole('button', {name: revealName})).toBeNull();
+    });
+
+    it('disables the reveal button during the description', () => {
+        makeSession({status: 'STATUS_DESCRIPTION', revealSrc: '/tmp/a.png'});
+        render(<RegieLiveController/>);
+        expect(screen.getByRole('button', {name: revealName})).toBeDisabled();
+    });
+
+    it('reveals the image on click once the extract is running', () => {
+        makeSession({status: 'STATUS_RUNNING', revealSrc: '/tmp/a.png'});
+        render(<RegieLiveController/>);
+        fireEvent.click(screen.getByRole('button', {name: revealName}));
+        expect(window.electronAPI.trackChange).toHaveBeenCalledWith({status: 'STATUS_REVEAL', paused: true});
+    });
+
+    it('shows the keyboard shortcuts in the button titles', () => {
+        makeSession({status: 'STATUS_RUNNING', paused: true, revealSrc: '/tmp/a.png'});
+        render(<RegieLiveController/>);
+        expect(screen.getByRole('button', {name: revealName})).toHaveAttribute('title', "Afficher l'image (Entrée)");
+        expect(screen.getByTitle('Lecture (Espace)')).toBeInTheDocument();
+    });
+});

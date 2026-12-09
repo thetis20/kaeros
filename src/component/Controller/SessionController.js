@@ -19,6 +19,15 @@ function SessionController({display}) {
                 case ' ':
                     session.play()
                     break;
+                case 'Enter':
+                    if (['BUTTON', 'INPUT', 'TEXTAREA', 'SELECT'].includes(event.target?.tagName)) {
+                        break;
+                    }
+                    if (session.canReveal()) {
+                        event.preventDefault()
+                        session.reveal()
+                    }
+                    break;
                 case 'ArrowRight':
                     session.next()
                     break;
@@ -48,12 +57,12 @@ function SessionController({display}) {
         <Fragment>
             <p style={{fontWeight: 500, fontSize: 15, margin: '0 0 12px'}}>{t('session.name')}</p>
             <div className="top-bar">
-                {session.canMinus() && <button type="button" className="btn btn-icon" aria-label="minus" onClick={session.minus}><IconMinus/></button>}
-                {session.hasPrevious() && <button type="button" className="btn btn-icon" aria-label="previous" onClick={session.previous}><IconPlayerTrackPrev/></button>}
-                {track.canPlay() && <button type="button" className="btn btn-icon btn-accent" aria-label="play" onClick={session.play}><IconPlayerPlay/></button>}
-                {track.canPause() && <button type="button" className="btn btn-icon btn-accent" aria-label="pause" onClick={session.pause}><IconPlayerPause/></button>}
-                {session.hasNext() && <button type="button" className="btn btn-icon" aria-label="next" onClick={session.next}><IconPlayerTrackNext/></button>}
-                {session.canPlus() && <button type="button" className="btn btn-icon" aria-label="plus" onClick={session.plus}><IconPlus/></button>}
+                {session.canMinus() && <button type="button" className="btn btn-icon" aria-label="minus" title={t('regie.controller.shortcut.minus')} onClick={session.minus}><IconMinus/></button>}
+                {session.hasPrevious() && <button type="button" className="btn btn-icon" aria-label="previous" title={t('regie.controller.shortcut.previous')} onClick={session.previous}><IconPlayerTrackPrev/></button>}
+                {track.canPlay() && <button type="button" className="btn btn-icon btn-accent" aria-label="play" title={t('regie.controller.shortcut.play')} onClick={session.play}><IconPlayerPlay/></button>}
+                {track.canPause() && <button type="button" className="btn btn-icon btn-accent" aria-label="pause" title={t('regie.controller.shortcut.pause')} onClick={session.pause}><IconPlayerPause/></button>}
+                {session.hasNext() && <button type="button" className="btn btn-icon" aria-label="next" title={t('regie.controller.shortcut.next')} onClick={session.next}><IconPlayerTrackNext/></button>}
+                {session.canPlus() && <button type="button" className="btn btn-icon" aria-label="plus" title={t('regie.controller.shortcut.plus')} onClick={session.plus}><IconPlus/></button>}
                 <button type="button" className="btn btn-icon" aria-label={t('regie.controller.stop')} onClick={() => setShowStopConfirm(true)}><IconPlayerStop/></button>
                 {showStopConfirm && (
                     <ConfirmDialog

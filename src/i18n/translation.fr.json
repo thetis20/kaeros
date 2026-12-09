@@ -72,6 +72,10 @@
       "background": {
         "label": "Afficher l'image de fond"
       },
+      "reveal": {
+        "label": "Image de fin (optionnelle)",
+        "remove": "Retirer"
+      },
       "description": "Description de l'extrait",
       "type": {
         "label": "Type",
@@ -260,6 +264,7 @@
       "imagePreview": "Aperçu image plein écran",
       "dubbingPreview": "Lecture vidéo (muet)",
       "videoPreview": "Lecture vidéo",
+      "reveal": "Afficher l'image",
       "impro": "Impro {{current}} / {{total}}",
       "improPrevious": "Impro précédente",
       "improNext": "Impro suivante",
@@ -268,6 +273,15 @@
       "loopOn": "Désactiver la boucle",
       "loopOff": "Activer la boucle",
       "stop": "Arrêter la session",
+      "shortcut": {
+        "play": "Lecture (Espace)",
+        "pause": "Pause (Espace)",
+        "previous": "Étape précédente (←)",
+        "next": "Étape suivante (→)",
+        "plus": "Plus (↑)",
+        "minus": "Moins (↓)",
+        "reveal": "Afficher l'image (Entrée)"
+      },
       "stopConfirm": {
         "title": "Arrêter la session ?",
         "message": "La diffusion en cours sera coupée.",

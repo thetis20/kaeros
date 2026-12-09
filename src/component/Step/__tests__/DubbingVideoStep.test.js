@@ -116,7 +116,7 @@ describe('DubbingVideoStep component', () => {
 
     it('shows the placeholder label when no file is set', () => {
         renderStep();
-        expect(screen.getByText('Rechercher dans mes fichiers')).toBeTruthy();
+        expect(screen.getAllByText('Rechercher dans mes fichiers')).toHaveLength(2);
     });
 
     it('picking a file updates the value and clears the file error', () => {
@@ -397,5 +397,41 @@ describe('DubbingVideoStep component', () => {
         renderStep({errors: {fadeInMs: 'invalide'}});
         expect(screen.getByText('invalide')).toBeTruthy();
         expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('picking a reveal image sets revealFile without touching the main file', () => {
+        const {setValue} = renderStep();
+        const file = new File(['img'], 'fin.png', {type: 'image/png'});
+        fireEvent.change(document.getElementById('step-reveal-file-step-1'), {target: {files: [file]}});
+
+        expect(setValue).toHaveBeenCalledWith(expect.objectContaining({revealFile: file}));
+        expect(setValue.mock.calls[0][0].file).toBeUndefined();
+    });
+
+    it('hides the reveal controls while no reveal image is set', () => {
+        renderStep();
+        expect(screen.queryByText('Retirer')).toBeNull();
+        expect(document.getElementById('step-reveal-scale-step-1')).toBeNull();
+    });
+
+    it('shows the reveal file name and the default scale of 80', () => {
+        renderStep({revealSrc: '/media/fin.png'});
+        expect(screen.getByText('fin.png')).toBeTruthy();
+        expect(document.getElementById('step-reveal-scale-step-1').value).toBe('80');
+        expect(screen.getByText('80 %')).toBeTruthy();
+    });
+
+    it('the remove button clears the reveal image', () => {
+        const {setValue} = renderStep({revealSrc: '/media/fin.png'});
+        fireEvent.click(screen.getByText('Retirer'));
+
+        expect(setValue).toHaveBeenCalledWith(expect.objectContaining({revealFile: undefined, revealSrc: null}));
+    });
+
+    it('the reveal slider sets revealScale', () => {
+        const {setValue} = renderStep({revealSrc: '/media/fin.png'});
+        fireEvent.change(document.getElementById('step-reveal-scale-step-1'), {target: {value: '55'}});
+
+        expect(setValue).toHaveBeenCalledWith(expect.objectContaining({revealScale: 55}));
     });
 });

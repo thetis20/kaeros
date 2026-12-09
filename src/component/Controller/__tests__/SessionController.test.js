@@ -32,6 +32,14 @@ describe('SessionController', () => {
         expect(window.electronAPI.trackChange).toHaveBeenCalledWith({paused: false});
     });
 
+    it('shows the keyboard shortcut of each button in its title', () => {
+        window.session = {track: {type: 'time', paused: true, status: 'STATUS_RUNNING', count: 1, impro: 5}, steps: [{id: 's1', name: 'Step 1'}, {id: 's2', name: 'Step 2'}], index: 0};
+        render(<SessionController/>);
+
+        expect(screen.getByRole('button', {name: 'play'})).toHaveAttribute('title', 'Lecture (Espace)');
+        expect(screen.getByRole('button', {name: 'next'})).toHaveAttribute('title', 'Étape suivante (→)');
+    });
+
     it('jumps to an upcoming step when it is clicked in the step list', () => {
         window.session = {
             track: {type: 'time', paused: true, status: 'STATUS_RUNNING', count: 1, impro: 5},
@@ -127,5 +135,42 @@ describe('SessionController - stop session', () => {
 
         expect(window.electronAPI.sessionStop).not.toHaveBeenCalled();
         expect(screen.queryByText('Arrêter la session ?')).toBeNull();
+    });
+});
+
+describe('SessionController - Enter key', () => {
+    beforeEach(() => {
+        window.electronAPI = {trackChange: jest.fn(), sessionStop: jest.fn()};
+    });
+    afterEach(() => {
+        delete window.session;
+    });
+
+    const dubbing = (status, revealSrc) => ({
+        track: {type: 'dubbing-video', src: '/tmp/v.mp4', paused: true, status, revealSrc},
+        steps: [{id: 's1', name: 'Sketch', type: 'dubbing-video'}],
+        index: 0,
+    });
+
+    it('reveals the image on Enter when allowed', () => {
+        window.session = dubbing('STATUS_RUNNING', '/tmp/a.png');
+        render(<SessionController display={false}/>);
+        fireEvent.keyDown(document, {key: 'Enter'});
+        expect(window.electronAPI.trackChange).toHaveBeenCalledWith({status: 'STATUS_REVEAL', paused: true});
+    });
+
+    it('ignores Enter when there is nothing to reveal', () => {
+        window.session = dubbing('STATUS_RUNNING', null);
+        render(<SessionController display={false}/>);
+        fireEvent.keyDown(document, {key: 'Enter'});
+        expect(window.electronAPI.trackChange).not.toHaveBeenCalled();
+    });
+
+    it('ignores Enter coming from a button', () => {
+        window.session = dubbing('STATUS_RUNNING', '/tmp/a.png');
+        render(<button>x</button>);
+        render(<SessionController display={false}/>);
+        fireEvent.keyDown(screen.getByRole('button', {name: 'x'}), {key: 'Enter'});
+        expect(window.electronAPI.trackChange).not.toHaveBeenCalled();
     });
 });

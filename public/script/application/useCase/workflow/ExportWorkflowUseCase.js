@@ -51,12 +51,18 @@ class ExportWorkflowUseCase {
             if (sourcesFromStep(step).length === 0) {
                 return data;
             }
-            if (!relativeBySource.has(step.src)) {
-                const name = `media/${relativeBySource.size + 1}-${path.basename(step.src)}`;
-                relativeBySource.set(step.src, name);
-                files.push({source: step.src, name});
+            const relativeFor = (source) => {
+                if (!relativeBySource.has(source)) {
+                    const name = `media/${relativeBySource.size + 1}-${path.basename(source)}`;
+                    relativeBySource.set(source, name);
+                    files.push({source, name});
+                }
+                return relativeBySource.get(source);
+            };
+            data.src = relativeFor(step.src);
+            if (step.revealSrc) {
+                data.revealSrc = relativeFor(step.revealSrc);
             }
-            data.src = relativeBySource.get(step.src);
             return data;
         });
 

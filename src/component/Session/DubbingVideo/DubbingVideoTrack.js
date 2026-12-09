@@ -1,7 +1,9 @@
 import 'react';
-import {STATUS_DESCRIPTION, STATUS_RUNNING} from '../../../entity/DubbingVideoTrack'
+import {STATUS_DESCRIPTION, STATUS_RUNNING, STATUS_REVEAL} from '../../../entity/DubbingVideoTrack'
 import DescriptionDubbingVideo from "./DescriptionDubbingVideo";
 import RunningDubbingVideo from "./RunningDubbingVideo";
+import {ImageStage} from "../ImageTrack";
+import {toFileUrl} from "../../../lib/mediaUrl";
 
 function DubbingVideoTrack({track, index}) {
 
@@ -10,6 +12,8 @@ function DubbingVideoTrack({track, index}) {
             return <DescriptionDubbingVideo track={track} index={index}/>
         case STATUS_RUNNING:
             return <RunningDubbingVideo track={track}/>
+        case STATUS_REVEAL:
+            return <ImageStage url={toFileUrl(track.revealSrc)} scale={track.revealScale ?? 80} background={true} alt={track.name}/>
         default:
             return null
     }

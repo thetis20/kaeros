@@ -19,7 +19,6 @@ function DurationInput({ value, onChange, name, label, invalid, inputRef, id }) 
         const current = joinMs(parts);
         const incoming = value === undefined || value === null || value === '' ? '' : Number(value);
         if (current !== incoming) setParts(splitMs(value));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [value]);
 
     function handlePartChange(key, partValue) {

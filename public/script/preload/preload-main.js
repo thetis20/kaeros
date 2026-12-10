@@ -76,4 +76,5 @@ contextBridge.exposeInMainWorld('electronAPI', {
     workflowExport: (id) => ipcRenderer.invoke('workflow-export', id),
     workflowImport: () => ipcRenderer.invoke('workflow-import'),
     appUninstall: () => ipcRenderer.invoke('app-uninstall'),
+    historicalDayFetch: (date) => ipcRenderer.invoke('historical-day-fetch', date),
 })

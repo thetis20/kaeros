@@ -20,7 +20,8 @@ const {
     checkWorkflowMediaUseCase,
     exportWorkflowUseCase,
     importWorkflowUseCase,
-    uninstallAppUseCase
+    uninstallAppUseCase,
+    getHistoricalDayUseCase
 } = require('../infrastructure/useCase.js');
 const Workflow = require('../application/entity/Workflow.js');
 const StepFactory = require('../application/entity/step/StepFactory.js');
@@ -89,6 +90,7 @@ class MainWindow {
             ipcMain.removeHandler('workflow-export')
             ipcMain.removeHandler('workflow-import')
             ipcMain.removeHandler('app-uninstall')
+            ipcMain.removeHandler('historical-day-fetch')
         });
 
         this.initHandle()
@@ -112,6 +114,7 @@ class MainWindow {
         ipcMain.addListener('tag-create', this.tagCreate)
         ipcMain.handle('media-check-workflow', (event, workflowId) => checkWorkflowMediaUseCase.execute(workflowId))
         ipcMain.handle('media-check-paths', (event, items) => checkMediaFilesUseCase.execute(items))
+        ipcMain.handle('historical-day-fetch', (event, date) => getHistoricalDayUseCase.execute(date))
         ipcMain.handle('workflow-export', async (event, id) => {
             const workflows = await listWorkflowUseCase.execute();
             const workflow = workflows.find((w) => w.id === id);

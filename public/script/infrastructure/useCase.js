@@ -32,6 +32,8 @@ const ImportWorkflowUseCase = require('../application/useCase/workflow/ImportWor
 
 const UninstallAppUseCase = require('../application/useCase/app/UninstallAppUseCase.js');
 
+const GetHistoricalDayUseCase = require('../application/useCase/historicalDay/GetHistoricalDayUseCase.js');
+
 const store = require('./repository/store.js');
 
 const ArchiverZipWriter = require('./zip/ArchiverZipWriter.js');
@@ -41,11 +43,13 @@ const TrackStoreRespository = require('./repository/TrackStoreRepository.js');
 const WorkflowStoreRespository = require('./repository/WorkflowStoreRepository.js');
 const StepStoreRespository = require('./repository/StepStoreRepository.js');
 const TagStoreRespository = require('./repository/TagStoreRepository.js');
+const JsonHistoricalDayRepository = require('./repository/JsonHistoricalDayRepository.js');
 
 const trackStoreRespository = new TrackStoreRespository();
 const workflowStoreRespository = new WorkflowStoreRespository();
 const stepStoreRespository = new StepStoreRespository();
 const tagStoreRespository = new TagStoreRespository();
+const jsonHistoricalDayRepository = new JsonHistoricalDayRepository();
 
 const listTagUseCase = new ListTagUseCase(tagStoreRespository);
 const createTagUseCase = new CreateTagUseCase(tagStoreRespository);
@@ -85,6 +89,7 @@ const importWorkflowUseCase = new ImportWorkflowUseCase(
     deleteWorkflowUseCase,
     (workflowId) => path.join(app.getPath('userData'), 'media', workflowId)
 );
+const getHistoricalDayUseCase = new GetHistoricalDayUseCase(jsonHistoricalDayRepository);
 const uninstallAppUseCase = new UninstallAppUseCase(
     () => store.clear(),
     () => fs.promises.rm(path.join(app.getPath('userData'), 'media'), {recursive: true, force: true}),
@@ -125,5 +130,7 @@ module.exports = {
     exportWorkflowUseCase,
     importWorkflowUseCase,
 
-    uninstallAppUseCase
+    uninstallAppUseCase,
+
+    getHistoricalDayUseCase
 }

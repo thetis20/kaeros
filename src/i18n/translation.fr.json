@@ -294,6 +294,19 @@
     },
     "music": {
       "title": "Démarrer une musique"
+    },
+    "cetaitIci": {
+      "title": "C'était ici",
+      "date": "Date",
+      "weather": "Météo à Angers",
+      "noWeather": "Pas de données météo",
+      "events": "Événements",
+      "noEvents": "Aucun événement",
+      "sameDay": "Ce jour-là",
+      "dayBefore": "La veille",
+      "daysBefore": "J-{{count}}",
+      "loading": "Chargement…",
+      "error": "Impossible de charger les données de ce jour"
     }
   },
   "musique": {

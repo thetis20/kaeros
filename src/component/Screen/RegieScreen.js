@@ -7,9 +7,12 @@ import useSession from '../Hook/useSession';
 import useAudios from '../Hook/useAudios';
 import useTracks from '../Hook/useTracks';
 import useTags from '../Hook/useTags';
+import useHistoricalDay from '../Hook/useHistoricalDay';
+import moment from 'moment';
 import SessionController from '../Controller/SessionController';
 import RegieLiveController from './RegieLiveController';
 import RegieTrackPicker from '../Track/RegieTrackPicker';
+import RegieCetaitIci from '../CetaitIci/RegieCetaitIci';
 
 function RegieSessionCard({workflow, onPlay, checking}) {
     const {t} = useTranslation();
@@ -39,6 +42,8 @@ function RegieScreen({onPlay, checking}) {
     const tracks = useTracks();
     const tags = useTags();
     const [collapsed, setCollapsed] = useState(false);
+    const [cetaitIciDate, setCetaitIciDate] = useState(() => moment().format('YYYY-MM-DD'));
+    const historicalDay = useHistoricalDay(cetaitIciDate);
 
     function toggleCollapsed() {
         setCollapsed((current) => !current);
@@ -92,6 +97,17 @@ function RegieScreen({onPlay, checking}) {
             <div className="card">
                 <p style={{fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 8px'}}>{t('regie.music.title')}</p>
                 <RegieTrackPicker tracks={tracks} tags={tags} playingIds={audios.map((audio) => audio.id)} onStart={startTrack}/>
+            </div>
+
+            <div className="card" style={{marginTop: 16}}>
+                <p style={{fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 8px'}}>{t('regie.cetaitIci.title')}</p>
+                <RegieCetaitIci
+                    date={cetaitIciDate}
+                    onDateChange={setCetaitIciDate}
+                    data={historicalDay.data}
+                    loading={historicalDay.loading}
+                    error={historicalDay.error}
+                />
             </div>
         </div>
     );

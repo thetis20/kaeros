@@ -18,6 +18,7 @@ jest.mock('../../infrastructure/useCase.js', () => ({
     exportWorkflowUseCase: {execute: jest.fn()},
     importWorkflowUseCase: {execute: jest.fn()},
     uninstallAppUseCase: {execute: jest.fn()},
+    getHistoricalDayUseCase: {execute: jest.fn()},
 }));
 jest.mock('../../application/entity/Workflow.js', () => ({}));
 jest.mock('../../application/entity/step/StepFactory.js', () => ({}));
@@ -292,5 +293,41 @@ describe('MainWindow app-uninstall IPC channel', () => {
         closedCallback();
 
         expect(ipcMain.removeHandler).toHaveBeenCalledWith('app-uninstall');
+    });
+});
+
+describe('MainWindow historical-day IPC channel', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    it('registers the historical-day-fetch handler and delegates to getHistoricalDayUseCase', () => {
+        const {getHistoricalDayUseCase} = require('../../infrastructure/useCase.js');
+        const mw = new MainWindow();
+
+        mw.initHandle();
+
+        expect(ipcMain.handle).toHaveBeenCalledWith('historical-day-fetch', expect.any(Function));
+        const handler = ipcMain.handle.mock.calls.find(([channel]) => channel === 'historical-day-fetch')[1];
+        handler({}, '1970-01-02');
+        expect(getHistoricalDayUseCase.execute).toHaveBeenCalledWith('1970-01-02');
+    });
+
+    it('removes the handler when the window is closed', () => {
+        const {BrowserWindow} = require('electron');
+        let closedCallback;
+        BrowserWindow.mockImplementation(() => ({
+            on: jest.fn((event, cb) => {
+                if (event === 'closed') closedCallback = cb;
+            }),
+            loadURL: jest.fn(),
+            webContents: {send: jest.fn()},
+        }));
+        const mw = new MainWindow();
+
+        mw.open();
+        closedCallback();
+
+        expect(ipcMain.removeHandler).toHaveBeenCalledWith('historical-day-fetch');
     });
 });

@@ -95,6 +95,14 @@ class TestSelect(unittest.TestCase):
         sans = bf.select_films(self.GROUPED, self.STATS, 0.0, 4.5)
         self.assertEqual([e[1] for e in sans["1977-10-19"]], ["Grand"])
 
+    def test_max_par_an_garde_les_mieux_classes(self):
+        grouped = dict(self.GROUPED, Q5={"titre": "Autre année", "article": "Petit", "realisateurs": [],
+                                         "date": "1978-01-04"})
+        s = bf.select_films(grouped, self.STATS, 1.0, 0.1, max_par_an=2)
+        self.assertEqual(s["1977-10-19"], [[7.0, "Grand", "A, B"], [6.0, "Moyen", ""]])
+        self.assertNotIn("1977-11-01", s)
+        self.assertIn("1978-01-04", s)
+
 
 CLAIMS = {q: bf.parse_release_claims(e) for q, e in fixture("wbgetentities-films.json")["entities"].items()}
 

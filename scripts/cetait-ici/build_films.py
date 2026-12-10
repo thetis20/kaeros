@@ -155,13 +155,21 @@ def score_film(stats_titre, k):
     return math.log10(1 + (stats_titre.get("views") or 0)) + k * math.log10(1 + (stats_titre.get("sitelinks") or 0))
 
 
-def select_films(grouped, stats, k, seuil):
-    par_date = {}
+def select_films(grouped, stats, k, seuil, max_par_an=None):
+    """Films au-dessus du seuil ; max_par_an garde les mieux classés de chaque année, car les vues
+    actuelles favorisent les films récents (une centaine par an passent le seuil après 2000)."""
+    par_annee = {}
     for film in grouped.values():
         score = score_film(stats.get(film["article"]), k)
         if score < seuil:
             continue
-        par_date.setdefault(film["date"], []).append([round(score, 2), film["titre"], ", ".join(film["realisateurs"])])
+        par_annee.setdefault(film["date"][:4], []).append((score, film))
+    par_date = {}
+    for films in par_annee.values():
+        films.sort(key=lambda e: -e[0])
+        for score, film in films[:max_par_an]:
+            par_date.setdefault(film["date"], []).append(
+                [round(score, 2), film["titre"], ", ".join(film["realisateurs"])])
     return {d: sorted(v, key=lambda e: -e[0]) for d, v in par_date.items()}
 
 
@@ -216,6 +224,8 @@ def main():
     parser.add_argument("--k", type=float, default=1.0)
     parser.add_argument("--seuil-films", type=float, default=4.6,
                         help="score minimal (log10 vues + k*log10 sitelinks) pour garder un film")
+    parser.add_argument("--max-par-an", type=int, default=30,
+                        help="nombre maximal de films gardés par année (les mieux classés)")
     parser.add_argument("--sitelinks-min", type=int, default=15)
     parser.add_argument("--delai-min", type=float, default=5.0)
     parser.add_argument("--delai-max", type=float, default=10.0)
@@ -243,7 +253,7 @@ def main():
     claims = fetch_claims(client, candidats)
     grouped = refine_releases(candidats, claims, args.debut, args.fin)
     print(f"{len(grouped)} films après contrôle des sorties (reprises et hors période écartées)", file=sys.stderr)
-    finaux = select_films(grouped, stats, args.k, args.seuil_films)
+    finaux = select_films(grouped, stats, args.k, args.seuil_films, args.max_par_an)
     sortie = write_json(args.out, finaux)
     print(f"requêtes réseau : {client.nb_reseau}, cache : {client.nb_cache}", file=sys.stderr)
     if echecs:

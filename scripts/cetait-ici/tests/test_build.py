@@ -42,7 +42,7 @@ class TestParseur(unittest.TestCase):
         evts = ev.parse_month_wikitext(fixture("mai-1981.wiki"), 1981, 5)
         jour10 = [e for e in evts if e["date"] == "1981-05-10"]
         self.assertEqual(len(jour10), 1)
-        self.assertIn("élection de François Mitterrand", jour10[0]["texte"])
+        self.assertIn("Élection de François Mitterrand", jour10[0]["texte"])
         self.assertIn("François Mitterrand", jour10[0]["liens"])
         self.assertTrue(all(e["date"].startswith("1981-05-") for e in evts))
         self.assertFalse(any("Rami Malek" in e["texte"] for e in evts))
@@ -100,6 +100,55 @@ class TestParseur(unittest.TestCase):
         evts = ev.parse_month_wikitext(wiki, 1966, 1, tout_le_texte=True)
         self.assertEqual([e["date"] for e in evts], ["1966-01-05"])
 
+    def test_label_seul_et_sous_puces_autonomes(self):
+        wiki = ("== [[12 juillet]] ==\n"
+                "* [[Russie]] : déblocage de fonds du [[Fonds monétaire international|FMI]].\n"
+                "* [[Sport]] : \n"
+                "** la [[France]] bat le [[Brésil]] en finale de la {{16e}} [[coupe du monde de football 1998|coupe du monde]].\n"
+                "** [[Formule 1]] : [[Grand Prix automobile de Grande-Bretagne 1998|Grand Prix de Grande-Bretagne]].\n")
+        evts = ev.parse_month_wikitext(wiki, 1998, 7, tout_le_texte=True)
+        textes = [e["texte"] for e in evts]
+        self.assertEqual(len(evts), 3)
+        self.assertFalse(any(t.startswith("Sport") for t in textes))
+        self.assertIn("La France bat le Brésil en finale de la 16e coupe du monde.", textes)
+        f1 = next(e for e in evts if e["texte"].startswith("Formule 1"))
+        self.assertEqual(f1["liens"], ["Grand Prix automobile de Grande-Bretagne 1998"])
+
+    def test_parent_qui_annonce_ses_sous_puces(self):
+        wiki = ("== Dimanche {{date|9|septembre|2001}} ==\n"
+                "* En Israël, deux attentats suicides palestiniens :\n"
+                "** un attentat à la gare de Nahariya.\n"
+                "** un attentat près de [[Netanya]].\n")
+        evts = ev.parse_month_wikitext(wiki, 2001, 9, tout_le_texte=True)
+        self.assertEqual([e["texte"] for e in evts], [
+            "En Israël, deux attentats suicides palestiniens : un attentat à la gare de Nahariya ; "
+            "un attentat près de Netanya."])
+        self.assertEqual(evts[0]["liens"], ["Netanya"])
+
+    def test_details_et_parasites_ecartes(self):
+        wiki = ("== Samedi {{date|8|septembre|2001}} ==\n"
+                "* À [[Durban]], la [[Conférence de Durban|{{3e|conférence}} mondiale contre le racisme]] s'achève.\n"
+                "** Un accord minimal est finalement obtenu.\n"
+                "* Pour un témoignage sur cette conférence, on peut lire : Joëlle Fiss.\n")
+        evts = ev.parse_month_wikitext(wiki, 2001, 9, tout_le_texte=True)
+        self.assertEqual([e["texte"] for e in evts],
+                         ["À Durban, la 3e conférence mondiale contre le racisme s'achève."])
+
+    def test_article_detaille_rattache_aux_puces(self):
+        wiki = ("== Mardi {{date|11|septembre|2001}} ==\n"
+                "=== Attentats du World Trade Center ===\n"
+                "{{Article détaillé|Attentats du 11 septembre 2001}}\n"
+                "* Deux Boeing 767 s'écrasent sur le [[World Trade Center]].\n"
+                "=== Autre ===\n"
+                "* Adoption de la [[Charte démocratique interaméricaine]].\n")
+        evts = ev.parse_month_wikitext(wiki, 2001, 9, tout_le_texte=True)
+        self.assertEqual(evts[0]["detail"], ["Attentats du 11 septembre 2001"])
+        self.assertEqual(evts[0]["liens"], ["World Trade Center"])
+        self.assertEqual(evts[1]["detail"], [])
+        stats = {"Attentats du 11 septembre 2001": {"views": 999, "sitelinks": 0},
+                 "World Trade Center": {"views": 9999, "sitelinks": 0}}
+        self.assertAlmostEqual(ev.score_event(evts[0]["liens"], stats, detail=evts[0]["detail"]), 4.0)
+
     def test_prefixe_de_date(self):
         self.assertEqual(ev.parse_date_prefix("1er mai : fête"), ((1, 5), "fête"))
         self.assertEqual(ev.parse_date_prefix("17 - 18 mai : vote"), ((17, 5), "vote"))
@@ -109,11 +158,11 @@ class TestParseur(unittest.TestCase):
 class TestLiensGeneriques(unittest.TestCase):
     def test_generiques(self):
         for titre in ["1981", "12", "Mai", "Mai 1981", "10 mai", "1er janvier", "1981 en France",
-                      "Politique en France", "France", "Paris", "XXe siècle", "Années 1980"]:
+                      "Politique en France", "France", "Paris", "XXe siècle", "Années 1980", "Formule 1", "Sport"]:
             self.assertTrue(ev.is_generic_link(titre), titre)
 
     def test_specifiques(self):
-        for titre in ["François Mitterrand", "Tour de Corse", "Bobby Sands", "Formule 1"]:
+        for titre in ["François Mitterrand", "Tour de Corse", "Bobby Sands", "Grand Prix automobile de Grande-Bretagne 1998"]:
             self.assertFalse(ev.is_generic_link(titre), titre)
 
 
@@ -189,3 +238,26 @@ class TestMeteo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestIndexCache(unittest.TestCase):
+    def test_reutilise_les_reponses_en_cache_titre_par_titre(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as dossier:
+            reponses = [
+                {"query": {"normalized": [{"from": "bob Marley", "to": "Bob Marley"}],
+                           "redirects": [{"from": "Marley", "to": "Bob Marley"}],
+                           "pages": [{"title": "Bob Marley", "pageviews": {"a": 10, "b": None}},
+                                     {"title": "Inconnu", "missing": True}]}},
+                {"query": {"pages": [{"title": "Bob Marley", "pageprops": {"wikibase_item": "Q409"}}]}},
+                {"entities": {"Q409": {"sitelinks": {"frwiki": {}, "enwiki": {}}}}},
+            ]
+            for i, d in enumerate(reponses):
+                with open(os.path.join(dossier, f"{i}.json"), "w", encoding="utf-8") as f:
+                    json.dump(d, f)
+            client = ev.Client(dossier, 0, 0, offline=True)
+            stats = ev.fetch_stats(client, ["Marley", "bob Marley", "Inconnu"], k_progress=False,
+                                   index=ev.index_cache(dossier))
+        self.assertEqual(stats, {"Marley": {"views": 10, "sitelinks": 2},
+                                 "bob Marley": {"views": 10, "sitelinks": 2}})

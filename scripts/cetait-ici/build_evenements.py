@@ -27,6 +27,7 @@ MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août
         "septembre", "octobre", "novembre", "décembre"]
 JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 MAX_PAR_JOUR = 8
+BONUS_DETAIL = 1.0
 
 _MOIS_RE = "|".join(MOIS)
 _JOUR_RE = r"(?:1er|\d{1,2})"
@@ -45,6 +46,8 @@ LIENS_GENERIQUES = {
     "Royaume-Uni de Grande-Bretagne et d'Irlande du Nord", "Grande-Bretagne", "Allemagne de l'Ouest",
     "Allemagne de l'Est", "République fédérale d'Allemagne", "République démocratique allemande",
     "Seconde Guerre mondiale", "Premier ministre", "Président de la République française",
+    "Sport", "Football", "Formule 1", "Cyclisme", "Tennis", "Rugby à XV", "Athlétisme",
+    "Cinéma", "Musique", "Littérature", "Politique", "Économie", "Science", "Télévision",
 }
 _LIENS_GENERIQUES_NORM = {t.lower() for t in LIENS_GENERIQUES}
 _GENERIQUE_RE = [
@@ -82,7 +85,8 @@ def _remplace_modele(m):
         return " ".join(args)
     if re.match(r"^(?:1er|\d{1,2}) (?:%s)$" % _MOIS_RE, lnom):
         return nom
-    if re.match(r"^[ivxlc]+(?:e|er|re|ème)?$", lnom) or lnom in ("1er", "1re", "ier", "ire"):
+    if (re.match(r"^[ivxlc]+(?:e|er|re|ème)?$", lnom) or re.match(r"^\d+(?:e|er|re|ème|es|res)$", lnom)
+            or lnom in ("1er", "1re", "ier", "ire")):
         return " ".join([nom] + args)
     return ""
 
@@ -110,13 +114,21 @@ def _prepare(brut):
     return t
 
 
-def extract_links(prepare):
-    liens = []
+def _liens_affiches(prepare):
     for m in _LIEN_RE.finditer(prepare):
         cible = m.group(1).split("#")[0].replace("_", " ").strip().lstrip(":").strip()
         if not cible or _NS_RE.match(cible):
             continue
-        cible = cible[0].upper() + cible[1:]
+        yield cible[0].upper() + cible[1:], (m.group(2) if m.group(2) is not None else m.group(1)).strip()
+
+
+def extract_links(prepare, sauf_affiches=()):
+    """Cibles des liens, sans doublon ; sauf_affiches écarte les liens dont le texte affiché y figure."""
+    exclus = {a.lower() for a in sauf_affiches}
+    liens = []
+    for cible, affiche in _liens_affiches(prepare):
+        if affiche.lower() in exclus:
+            continue
         if cible not in liens:
             liens.append(cible)
     return liens
@@ -188,27 +200,85 @@ def texte_deces(texte):
     return f"Mort d’{t}." if t[0].upper() in "AEIOUYÀÂÉÈÊÎÔÛ" else f"Mort de {t}."
 
 
+_ARTICLE_DETAILLE_RE = re.compile(r"\{\{\s*(?:Article (?:détaillé|principal)|Loupe)\s*\|([^{}|]+)", re.I)
+_LABEL_RE = re.compile(r"^([^:]{1,40}?)\s*:\s*")
+_PARASITE_RE = re.compile(
+    r"^(?:pour (?:un témoignage|en savoir plus|plus de détails)|voir (?:aussi|l['’]article)|lire aussi|source)\b"
+    r"|on peut lire\s*:", re.I)
+_LONGUEUR_FUSION = 320
+
+
+def _label(texte):
+    """Préfixe court « Russie : », « Formule 1 : » d'un texte, ou None."""
+    m = _LABEL_RE.match(texte)
+    if not m or len(m.group(1).split()) > 4:
+        return None
+    return m.group(1)
+
+
+def _majuscule(texte):
+    return texte[:1].upper() + texte[1:]
+
+
+def _fusionne(parent, enfants):
+    """Parent long qui annonce ses sous-puces (« Deux attentats : ») : une seule entrée."""
+    texte = parent["texte"].rstrip(" :")
+    morceaux = []
+    for e in enfants:
+        morceau = e["texte"].rstrip(" .;")
+        if len(texte) + sum(len(m) + 3 for m in morceaux) + len(morceau) > _LONGUEUR_FUSION:
+            break
+        morceaux.append(morceau)
+    if morceaux:
+        texte = texte + " : " + " ; ".join(morceaux) + "."
+    liens = list(parent["liens"])
+    for e in enfants:
+        liens += [l for l in e["liens"] if l not in liens]
+    return dict(parent, texte=texte, liens=liens)
+
+
+def _regroupe(puces):
+    """Applique les sous-puces à leur parent : parent vide ou simple label → sous-puces autonomes ;
+    parent qui finit par « : » → fusion ; sinon les sous-puces ne sont que des détails, écartées."""
+    sortie = []
+    i = 0
+    while i < len(puces):
+        p = puces[i]
+        i += 1
+        if p["niveau"] > 1:
+            sortie.append(p)
+            continue
+        enfants = []
+        while i < len(puces) and puces[i]["niveau"] > 1:
+            enfants.append(puces[i])
+            i += 1
+        texte = p["texte"].strip()
+        label_seul = texte.endswith(":") and len(texte.rstrip(" :").split()) <= 4
+        if not enfants:
+            if texte and not label_seul:
+                sortie.append(p)
+        elif not texte or label_seul or p["type"] == "deces":
+            if texte and not label_seul:
+                sortie.append(p)
+            sortie.extend(enfants)
+        elif texte.endswith(":"):
+            sortie.append(_fusionne(p, enfants))
+        else:
+            sortie.append(p)
+            sortie.extend(e for e in enfants if e["date_propre"])
+    return sortie
+
+
 def parse_month_wikitext(wikitext, year, month, tout_le_texte=False):
     """Découpe une chronologie mensuelle en événements et décès datés.
 
     tout_le_texte=True ignore les sections (page annuelle) et ne garde que les puces datées du mois.
     """
-    evenements = []
     zone = "evenement" if tout_le_texte else None
     jour_titre = None
     jour_puce = None
-    vus = set()
-
-    def ajoute(jour, texte, liens):
-        if zone == "deces":
-            texte = texte_deces(texte)
-        if not texte or not _date_valide(year, month, jour):
-            return
-        date = "%04d-%02d-%02d" % (year, month, jour)
-        if (date, texte) in vus:
-            return
-        vus.add((date, texte))
-        evenements.append({"date": date, "texte": texte, "liens": liens, "type": zone})
+    detail = []
+    puces = []
 
     for ligne in wikitext.split("\n"):
         t = _TITRE_RE.match(ligne)
@@ -216,6 +286,7 @@ def parse_month_wikitext(wikitext, year, month, tout_le_texte=False):
             niveau, nom = len(t.group(1)), clean_wikitext(t.group(2))
             date, _ = parse_date_prefix(nom)
             jour_puce = None
+            detail = []
             if date and date[1] == month:
                 jour_titre = date[0]
                 zone = zone or "evenement"
@@ -227,14 +298,18 @@ def parse_month_wikitext(wikitext, year, month, tout_le_texte=False):
             continue
         if not zone:
             continue
+        a = _ARTICLE_DETAILLE_RE.match(ligne.strip())
+        if a:
+            detail = [_majuscule(a.group(1).strip())]
+            continue
         b = _BULLET_RE.match(ligne)
         if not b:
             continue
         niveau_puce, contenu = len(b.group(1)), b.group(2)
         prepare = _prepare(contenu)
-        liens = extract_links(prepare)
         texte = _en_texte(prepare)
         date, reste = parse_date_prefix(texte)
+        date_propre = False
         if niveau_puce == 1:
             jour_puce = None
             if date:
@@ -242,6 +317,7 @@ def parse_month_wikitext(wikitext, year, month, tout_le_texte=False):
                     continue
                 jour_puce = date[0]
                 texte = reste
+                date_propre = True
             elif jour_titre is not None:
                 jour_puce = jour_titre
             else:
@@ -254,7 +330,30 @@ def parse_month_wikitext(wikitext, year, month, tout_le_texte=False):
             if date and date[1] == month:
                 jour_courant = date[0]
                 texte = reste
-        ajoute(jour_courant, texte, liens)
+                date_propre = True
+        label = _label(texte) if zone == "evenement" else None
+        liens = extract_links(prepare, sauf_affiches=[label] if label else ())
+        puces.append({"niveau": niveau_puce, "jour": jour_courant, "texte": texte, "liens": liens,
+                      "type": zone, "date_propre": date_propre,
+                      "detail": list(detail) if zone == "evenement" else []})
+
+    evenements = []
+    vus = set()
+    for p in _regroupe(puces):
+        texte = p["texte"].strip()
+        if p["type"] == "deces":
+            texte = texte_deces(texte)
+        if not texte or texte.endswith(":") or _PARASITE_RE.search(texte):
+            continue
+        if not _date_valide(year, month, p["jour"]):
+            continue
+        texte = _majuscule(texte)
+        date = "%04d-%02d-%02d" % (year, month, p["jour"])
+        if (date, texte) in vus:
+            continue
+        vus.add((date, texte))
+        evenements.append({"date": date, "texte": texte, "liens": p["liens"], "type": p["type"],
+                           "detail": p["detail"]})
     return evenements
 
 
@@ -265,8 +364,11 @@ def _score_lien(lien, stats, k):
     return math.log10(1 + (s.get("views") or 0)) + k * math.log10(1 + (s.get("sitelinks") or 0))
 
 
-def score_event(liens, stats, k=1.0):
-    return max((_score_lien(l, stats, k) for l in liens if not is_generic_link(l)), default=0.0)
+def score_event(liens, stats, k=1.0, detail=()):
+    """Meilleur lien ; le sujet d'un {{Article détaillé}} de la section compte avec BONUS_DETAIL."""
+    meilleur = max((_score_lien(l, stats, k) for l in liens if not is_generic_link(l)), default=0.0)
+    sujet = max((_score_lien(l, stats, k) + BONUS_DETAIL for l in detail), default=0.0)
+    return max(meilleur, sujet)
 
 
 def score_deces(liens, stats, k=1.0):
@@ -283,7 +385,7 @@ def scorer(evenements, stats, k=1.0, seuil_deces=0.0):
             if score < seuil_deces:
                 continue
         else:
-            score = score_event(e["liens"], stats, k)
+            score = score_event(e["liens"], stats, k, e.get("detail", ()))
         par_date.setdefault(e["date"], []).append([score, e["texte"]])
     return par_date
 
@@ -358,7 +460,7 @@ class Client:
                     continue
                 print(f"HTTP {e.code} : {url}", file=sys.stderr)
                 return None
-            except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError) as e:
+            except (OSError, json.JSONDecodeError) as e:
                 print(f"erreur réseau ({e}), nouvel essai", file=sys.stderr)
                 time.sleep(15 * 2 ** essai)
         print(f"abandon : {url}", file=sys.stderr)
@@ -390,11 +492,70 @@ def _resolve(titre, normalises, redirections):
     return redirections.get(titre, titre)
 
 
-def fetch_stats(client, titres, k_progress=True):
-    """Retourne { titre: {"views": int, "sitelinks": int} } pour les titres connus de fr.wikipedia."""
+def index_cache(dossier):
+    """Relit les réponses pageviews et wbgetentities en cache, titre par titre : un changement
+    de la liste des liens change les lots de 50, donc les URL, sans rendre ces réponses inutiles."""
+    index = {"renvois": {}, "pages": {}, "absents": set(), "sitelinks": {}}
+    for nom in os.listdir(dossier):
+        if not nom.endswith(".json"):
+            continue
+        try:
+            with open(os.path.join(dossier, nom), encoding="utf-8") as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if not isinstance(d, dict):
+            continue
+        q = d.get("query")
+        if isinstance(q, dict) and isinstance(q.get("pages"), list):
+            for n in q.get("normalized", []) + q.get("redirects", []):
+                index["renvois"][n["from"]] = n["to"]
+            for p in q["pages"]:
+                if p.get("missing"):
+                    index["absents"].add(p.get("title"))
+                    continue
+                page = index["pages"].setdefault(p["title"], {"views": None, "qid": None})
+                if "pageviews" in p:
+                    page["views"] = sum(v or 0 for v in p["pageviews"].values())
+                if p.get("pageprops", {}).get("wikibase_item"):
+                    page["qid"] = p["pageprops"]["wikibase_item"]
+        ents = d.get("entities")
+        if isinstance(ents, dict):
+            for qid, ent in ents.items():
+                if isinstance(ent, dict) and "sitelinks" in ent:
+                    index["sitelinks"][qid] = len(ent["sitelinks"] or {})
+    index["pages"] = {t: p for t, p in index["pages"].items() if p["views"] is not None}
+    return index
+
+
+def _resolve_index(titre, renvois):
+    for _ in range(3):
+        if titre not in renvois:
+            break
+        titre = renvois[titre]
+    return titre
+
+
+def fetch_stats(client, titres, k_progress=True, index=None):
+    """Retourne { titre: {"views": int, "sitelinks": int} } pour les titres connus de fr.wikipedia.
+
+    index (voir index_cache) évite de redemander les titres et entités déjà connus."""
     titres = sorted(set(titres))
     infos = {}
     resolu = {}
+    sitelinks = {}
+    if index:
+        reste = []
+        for t in titres:
+            final = _resolve_index(t, index["renvois"])
+            if final in index["pages"]:
+                resolu[t] = final
+                infos[final] = index["pages"][final]
+            elif final not in index["absents"]:
+                reste.append(t)
+        sitelinks.update(index["sitelinks"])
+        print(f"  index du cache : {len(titres) - len(reste)}/{len(titres)} titres déjà connus", file=sys.stderr)
+        titres = reste
     for i in range(0, len(titres), 50):
         lot = titres[i:i + 50]
         suite = {}
@@ -427,8 +588,7 @@ def fetch_stats(client, titres, k_progress=True):
         if k_progress:
             print(f"  wikipedia : {min(i + 50, len(titres))}/{len(titres)} titres", file=sys.stderr)
 
-    qids = sorted({v["qid"] for v in infos.values() if v["qid"]})
-    sitelinks = {}
+    qids = sorted({v["qid"] for v in infos.values() if v["qid"]} - set(sitelinks))
     for i in range(0, len(qids), 50):
         lot = qids[i:i + 50]
         d = client.get(API_WIKIDATA, [("action", "wbgetentities"), ("ids", "|".join(lot)),
@@ -494,9 +654,9 @@ def main():
             evenements.extend(evts)
             print(f"{MOIS[mois - 1]} {annee} : {len(evts)} événements", file=sys.stderr)
 
-    titres = {l for e in evenements for l in e["liens"] if not is_generic_link(l)}
+    titres = {l for e in evenements for l in e["liens"] + e.get("detail", []) if not is_generic_link(l)}
     print(f"{len(titres)} liens distincts à scorer", file=sys.stderr)
-    stats = fetch_stats(client, titres)
+    stats = fetch_stats(client, titres, index=index_cache(client.cache))
 
     deces = sorted(((score_deces(e["liens"], stats, args.k), e["date"], e["texte"])
                     for e in evenements if e.get("type") == "deces"), reverse=True)

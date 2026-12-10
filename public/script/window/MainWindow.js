@@ -21,7 +21,9 @@ const {
     exportWorkflowUseCase,
     importWorkflowUseCase,
     uninstallAppUseCase,
-    getHistoricalDayUseCase
+    getHistoricalDayUseCase,
+    getHistoricalDataStatusUseCase,
+    importHistoricalDataUseCase
 } = require('../infrastructure/useCase.js');
 const Workflow = require('../application/entity/Workflow.js');
 const StepFactory = require('../application/entity/step/StepFactory.js');
@@ -91,6 +93,8 @@ class MainWindow {
             ipcMain.removeHandler('workflow-import')
             ipcMain.removeHandler('app-uninstall')
             ipcMain.removeHandler('historical-day-fetch')
+            ipcMain.removeHandler('historical-data-import')
+            ipcMain.removeHandler('historical-data-status')
         });
 
         this.initHandle()
@@ -144,6 +148,21 @@ class MainWindow {
             }
             return result;
         })
+        ipcMain.handle('historical-data-import', async () => {
+            const {canceled, filePaths} = await dialog.showOpenDialog(this.window, {
+                properties: ['openFile'],
+                filters: [{name: 'Zip', extensions: ['zip']}],
+            });
+            if (canceled || !filePaths || filePaths.length === 0) {
+                return {ok: false, canceled: true};
+            }
+            const result = await importHistoricalDataUseCase.execute(filePaths[0]);
+            if (result.ok && this.window) {
+                this.window.webContents.send('historical-data-onchange', result.manifest);
+            }
+            return result;
+        })
+        ipcMain.handle('historical-data-status', () => getHistoricalDataStatusUseCase.execute())
         ipcMain.handle('app-uninstall', async () => {
             const {response} = await dialog.showMessageBox(this.window, {
                 type: 'warning',

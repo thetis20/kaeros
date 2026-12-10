@@ -1,16 +1,16 @@
 class UninstallAppUseCase {
     /**
      * @param {() => void} clearStore
-     * @param {() => Promise<void>} removeMediaDir
+     * @param {() => Promise<void>} removeDataDirs media and imported data directories
      * @param {string} platform
      * @param {boolean} isPackaged
      * @param {string|null} appBundlePath
      * @param {(path: string) => Promise<void>} trashItem
      * @param {() => void} launchWinUninstaller
      */
-    constructor(clearStore, removeMediaDir, platform, isPackaged, appBundlePath, trashItem, launchWinUninstaller) {
+    constructor(clearStore, removeDataDirs, platform, isPackaged, appBundlePath, trashItem, launchWinUninstaller) {
         this.clearStore = clearStore;
-        this.removeMediaDir = removeMediaDir;
+        this.removeDataDirs = removeDataDirs;
         this.platform = platform;
         this.isPackaged = isPackaged;
         this.appBundlePath = appBundlePath;
@@ -46,7 +46,7 @@ class UninstallAppUseCase {
 
     async clearData() {
         this.clearStore();
-        await this.removeMediaDir();
+        await this.removeDataDirs();
     }
 }
 

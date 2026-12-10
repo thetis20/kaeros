@@ -19,6 +19,8 @@ jest.mock('../../infrastructure/useCase.js', () => ({
     importWorkflowUseCase: {execute: jest.fn()},
     uninstallAppUseCase: {execute: jest.fn()},
     getHistoricalDayUseCase: {execute: jest.fn()},
+    getHistoricalDataStatusUseCase: {execute: jest.fn()},
+    importHistoricalDataUseCase: {execute: jest.fn()},
 }));
 jest.mock('../../application/entity/Workflow.js', () => ({}));
 jest.mock('../../application/entity/step/StepFactory.js', () => ({}));
@@ -329,5 +331,87 @@ describe('MainWindow historical-day IPC channel', () => {
         closedCallback();
 
         expect(ipcMain.removeHandler).toHaveBeenCalledWith('historical-day-fetch');
+    });
+});
+
+describe('MainWindow historical-data IPC channels', () => {
+    const {dialog} = require('electron');
+    const useCases = require('../../infrastructure/useCase.js');
+
+    const handlerFor = (channel) => {
+        const mw = new MainWindow();
+        mw.window = {webContents: {send: jest.fn()}};
+        mw.initHandle();
+        return {mw, handler: ipcMain.handle.mock.calls.find(([c]) => c === channel)[1]};
+    };
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    it('registers both handlers on initHandle()', () => {
+        new MainWindow().initHandle();
+
+        expect(ipcMain.handle).toHaveBeenCalledWith('historical-data-import', expect.any(Function));
+        expect(ipcMain.handle).toHaveBeenCalledWith('historical-data-status', expect.any(Function));
+    });
+
+    it('status delegates to getHistoricalDataStatusUseCase', () => {
+        useCases.getHistoricalDataStatusUseCase.execute.mockReturnValue({imported: false, manifest: null});
+        const {handler} = handlerFor('historical-data-status');
+
+        expect(handler({})).toEqual({imported: false, manifest: null});
+    });
+
+    it('import returns canceled when the dialog is dismissed', async () => {
+        dialog.showOpenDialog.mockResolvedValue({canceled: true, filePaths: []});
+        const {handler} = handlerFor('historical-data-import');
+
+        expect(await handler({})).toEqual({ok: false, canceled: true});
+        expect(useCases.importHistoricalDataUseCase.execute).not.toHaveBeenCalled();
+    });
+
+    it('import notifies historical-data-onchange with the manifest on success', async () => {
+        const manifest = {format: 'kaeros-cetait-ici', version: 1};
+        dialog.showOpenDialog.mockResolvedValue({canceled: false, filePaths: ['/tmp/in.zip']});
+        useCases.importHistoricalDataUseCase.execute.mockResolvedValue({ok: true, manifest});
+        const {mw, handler} = handlerFor('historical-data-import');
+
+        const result = await handler({});
+
+        expect(dialog.showOpenDialog).toHaveBeenCalledWith(mw.window, {
+            properties: ['openFile'],
+            filters: [{name: 'Zip', extensions: ['zip']}],
+        });
+        expect(useCases.importHistoricalDataUseCase.execute).toHaveBeenCalledWith('/tmp/in.zip');
+        expect(result).toEqual({ok: true, manifest});
+        expect(mw.window.webContents.send).toHaveBeenCalledWith('historical-data-onchange', manifest);
+    });
+
+    it('import does not notify on failure', async () => {
+        dialog.showOpenDialog.mockResolvedValue({canceled: false, filePaths: ['/tmp/in.zip']});
+        useCases.importHistoricalDataUseCase.execute.mockResolvedValue({ok: false, error: 'version'});
+        const {mw, handler} = handlerFor('historical-data-import');
+
+        expect(await handler({})).toEqual({ok: false, error: 'version'});
+        expect(mw.window.webContents.send).not.toHaveBeenCalled();
+    });
+
+    it('removes both handlers when the window is closed', () => {
+        const {BrowserWindow} = require('electron');
+        let closedCallback;
+        BrowserWindow.mockImplementation(() => ({
+            on: jest.fn((event, cb) => {
+                if (event === 'closed') closedCallback = cb;
+            }),
+            loadURL: jest.fn(),
+            webContents: {send: jest.fn()},
+        }));
+
+        new MainWindow().open();
+        closedCallback();
+
+        expect(ipcMain.removeHandler).toHaveBeenCalledWith('historical-data-import');
+        expect(ipcMain.removeHandler).toHaveBeenCalledWith('historical-data-status');
     });
 });

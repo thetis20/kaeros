@@ -13,6 +13,13 @@ function useHistoricalDay(date) {
     const [data, setData] = useState(null)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState(null)
+    const [version, setVersion] = useState(0)
+
+    useEffect(() => {
+        const refetch = () => setVersion((value) => value + 1)
+        document.addEventListener('historical-data-onchange', refetch)
+        return () => document.removeEventListener('historical-data-onchange', refetch)
+    }, []);
 
     useEffect(() => {
         if (date && !isFetchableDate(date)) {
@@ -42,7 +49,7 @@ function useHistoricalDay(date) {
         return () => {
             stale = true
         }
-    }, [date]);
+    }, [date, version]);
 
     return {data, loading, error}
 }

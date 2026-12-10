@@ -8,6 +8,7 @@ import useAudios from '../Hook/useAudios';
 import useTracks from '../Hook/useTracks';
 import useTags from '../Hook/useTags';
 import useHistoricalDay from '../Hook/useHistoricalDay';
+import useHistoricalDataStatus from '../Hook/useHistoricalDataStatus';
 import moment from 'moment';
 import SessionController from '../Controller/SessionController';
 import RegieLiveController from './RegieLiveController';
@@ -44,6 +45,7 @@ function RegieScreen({onPlay, checking}) {
     const [collapsed, setCollapsed] = useState(false);
     const [cetaitIciDate, setCetaitIciDate] = useState(() => moment().format('YYYY-MM-DD'));
     const historicalDay = useHistoricalDay(cetaitIciDate);
+    const historicalStatus = useHistoricalDataStatus();
 
     function toggleCollapsed() {
         setCollapsed((current) => !current);
@@ -107,6 +109,7 @@ function RegieScreen({onPlay, checking}) {
                     data={historicalDay.data}
                     loading={historicalDay.loading}
                     error={historicalDay.error}
+                    status={historicalStatus}
                 />
             </div>
         </div>

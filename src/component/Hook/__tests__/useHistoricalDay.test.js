@@ -61,4 +61,16 @@ describe('useHistoricalDay', () => {
 
         expect(result.current.data.date).toBe('1990-01-01');
     });
+
+    it('refetches the current date on historical-data-onchange', async () => {
+        window.electronAPI.historicalDayFetch.mockResolvedValue({date: '1981-05-10', meteo: null, jours: []});
+        const {result} = renderHook(() => useHistoricalDay('1981-05-10'));
+        await waitFor(() => expect(result.current.loading).toBe(false));
+
+        act(() => {
+            document.dispatchEvent(new CustomEvent('historical-data-onchange'));
+        });
+        await waitFor(() => expect(window.electronAPI.historicalDayFetch).toHaveBeenCalledTimes(2));
+        expect(window.electronAPI.historicalDayFetch).toHaveBeenLastCalledWith('1981-05-10');
+    });
 });

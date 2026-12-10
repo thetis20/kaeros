@@ -1,3 +1,4 @@
+const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const JsonHistoricalDayRepository = require('../JsonHistoricalDayRepository.js');
@@ -34,13 +35,13 @@ describe('JsonHistoricalDayRepository', () => {
         expect(repository.findEvents('2000-01-01')).toEqual([]);
     });
 
-    it('treats missing files as empty data and warns once per file', () => {
+    it('treats missing files as empty data without warning', () => {
         const repository = new JsonHistoricalDayRepository(path.join(os.tmpdir(), 'kaeros-no-such-dir'));
 
         expect(repository.findWeather('1970-01-02')).toBeNull();
         expect(repository.findWeather('1970-01-03')).toBeNull();
         expect(repository.findEvents('1970-01-02')).toEqual([]);
-        expect(console.warn).toHaveBeenCalledTimes(2);
+        expect(console.warn).not.toHaveBeenCalled();
     });
 
     it('treats invalid JSON as empty data', () => {
@@ -48,5 +49,37 @@ describe('JsonHistoricalDayRepository', () => {
 
         expect(repository.read('invalid.json')).toEqual({});
         expect(console.warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads the manifest without caching it', () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kaeros-repo-'));
+        try {
+            const repository = new JsonHistoricalDayRepository(dir);
+            expect(repository.readManifest()).toBeNull();
+
+            fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({format: 'kaeros-cetait-ici', version: 1}));
+            expect(repository.readManifest()).toEqual({format: 'kaeros-cetait-ici', version: 1});
+
+            fs.writeFileSync(path.join(dir, 'manifest.json'), 'nope');
+            expect(repository.readManifest()).toBeNull();
+        } finally {
+            fs.rmSync(dir, {recursive: true, force: true});
+        }
+    });
+
+    it('reset clears the cache so new data is read', () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kaeros-repo-'));
+        try {
+            const repository = new JsonHistoricalDayRepository(dir);
+            expect(repository.findWeather('2000-01-01')).toBeNull();
+
+            fs.writeFileSync(path.join(dir, 'meteo-angers.json'), JSON.stringify({'2000-01-01': [1, 2, 'Beau']}));
+            expect(repository.findWeather('2000-01-01')).toBeNull();
+
+            repository.reset();
+            expect(repository.findWeather('2000-01-01')).toEqual({tmin: 1, tmax: 2, resume: 'Beau'});
+        } finally {
+            fs.rmSync(dir, {recursive: true, force: true});
+        }
     });
 });

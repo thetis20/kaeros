@@ -4,7 +4,10 @@ import Sidebar from '../Sidebar';
 
 describe('Sidebar', () => {
     beforeEach(() => {
-        window.electronAPI = {appUninstall: jest.fn().mockResolvedValue({ok: true, mode: 'mac-trash'})};
+        window.electronAPI = {
+            appUninstall: jest.fn().mockResolvedValue({ok: true, mode: 'mac-trash'}),
+            historicalDataImport: jest.fn(),
+        };
     });
 
     it('highlights the active screen and calls onNavigate when clicking another item', () => {
@@ -56,15 +59,21 @@ describe('Sidebar', () => {
             render(<Sidebar screen="regie" onNavigate={() => {}} sessionRunning={false} musicPlaying={false}/>);
         }
 
-        it('renders the uninstall button without calling the API', () => {
+        function clickUninstall() {
+            fireEvent.click(screen.getByRole('button', {name: /Réglages/}));
+            fireEvent.click(screen.getByRole('menuitem', {name: 'Désinstaller…'}));
+        }
+
+        it('keeps the uninstall item reachable in the menu without calling the API', () => {
             renderSidebar();
-            expect(screen.getByRole('button', {name: 'Désinstaller…'})).toBeTruthy();
+            fireEvent.click(screen.getByRole('button', {name: /Réglages/}));
+            expect(screen.getByRole('menuitem', {name: 'Désinstaller…'})).toBeTruthy();
             expect(window.electronAPI.appUninstall).not.toHaveBeenCalled();
         });
 
         it('calls appUninstall directly on click, without an in-app dialog', async () => {
             renderSidebar();
-            fireEvent.click(screen.getByRole('button', {name: 'Désinstaller…'}));
+            clickUninstall();
 
             expect(screen.queryByRole('dialog')).toBeNull();
             await waitFor(() => expect(window.electronAPI.appUninstall).toHaveBeenCalledTimes(1));
@@ -73,7 +82,7 @@ describe('Sidebar', () => {
         it('shows the error when the uninstall fails', async () => {
             window.electronAPI.appUninstall.mockResolvedValue({ok: false, error: 'boom'});
             renderSidebar();
-            fireEvent.click(screen.getByRole('button', {name: 'Désinstaller…'}));
+            clickUninstall();
 
             expect(await screen.findByText(/La désinstallation a échoué.*boom/)).toBeTruthy();
         });
@@ -81,7 +90,7 @@ describe('Sidebar', () => {
         it('shows nothing when the native confirm is canceled', async () => {
             window.electronAPI.appUninstall.mockResolvedValue({ok: false, canceled: true});
             renderSidebar();
-            fireEvent.click(screen.getByRole('button', {name: 'Désinstaller…'}));
+            clickUninstall();
 
             await waitFor(() => expect(window.electronAPI.appUninstall).toHaveBeenCalled());
             expect(screen.queryByRole('alert')).toBeNull();
@@ -90,9 +99,76 @@ describe('Sidebar', () => {
         it('shows the Linux info message in data-only mode', async () => {
             window.electronAPI.appUninstall.mockResolvedValue({ok: true, mode: 'data-only'});
             renderSidebar();
-            fireEvent.click(screen.getByRole('button', {name: 'Désinstaller…'}));
+            clickUninstall();
 
             expect(await screen.findByText(/sudo apt remove kaeros/)).toBeTruthy();
+        });
+    });
+
+    describe('settings menu', () => {
+        function renderSidebar() {
+            render(<Sidebar screen="regie" onNavigate={() => {}} sessionRunning={false} musicPlaying={false}/>);
+            fireEvent.click(screen.getByRole('button', {name: /Réglages/}));
+        }
+
+        const importItem = () => screen.getByRole('menuitem', {name: /Importer les données/});
+
+        it('is closed by default and opens on click', () => {
+            render(<Sidebar screen="regie" onNavigate={() => {}} sessionRunning={false} musicPlaying={false}/>);
+            expect(screen.queryByRole('menu')).toBeNull();
+            fireEvent.click(screen.getByRole('button', {name: /Réglages/}));
+            expect(screen.getByRole('menu')).toBeTruthy();
+        });
+
+        it('closes on outside click', () => {
+            renderSidebar();
+            fireEvent.mouseDown(document.body);
+            expect(screen.queryByRole('menu')).toBeNull();
+        });
+
+        it('closes on Escape', () => {
+            renderSidebar();
+            fireEvent.keyDown(document, {key: 'Escape'});
+            expect(screen.queryByRole('menu')).toBeNull();
+        });
+
+        it('closes after choosing an item', async () => {
+            window.electronAPI.historicalDataImport.mockResolvedValue({ok: false, canceled: true});
+            renderSidebar();
+            fireEvent.click(importItem());
+            expect(screen.queryByRole('menu')).toBeNull();
+            await waitFor(() => expect(window.electronAPI.historicalDataImport).toHaveBeenCalled());
+        });
+
+        it('shows the success message with the covered years', async () => {
+            window.electronAPI.historicalDataImport.mockResolvedValue({ok: true, manifest: {
+                meteo: {debut: '1965-01-01', fin: '2024-12-31'},
+                evenements: {debut: '1900-01-01', fin: '2024-12-31'},
+            }});
+            renderSidebar();
+            fireEvent.click(importItem());
+            expect(await screen.findByText('Données importées : météo 1965 – 2024, événements 1900 – 2024')).toBeTruthy();
+        });
+
+        it('shows nothing when the import is canceled', async () => {
+            window.electronAPI.historicalDataImport.mockResolvedValue({ok: false, canceled: true});
+            renderSidebar();
+            fireEvent.click(importItem());
+            await waitFor(() => expect(window.electronAPI.historicalDataImport).toHaveBeenCalled());
+            await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+            expect(screen.queryByRole('alert')).toBeNull();
+        });
+
+        it.each([
+            ['invalid', "Fichier invalide : ce n'est pas un export « C'était ici »"],
+            ['version', 'Version de fichier non prise en charge'],
+            ['generic', "L'import a échoué"],
+        ])('shows the %s error message', async (code, text) => {
+            window.electronAPI.historicalDataImport.mockResolvedValue({ok: false, error: code});
+            renderSidebar();
+            fireEvent.click(importItem());
+            expect(await screen.findByText(text)).toBeTruthy();
+            expect(screen.getByRole('alert')).toBeTruthy();
         });
     });
 });

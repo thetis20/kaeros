@@ -33,6 +33,8 @@ const ImportWorkflowUseCase = require('../application/useCase/workflow/ImportWor
 const UninstallAppUseCase = require('../application/useCase/app/UninstallAppUseCase.js');
 
 const GetHistoricalDayUseCase = require('../application/useCase/historicalDay/GetHistoricalDayUseCase.js');
+const GetHistoricalDataStatusUseCase = require('../application/useCase/historicalDay/GetHistoricalDataStatusUseCase.js');
+const ImportHistoricalDataUseCase = require('../application/useCase/historicalDay/ImportHistoricalDataUseCase.js');
 
 const store = require('./repository/store.js');
 
@@ -49,7 +51,7 @@ const trackStoreRespository = new TrackStoreRespository();
 const workflowStoreRespository = new WorkflowStoreRespository();
 const stepStoreRespository = new StepStoreRespository();
 const tagStoreRespository = new TagStoreRespository();
-const jsonHistoricalDayRepository = new JsonHistoricalDayRepository();
+const jsonHistoricalDayRepository = new JsonHistoricalDayRepository(path.join(app.getPath('userData'), 'cetait-ici'));
 
 const listTagUseCase = new ListTagUseCase(tagStoreRespository);
 const createTagUseCase = new CreateTagUseCase(tagStoreRespository);
@@ -90,9 +92,17 @@ const importWorkflowUseCase = new ImportWorkflowUseCase(
     (workflowId) => path.join(app.getPath('userData'), 'media', workflowId)
 );
 const getHistoricalDayUseCase = new GetHistoricalDayUseCase(jsonHistoricalDayRepository);
+const getHistoricalDataStatusUseCase = new GetHistoricalDataStatusUseCase(jsonHistoricalDayRepository);
+const importHistoricalDataUseCase = new ImportHistoricalDataUseCase(
+    new ExtractZipReader(),
+    jsonHistoricalDayRepository,
+    path.join(app.getPath('userData'), 'cetait-ici')
+);
 const uninstallAppUseCase = new UninstallAppUseCase(
     () => store.clear(),
-    () => fs.promises.rm(path.join(app.getPath('userData'), 'media'), {recursive: true, force: true}),
+    () => Promise.all(['media', 'cetait-ici'].map((dir) =>
+        fs.promises.rm(path.join(app.getPath('userData'), dir), {recursive: true, force: true})
+    )),
     process.platform,
     app.isPackaged,
     process.platform === 'darwin' ? path.resolve(app.getAppPath(), '../../..') : null,
@@ -132,5 +142,7 @@ module.exports = {
 
     uninstallAppUseCase,
 
-    getHistoricalDayUseCase
+    getHistoricalDayUseCase,
+    getHistoricalDataStatusUseCase,
+    importHistoricalDataUseCase
 }

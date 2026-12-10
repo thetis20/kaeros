@@ -49,7 +49,37 @@ body {
 .sidebar-footer {
   margin-top: auto;
   padding-top: 16px;
+  position: relative;
 }
+
+.sidebar-menu {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  margin-bottom: 4px;
+  padding: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  z-index: 10;
+}
+
+.sidebar-menu-item {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+  text-align: left;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.sidebar-menu-item:hover { background: var(--accent-bg); }
 
 .nav-item-discreet {
   width: 100%;

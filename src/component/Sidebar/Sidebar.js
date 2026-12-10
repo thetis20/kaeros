@@ -1,11 +1,74 @@
-import {useState} from 'react';
+import {useState, useEffect, useRef} from 'react';
 import {useTranslation} from 'react-i18next';
-import {IconBroadcast, IconList, IconMusic, IconDeviceTv} from '@tabler/icons-react';
+import {IconBroadcast, IconList, IconMusic, IconDeviceTv, IconSettings} from '@tabler/icons-react';
 
 function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
     const {t} = useTranslation();
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState(null);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const footerRef = useRef(null);
+
+    useEffect(() => {
+        if (!menuOpen) {
+            return undefined;
+        }
+        function handlePointer(event) {
+            if (footerRef.current && !footerRef.current.contains(event.target)) {
+                setMenuOpen(false);
+            }
+        }
+        function handleKey(event) {
+            if (event.key === 'Escape') {
+                setMenuOpen(false);
+            }
+        }
+        document.addEventListener('mousedown', handlePointer);
+        document.addEventListener('keydown', handleKey);
+        return () => {
+            document.removeEventListener('mousedown', handlePointer);
+            document.removeEventListener('keydown', handleKey);
+        };
+    }, [menuOpen]);
+
+    function year(value) {
+        return value ? String(value).slice(0, 4) : '—';
+    }
+
+    async function handleImport() {
+        setMenuOpen(false);
+        if (!window.electronAPI?.historicalDataImport) {
+            return;
+        }
+        setBusy(true);
+        setMessage({type: 'info', text: t('settings.importing')});
+        try {
+            const result = await window.electronAPI.historicalDataImport();
+            if (result?.canceled) {
+                setMessage(null);
+            } else if (result?.ok) {
+                const {meteo, evenements} = result.manifest ?? {};
+                setMessage({type: 'info', text: t('settings.importSuccess', {
+                    meteoDebut: year(meteo?.debut),
+                    meteoFin: year(meteo?.fin),
+                    evtDebut: year(evenements?.debut),
+                    evtFin: year(evenements?.fin),
+                })});
+            } else {
+                const code = ['invalid', 'version'].includes(result?.error) ? result.error : 'generic';
+                setMessage({type: 'error', text: t(`settings.importError.${code}`)});
+            }
+        } catch (error) {
+            setMessage({type: 'error', text: t('settings.importError.generic')});
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    function handleUninstallItem() {
+        setMenuOpen(false);
+        handleUninstall();
+    }
 
     async function handleUninstall() {
         setBusy(true);
@@ -57,9 +120,27 @@ function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
                 <IconList/>
                 <span>{t('nav.sessions')}</span>
             </button>
-            <div className="sidebar-footer">
-                <button type="button" className="nav-item nav-item-discreet" disabled={busy} onClick={handleUninstall}>
-                    {t('uninstall.button')}
+            <div className="sidebar-footer" ref={footerRef}>
+                {menuOpen && (
+                    <div className="sidebar-menu" role="menu">
+                        <button type="button" role="menuitem" className="sidebar-menu-item" onClick={handleImport}>
+                            {t('settings.importCetaitIci')}
+                        </button>
+                        <button type="button" role="menuitem" className="sidebar-menu-item" onClick={handleUninstallItem}>
+                            {t('uninstall.button')}
+                        </button>
+                    </div>
+                )}
+                <button
+                    type="button"
+                    className="nav-item nav-item-discreet"
+                    aria-haspopup="menu"
+                    aria-expanded={menuOpen}
+                    disabled={busy}
+                    onClick={() => setMenuOpen((open) => !open)}
+                >
+                    <IconSettings size={14}/>
+                    <span>{t('settings.title')}</span>
                 </button>
                 {message && (
                     <p className={`sidebar-message ${message.type === 'error' ? 'sidebar-message-error' : ''}`} role={message.type === 'error' ? 'alert' : 'status'}>

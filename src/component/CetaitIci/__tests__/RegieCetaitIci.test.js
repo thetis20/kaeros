@@ -59,4 +59,23 @@ describe('RegieCetaitIci', () => {
         expect(input).toHaveAttribute('min', '1965-01-01');
         expect(input).toHaveAttribute('max', moment().format('YYYY-MM-DD'));
     });
+
+    it('shows the not-imported hint instead of weather and events, keeping the date input', () => {
+        setup({status: {imported: false, manifest: null}});
+
+        expect(screen.getByText(/Aucune donnée importée — Réglages › Importer les données/)).toBeInTheDocument();
+        expect(screen.queryByText(/Ciel dégagé/)).toBeNull();
+        expect(screen.queryByText('Élection présidentielle')).toBeNull();
+        expect(screen.getByLabelText('Date')).toBeInTheDocument();
+    });
+
+    it('shows the coverage line when data is imported', () => {
+        setup({status: {imported: true, manifest: {
+            meteo: {debut: '1965-01-01', fin: '2024-12-31'},
+            evenements: {debut: '1900-01-01', fin: '2023-12-31'},
+        }}});
+
+        expect(screen.getByText('Météo 1965–2024 · Événements 1900–2023')).toBeInTheDocument();
+        expect(screen.getByText(/Ciel dégagé/)).toBeInTheDocument();
+    });
 });

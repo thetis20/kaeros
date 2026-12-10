@@ -2,14 +2,12 @@ const fs = require('fs');
 const path = require('path');
 const HistoricalDayRepository = require('../../application/port/repository/HistoricalDayRepository.js');
 
-const DEFAULT_DATA_DIR = path.join(__dirname, '../../../data/cetait-ici');
-
 class JsonHistoricalDayRepository extends HistoricalDayRepository {
 
     /**
      * @param {string} dataDir
      */
-    constructor(dataDir = DEFAULT_DATA_DIR) {
+    constructor(dataDir) {
         super();
         this.dataDir = dataDir;
         this.cache = {};
@@ -32,6 +30,22 @@ class JsonHistoricalDayRepository extends HistoricalDayRepository {
         return entries.map(([score, texte]) => ({score, texte}));
     }
 
+    reset() {
+        this.cache = {};
+    }
+
+    /**
+     * @returns {object|null}
+     */
+    readManifest() {
+        try {
+            const data = JSON.parse(fs.readFileSync(path.join(this.dataDir, 'manifest.json'), 'utf8'));
+            return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
     load(fileName) {
         if (!(fileName in this.cache)) {
             this.cache[fileName] = this.read(fileName);
@@ -45,6 +59,9 @@ class JsonHistoricalDayRepository extends HistoricalDayRepository {
             const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
             return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
         } catch (error) {
+            if (error.code === 'ENOENT') {
+                return {};
+            }
             console.warn(`Historical day data unavailable (${filePath}): ${error.message}`);
             return {};
         }

@@ -7,8 +7,7 @@ import json
 import os
 import sys
 
-RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SORTIE_DEFAUT = os.path.join(RACINE, "public", "data", "cetait-ici", "meteo-angers.json")
+SORTIE_DEFAUT = "~/data/cetait-ici/out/meteo-angers.json"
 
 
 def to_float(valeur):
@@ -74,6 +73,7 @@ def main():
     with open(os.path.expanduser(args.csv), encoding="utf-8", newline="") as f:
         meteo, nb_lignes, doublons = parse_csv(f)
 
+    args.out = os.path.expanduser(args.out)
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(meteo, f, separators=(",", ":"), ensure_ascii=False, sort_keys=True)

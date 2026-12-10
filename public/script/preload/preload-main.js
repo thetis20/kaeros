@@ -8,7 +8,8 @@ const events = [
     'workflow-onchange',
     'step-onchange',
     'session-onchange',
-    'tag-onchange'
+    'tag-onchange',
+    'historical-data-onchange'
 ]
 
 
@@ -76,5 +77,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     workflowExport: (id) => ipcRenderer.invoke('workflow-export', id),
     workflowImport: () => ipcRenderer.invoke('workflow-import'),
     appUninstall: () => ipcRenderer.invoke('app-uninstall'),
+    historicalDataImport: () => ipcRenderer.invoke('historical-data-import'),
+    historicalDataStatus: () => ipcRenderer.invoke('historical-data-status'),
     historicalDayFetch: (date) => ipcRenderer.invoke('historical-day-fetch', date),
 })

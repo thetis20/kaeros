@@ -8,6 +8,7 @@ describe('GetHistoricalDayUseCase', () => {
         repository = {
             findWeather: jest.fn().mockReturnValue(null),
             findEvents: jest.fn((date) => [{score: 5, texte: `evt ${date}`}]),
+            findFilms: jest.fn().mockReturnValue([]),
         };
         useCase = new GetHistoricalDayUseCase(repository, () => new Date(2026, 11, 10));
     });
@@ -41,6 +42,40 @@ describe('GetHistoricalDayUseCase', () => {
     it('honors daysBefore', () => {
         expect(useCase.execute('2020-05-10', 1).jours).toHaveLength(2);
         expect(useCase.execute('2020-05-10', 0).jours).toHaveLength(1);
+    });
+
+    it('returns an empty cinema list when there are no films', () => {
+        expect(useCase.execute('2020-05-10').cinema).toEqual([]);
+    });
+
+    it('collects films over 7 days across a month boundary, sorted by date desc then score desc', () => {
+        const film = (score, titre, realisateurs) => ({score, titre, realisateurs});
+        const films = {
+            '1977-11-02': [film(3, 'C', 'RC'), film(9, 'A', '')],
+            '1977-10-27': [film(5, 'Z', 'RZ')],
+            '1977-10-31': [film(1, 'M', 'RM')],
+            '1977-10-26': [film(9, 'Hors fenetre', 'X')],
+        };
+
+        repository.findFilms.mockImplementation((date) => films[date] ?? []);
+
+        const result = useCase.execute('1977-11-02');
+
+        expect(repository.findFilms.mock.calls.map(([d]) => d).sort()).toEqual([
+            '1977-10-27', '1977-10-28', '1977-10-29', '1977-10-30', '1977-10-31', '1977-11-01', '1977-11-02',
+        ]);
+        expect(result.cinema).toEqual([
+            {date: '1977-11-02', titre: 'A', realisateurs: '', score: 9},
+            {date: '1977-11-02', titre: 'C', realisateurs: 'RC', score: 3},
+            {date: '1977-10-31', titre: 'M', realisateurs: 'RM', score: 1},
+            {date: '1977-10-27', titre: 'Z', realisateurs: 'RZ', score: 5},
+        ]);
+    });
+
+    it('honors filmDays', () => {
+        useCase.execute('2020-05-10', 3, 2);
+
+        expect(repository.findFilms.mock.calls.map(([d]) => d)).toEqual(['2020-05-10', '2020-05-09']);
     });
 
     it('returns null weather when none is known', () => {

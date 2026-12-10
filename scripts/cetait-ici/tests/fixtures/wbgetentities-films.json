@@ -1,0 +1,432 @@
+{
+  "entities": {
+    "Q1": {
+      "type": "item",
+      "id": "Q1",
+      "claims": {
+        "P31": [
+          {
+            "rank": "normal"
+          }
+        ],
+        "P577": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "type": "time",
+                "value": {
+                  "time": "+1973-12-01T00:00:00Z",
+                  "precision": 11
+                }
+              }
+            },
+            "rank": "normal",
+            "type": "statement",
+            "qualifiers": {
+              "P291": [
+                {
+                  "snaktype": "value",
+                  "datavalue": {
+                    "type": "wikibase-entityid",
+                    "value": {
+                      "entity-type": "item",
+                      "id": "Q30"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "type": "time",
+                "value": {
+                  "time": "+1977-01-07T00:00:00Z",
+                  "precision": 11
+                }
+              }
+            },
+            "rank": "normal",
+            "type": "statement",
+            "qualifiers": {
+              "P291": [
+                {
+                  "snaktype": "value",
+                  "datavalue": {
+                    "type": "wikibase-entityid",
+                    "value": {
+                      "entity-type": "item",
+                      "id": "Q142"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Q2": {
+      "type": "item",
+      "id": "Q2",
+      "claims": {
+        "P31": [
+          {
+            "rank": "normal"
+          }
+        ],
+        "P577": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "type": "time",
+                "value": {
+                  "time": "+1977-05-25T00:00:00Z",
+                  "precision": 11
+                }
+              }
+            },
+            "rank": "normal",
+            "type": "statement",
+            "qualifiers": {
+              "P291": [
+                {
+                  "snaktype": "value",
+                  "datavalue": {
+                    "type": "wikibase-entityid",
+                    "value": {
+                      "entity-type": "item",
+                      "id": "Q30"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "type": "time",
+                "value": {
+                  "time": "+1977-10-19T00:00:00Z",
+                  "precision": 11
+                }
+              }
+            },
+            "rank": "normal",
+            "type": "statement",
+            "qualifiers": {
+              "P291": [
+                {
+                  "snaktype": "value",
+                  "datavalue": {
+                    "type": "wikibase-entityid",
+                    "value": {
+                      "entity-type": "item",
+                      "id": "Q142"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "type": "time",
+                "value": {
+                  "time": "+1977-12-01T00:00:00Z",
+                  "precision": 11
+                }
+              }
+            },
+            "rank": "normal",
+            "type": "statement",
+            "qualifiers": {
+              "P291": [
+                {
+                  "snaktype": "value",
+                  "datavalue": {
+                    "type": "wikibase-entityid",
+                    "value": {
+                      "entity-type": "item",
+                      "id": "Q142"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Q3": {
+      "type": "item",
+      "id": "Q3",
+      "claims": {
+        "P31": [
+          {
+            "rank": "normal"
+          }
+        ],
+        "P577": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "type": "time",
+                "value": {
+                  "time": "+1977-04-21T00:00:00Z",
+                  "precision": 11
+                }
+              }
+            },
+            "rank": "normal",
+            "type": "statement",
+            "qualifiers": {
+              "P291": [
+                {
+                  "snaktype": "value",
+                  "datavalue": {
+                    "type": "wikibase-entityid",
+                    "value": {
+                      "entity-type": "item",
+                      "id": "Q55"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "type": "time",
+                "value": {
+                  "time": "+1977-03-01T00:00:00Z",
+                  "precision": 11
+                }
+              }
+            },
+            "rank": "normal",
+            "type": "statement"
+          }
+        ]
+      }
+    },
+    "Q4": {
+      "type": "item",
+      "id": "Q4",
+      "claims": {
+        "P31": [
+          {
+            "rank": "normal"
+          }
+        ],
+        "P577": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "type": "time",
+                "value": {
+                  "time": "+1939-01-01T00:00:00Z",
+                  "precision": 9
+                }
+              }
+            },
+            "rank": "normal",
+            "type": "statement",
+            "qualifiers": {
+              "P291": [
+                {
+                  "snaktype": "value",
+                  "datavalue": {
+                    "type": "wikibase-entityid",
+                    "value": {
+                      "entity-type": "item",
+                      "id": "Q30"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "type": "time",
+                "value": {
+                  "time": "+1977-06-01T00:00:00Z",
+                  "precision": 11
+                }
+              }
+            },
+            "rank": "normal",
+            "type": "statement",
+            "qualifiers": {
+              "P291": [
+                {
+                  "snaktype": "value",
+                  "datavalue": {
+                    "type": "wikibase-entityid",
+                    "value": {
+                      "entity-type": "item",
+                      "id": "Q142"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Q5": {
+      "type": "item",
+      "id": "Q5",
+      "claims": {
+        "P31": [
+          {
+            "rank": "normal"
+          }
+        ],
+        "P577": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "type": "time",
+                "value": {
+                  "time": "+1976-11-21T00:00:00Z",
+                  "precision": 11
+                }
+              }
+            },
+            "rank": "normal",
+            "type": "statement",
+            "qualifiers": {
+              "P291": [
+                {
+                  "snaktype": "value",
+                  "datavalue": {
+                    "type": "wikibase-entityid",
+                    "value": {
+                      "entity-type": "item",
+                      "id": "Q30"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "type": "time",
+                "value": {
+                  "time": "+1977-04-01T00:00:00Z",
+                  "precision": 11
+                }
+              }
+            },
+            "rank": "normal",
+            "type": "statement",
+            "qualifiers": {
+              "P291": [
+                {
+                  "snaktype": "value",
+                  "datavalue": {
+                    "type": "wikibase-entityid",
+                    "value": {
+                      "entity-type": "item",
+                      "id": "Q142"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "type": "time",
+                "value": {
+                  "time": "+1970-01-01T00:00:00Z",
+                  "precision": 11
+                }
+              }
+            },
+            "rank": "deprecated",
+            "type": "statement",
+            "qualifiers": {
+              "P291": [
+                {
+                  "snaktype": "value",
+                  "datavalue": {
+                    "type": "wikibase-entityid",
+                    "value": {
+                      "entity-type": "item",
+                      "id": "Q30"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Q6": {
+      "type": "item",
+      "id": "Q6",
+      "claims": {
+        "P31": [
+          {
+            "rank": "normal"
+          }
+        ],
+        "P577": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "datavalue": {
+                "type": "time",
+                "value": {
+                  "time": "+1990-06-01T00:00:00Z",
+                  "precision": 10
+                }
+              }
+            },
+            "rank": "normal",
+            "type": "statement",
+            "qualifiers": {
+              "P291": [
+                {
+                  "snaktype": "value",
+                  "datavalue": {
+                    "type": "wikibase-entityid",
+                    "value": {
+                      "entity-type": "item",
+                      "id": "Q142"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -78,4 +78,58 @@ describe('RegieCetaitIci', () => {
         expect(screen.getByText('Météo 1965–2024 · Événements 1900–2023')).toBeInTheDocument();
         expect(screen.getByText(/Ciel dégagé/)).toBeInTheDocument();
     });
+
+    describe('cinema', () => {
+        const manifest = {
+            meteo: {debut: '1965-01-01', fin: '2024-12-31'},
+            evenements: {debut: '1900-01-01', fin: '2023-12-31'},
+            films: {debut: '1980-01-01', fin: '2024-12-31', jours: 10, films: 20},
+        };
+        const cinema = [
+            {date: '1981-05-06', titre: 'Les Uns et les Autres', realisateurs: 'Claude Lelouch', score: 9},
+            {date: '1981-05-08', titre: 'Sans réalisateur', realisateurs: '', score: 5},
+        ];
+
+        it('renders films with director and release date', () => {
+            setup({data: {...data, cinema}, status: {imported: true, manifest}});
+
+            expect(screen.getByText('Au cinéma cette semaine')).toBeInTheDocument();
+            const first = screen.getByText('Les Uns et les Autres').closest('.step-name');
+            expect(first).toHaveTextContent('Les Uns et les Autres — Claude Lelouch · sorti le mercredi 6 mai');
+        });
+
+        it('omits the dash when the director is empty', () => {
+            setup({data: {...data, cinema}, status: {imported: true, manifest}});
+
+            const row = screen.getByText('Sans réalisateur').closest('.step-name');
+            expect(row).toHaveTextContent('Sans réalisateur · sorti le vendredi 8 mai');
+            expect(row).not.toHaveTextContent('—');
+        });
+
+        it('shows the empty message', () => {
+            setup({data: {...data, cinema: []}, status: {imported: true, manifest}});
+
+            expect(screen.getByText('Aucune grosse sortie')).toBeInTheDocument();
+        });
+
+        it('treats missing cinema data as empty', () => {
+            setup({status: {imported: true, manifest}});
+
+            expect(screen.getByText('Aucune grosse sortie')).toBeInTheDocument();
+        });
+
+        it('hides the section without manifest.films', () => {
+            const {films, ...withoutFilms} = manifest;
+            setup({data: {...data, cinema}, status: {imported: true, manifest: withoutFilms}});
+
+            expect(screen.queryByText('Au cinéma cette semaine')).toBeNull();
+            expect(screen.queryByText('Les Uns et les Autres')).toBeNull();
+        });
+
+        it('appends films to the coverage line', () => {
+            setup({status: {imported: true, manifest}});
+
+            expect(screen.getByText('Météo 1965–2024 · Événements 1900–2023 · Films 1980–2024')).toBeInTheDocument();
+        });
+    });
 });

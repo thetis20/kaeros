@@ -60,6 +60,34 @@ describe('ImportHistoricalDataUseCase', () => {
         expect(await exists(ctx.getTmp())).toBe(false);
     });
 
+    it('imports films.json before the manifest when present', async () => {
+        const films = {'1970-01-01': [[7, 'Film', 'Real']]};
+        const ctx = build(validFiles({'films.json': films}));
+
+        expect(await ctx.useCase.execute('/in.zip')).toEqual({ok: true, manifest: validManifest});
+        expect(JSON.parse(await fs.readFile(path.join(dataDir, 'films.json'), 'utf8'))).toEqual(films);
+        expect(await fs.readdir(dataDir)).not.toContain('films.json.tmp');
+    });
+
+    it('removes a previously imported films.json when the zip has none', async () => {
+        await fs.mkdir(dataDir, {recursive: true});
+        await fs.writeFile(path.join(dataDir, 'films.json'), '{"1970-01-01": []}');
+        const ctx = build(validFiles());
+
+        expect((await ctx.useCase.execute('/in.zip')).ok).toBe(true);
+        expect(await exists(path.join(dataDir, 'films.json'))).toBe(false);
+    });
+
+    it('rejects an invalid films.json and keeps the existing data', async () => {
+        for (const content of ['not json', '[]', 'null']) {
+            const ctx = build(validFiles({'films.json': content}));
+
+            expect(await ctx.useCase.execute('/in.zip')).toEqual({ok: false, error: 'invalid'});
+            expect(ctx.repository.reset).not.toHaveBeenCalled();
+            expect(await exists(path.join(dataDir, 'manifest.json'))).toBe(false);
+        }
+    });
+
     it('rejects a zip without manifest', async () => {
         const files = validFiles();
         delete files['manifest.json'];

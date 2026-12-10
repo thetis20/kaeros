@@ -1,0 +1,81 @@
+{
+  "head": {
+    "vars": [
+      "film"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "film": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1000"
+        },
+        "frTitle": {
+          "type": "literal",
+          "value": "Film de Noël",
+          "xml:lang": "fr"
+        },
+        "sl": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "40"
+        },
+        "date": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "1978-01-11T00:00:00Z"
+        },
+        "filmLabel": {
+          "type": "literal",
+          "value": "Film de Noël",
+          "xml:lang": "fr"
+        },
+        "pays": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q142"
+        },
+        "realLabel": {
+          "type": "literal",
+          "value": "Réal Un",
+          "xml:lang": "fr"
+        }
+      },
+      {
+        "film": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1001"
+        },
+        "frTitle": {
+          "type": "literal",
+          "value": "Autre film",
+          "xml:lang": "fr"
+        },
+        "sl": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "30"
+        },
+        "date": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "1978-03-01T00:00:00Z"
+        },
+        "filmLabel": {
+          "type": "literal",
+          "value": "Autre film",
+          "xml:lang": "fr"
+        },
+        "pays": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q30"
+        },
+        "realLabel": {
+          "type": "literal",
+          "value": "Réal Deux",
+          "xml:lang": "fr"
+        }
+      }
+    ]
+  }
+}

@@ -27,6 +27,9 @@ function RegieCetaitIci({ date, onDateChange, data, loading, error, status }) {
     const notImported = Boolean(status) && !status.imported;
     const manifest = status?.imported ? status.manifest : null;
 
+    const films = manifest?.films;
+    const cinema = data?.cinema ?? [];
+
     return (
         <div>
             {manifest && (
@@ -36,6 +39,10 @@ function RegieCetaitIci({ date, onDateChange, data, loading, error, status }) {
                         fin: year(manifest.meteo?.fin),
                         evtDebut: year(manifest.evenements?.debut),
                         evtFin: year(manifest.evenements?.fin),
+                    })}
+                    {manifest.films && t('regie.cetaitIci.coverageFilms', {
+                        debut: year(manifest.films.debut),
+                        fin: year(manifest.films.fin),
                     })}
                 </p>
             )}
@@ -82,6 +89,26 @@ function RegieCetaitIci({ date, onDateChange, data, loading, error, status }) {
                             )}
                         </div>
                     ))}
+                    {films && (
+                        <div>
+                            <p style={{fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 4px'}}>{t('regie.cetaitIci.cinema')}</p>
+                            {cinema.length === 0 ? (
+                                <p className="screen-sub" style={{margin: 0}}>{t('regie.cetaitIci.noFilms')}</p>
+                            ) : (
+                                <div className="step-list">
+                                    {cinema.map((film, index) => (
+                                        <div key={index} className="step-row">
+                                            <span className="step-name">
+                                                <strong>{film.titre}</strong>
+                                                {film.realisateurs ? ` — ${film.realisateurs}` : ''}
+                                                {` · ${t('regie.cetaitIci.releasedOn', {date: moment(film.date).locale('fr').format('dddd D MMMM')})}`}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
             )}
         </div>

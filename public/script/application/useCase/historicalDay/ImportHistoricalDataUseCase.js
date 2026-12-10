@@ -6,6 +6,7 @@ const {randomUUID} = require('crypto');
 const FORMAT = 'kaeros-cetait-ici';
 const VERSION = 1;
 const DATA_FILES = ['meteo-angers.json', 'evenements.json'];
+const FILMS_FILE = 'films.json';
 const MANIFEST_FILE = 'manifest.json';
 
 class ImportError extends Error {
@@ -41,8 +42,17 @@ class ImportHistoricalDataUseCase {
                 await this._assertPlainObject(path.join(tmpDir, name));
             }
 
+            const hasFilms = await this._exists(path.join(tmpDir, FILMS_FILE));
+            if (hasFilms) {
+                await this._assertPlainObject(path.join(tmpDir, FILMS_FILE));
+            }
+
             await fs.mkdir(this.dataDir, {recursive: true});
-            for (const name of [...DATA_FILES, MANIFEST_FILE]) {
+            const names = hasFilms ? [...DATA_FILES, FILMS_FILE, MANIFEST_FILE] : [...DATA_FILES, MANIFEST_FILE];
+            if (!hasFilms) {
+                await fs.rm(path.join(this.dataDir, FILMS_FILE), {force: true});
+            }
+            for (const name of names) {
                 const target = path.join(this.dataDir, name);
                 await fs.copyFile(path.join(tmpDir, name), `${target}.tmp`);
                 await fs.rename(`${target}.tmp`, target);
@@ -81,6 +91,18 @@ class ImportHistoricalDataUseCase {
     async _assertPlainObject(filePath) {
         if (!this._isPlainObject(await this._readJson(filePath))) {
             throw new ImportError('invalid');
+        }
+    }
+
+    async _exists(filePath) {
+        try {
+            await fs.access(filePath);
+            return true;
+        } catch (err) {
+            if (err.code === 'ENOENT') {
+                return false;
+            }
+            throw err;
         }
     }
 

@@ -35,6 +35,23 @@ describe('JsonHistoricalDayRepository', () => {
         expect(repository.findEvents('2000-01-01')).toEqual([]);
     });
 
+    it('finds films as score/titre/realisateurs objects', () => {
+        const repository = new JsonHistoricalDayRepository(fixtures);
+
+        expect(repository.findFilms('1970-01-02')).toEqual([
+            {score: 8, titre: 'Premier film', realisateurs: 'Jean Dupont, Anne Martin'},
+            {score: 4, titre: 'Second film', realisateurs: ''},
+        ]);
+        expect(repository.findFilms('2000-01-01')).toEqual([]);
+    });
+
+    it('returns no films when films.json is absent, without warning', () => {
+        const repository = new JsonHistoricalDayRepository(path.join(os.tmpdir(), 'kaeros-no-such-dir'));
+
+        expect(repository.findFilms('1970-01-02')).toEqual([]);
+        expect(console.warn).not.toHaveBeenCalled();
+    });
+
     it('treats missing files as empty data without warning', () => {
         const repository = new JsonHistoricalDayRepository(path.join(os.tmpdir(), 'kaeros-no-such-dir'));
 

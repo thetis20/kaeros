@@ -15,6 +15,14 @@ class HistoricalDayRepository {
     findEvents(date) {
         throw new Error("Not implemented");
     }
+
+    /**
+     * @param {string} date YYYY-MM-DD
+     * @returns {{score: number, titre: string, realisateurs: string}[]}
+     */
+    findFilms(date) {
+        throw new Error("Not implemented");
+    }
 }
 
 module.exports = HistoricalDayRepository;

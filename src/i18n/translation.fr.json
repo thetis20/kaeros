@@ -32,6 +32,7 @@
     "importCetaitIci": "Importer les données « C'était ici »…",
     "importing": "Import en cours…",
     "importSuccess": "Données importées : météo {{meteoDebut}} – {{meteoFin}}, événements {{evtDebut}} – {{evtFin}}",
+    "importSuccessFilms": ", films {{debut}} – {{fin}}",
     "importError": {
       "invalid": "Fichier invalide : ce n'est pas un export « C'était ici »",
       "version": "Version de fichier non prise en charge",
@@ -319,7 +320,11 @@
       "loading": "Chargement…",
       "error": "Impossible de charger les données de ce jour",
       "notImported": "Aucune donnée importée — Réglages › Importer les données « C'était ici »",
-      "coverage": "Météo {{debut}}–{{fin}} · Événements {{evtDebut}}–{{evtFin}}"
+      "coverage": "Météo {{debut}}–{{fin}} · Événements {{evtDebut}}–{{evtFin}}",
+      "coverageFilms": " · Films {{debut}}–{{fin}}",
+      "cinema": "Au cinéma cette semaine",
+      "noFilms": "Aucune grosse sortie",
+      "releasedOn": "sorti le {{date}}"
     }
   },
   "musique": {

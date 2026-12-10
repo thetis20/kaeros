@@ -30,6 +30,14 @@ class JsonHistoricalDayRepository extends HistoricalDayRepository {
         return entries.map(([score, texte]) => ({score, texte}));
     }
 
+    findFilms(date) {
+        const entries = this.load('films.json')[date];
+        if (!Array.isArray(entries)) {
+            return [];
+        }
+        return entries.map(([score, titre, realisateurs]) => ({score, titre, realisateurs: realisateurs ?? ''}));
+    }
+
     reset() {
         this.cache = {};
     }

@@ -1,0 +1,248 @@
+{
+  "head": {
+    "vars": [
+      "film",
+      "filmLabel",
+      "frTitle",
+      "sl",
+      "date",
+      "pays",
+      "realLabel"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "film": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q17738"
+        },
+        "frTitle": {
+          "type": "literal",
+          "value": "La Guerre des étoiles",
+          "xml:lang": "fr"
+        },
+        "sl": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "120"
+        },
+        "date": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "1977-05-25T00:00:00Z"
+        },
+        "filmLabel": {
+          "type": "literal",
+          "value": "La Guerre des étoiles",
+          "xml:lang": "fr"
+        },
+        "pays": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q30"
+        },
+        "realLabel": {
+          "type": "literal",
+          "value": "George Lucas",
+          "xml:lang": "fr"
+        }
+      },
+      {
+        "film": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q17738"
+        },
+        "frTitle": {
+          "type": "literal",
+          "value": "La Guerre des étoiles",
+          "xml:lang": "fr"
+        },
+        "sl": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "120"
+        },
+        "date": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "1977-10-19T00:00:00Z"
+        },
+        "filmLabel": {
+          "type": "literal",
+          "value": "La Guerre des étoiles",
+          "xml:lang": "fr"
+        },
+        "pays": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q142"
+        },
+        "realLabel": {
+          "type": "literal",
+          "value": "George Lucas",
+          "xml:lang": "fr"
+        }
+      },
+      {
+        "film": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q17738"
+        },
+        "frTitle": {
+          "type": "literal",
+          "value": "La Guerre des étoiles",
+          "xml:lang": "fr"
+        },
+        "sl": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "120"
+        },
+        "date": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "1977-10-19T00:00:00Z"
+        },
+        "filmLabel": {
+          "type": "literal",
+          "value": "La Guerre des étoiles",
+          "xml:lang": "fr"
+        },
+        "pays": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q142"
+        },
+        "realLabel": {
+          "type": "literal",
+          "value": "George Lucas",
+          "xml:lang": "fr"
+        }
+      },
+      {
+        "film": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q18429"
+        },
+        "frTitle": {
+          "type": "literal",
+          "value": "Le Casanova de Fellini",
+          "xml:lang": "fr"
+        },
+        "sl": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "33"
+        },
+        "date": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "1977-04-21T00:00:00Z"
+        },
+        "filmLabel": {
+          "type": "literal",
+          "value": "Le Casanova de Fellini",
+          "xml:lang": "fr"
+        },
+        "pays": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q55"
+        },
+        "realLabel": {
+          "type": "literal",
+          "value": "Federico Fellini",
+          "xml:lang": "fr"
+        }
+      },
+      {
+        "film": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1234"
+        },
+        "frTitle": {
+          "type": "literal",
+          "value": "Rocky (film)",
+          "xml:lang": "fr"
+        },
+        "sl": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "90"
+        },
+        "date": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "1977-04-01T00:00:00Z"
+        },
+        "filmLabel": {
+          "type": "literal",
+          "value": "Rocky (film)",
+          "xml:lang": "fr"
+        },
+        "pays": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q142"
+        },
+        "realLabel": {
+          "type": "literal",
+          "value": "John G. Avildsen",
+          "xml:lang": "fr"
+        }
+      },
+      {
+        "film": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1234"
+        },
+        "frTitle": {
+          "type": "literal",
+          "value": "Rocky (film)",
+          "xml:lang": "fr"
+        },
+        "sl": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "90"
+        },
+        "date": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "1977-04-01T00:00:00Z"
+        },
+        "filmLabel": {
+          "type": "literal",
+          "value": "Rocky (film)",
+          "xml:lang": "fr"
+        },
+        "pays": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q142"
+        },
+        "realLabel": {
+          "type": "literal",
+          "value": "Sylvester Stallone",
+          "xml:lang": "fr"
+        }
+      },
+      {
+        "film": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q777"
+        },
+        "frTitle": {
+          "type": "literal",
+          "value": "Film sans libellé",
+          "xml:lang": "fr"
+        },
+        "sl": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "20"
+        },
+        "date": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+          "type": "literal",
+          "value": "1977-12-25T00:00:00Z"
+        }
+      }
+    ]
+  }
+}

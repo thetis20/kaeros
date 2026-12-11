@@ -17,8 +17,13 @@ describe('JsonHistoricalDayRepository', () => {
     it('finds weather for a date', () => {
         const repository = new JsonHistoricalDayRepository(fixtures);
 
-        expect(repository.findWeather('1970-01-02')).toEqual({tmin: -1.5, tmax: 4, resume: 'Nuageux'});
-        expect(repository.findWeather('1970-01-03')).toEqual({tmin: null, tmax: null, resume: 'Inconnu'});
+        expect(repository.findWeather('1970-01-02')).toEqual({tmin: -1.5, tmax: 4, resume: 'Nuageux', precipitations: null});
+        expect(repository.findWeather('1970-01-03')).toEqual({tmin: null, tmax: null, resume: 'Inconnu', precipitations: null});
+    });
+
+    it('reads the precipitations when the file has them', () => {
+        expect(new JsonHistoricalDayRepository(fixtures).findWeather('1970-01-04'))
+            .toEqual({tmin: 2, tmax: 7.5, resume: 'Pluie', precipitations: 12.4});
     });
 
     it('returns null weather for an unknown date', () => {
@@ -94,7 +99,7 @@ describe('JsonHistoricalDayRepository', () => {
             expect(repository.findWeather('2000-01-01')).toBeNull();
 
             repository.reset();
-            expect(repository.findWeather('2000-01-01')).toEqual({tmin: 1, tmax: 2, resume: 'Beau'});
+            expect(repository.findWeather('2000-01-01')).toEqual({tmin: 1, tmax: 2, resume: 'Beau', precipitations: null});
         } finally {
             fs.rmSync(dir, {recursive: true, force: true});
         }

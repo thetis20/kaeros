@@ -31,6 +31,16 @@ describe('RegieCetaitIci', () => {
         expect(screen.getByText('Aucun événement')).toBeInTheDocument();
     });
 
+    it('shows the precipitations when known, including a dry day', () => {
+        setup({data: {...data, meteo: {tmin: 2, tmax: 7.5, resume: 'Pluie', precipitations: 12.4}}});
+        expect(screen.getByText('2 °C / 7.5 °C · 12.4 mm — Pluie')).toBeInTheDocument();
+    });
+
+    it('shows a dry day as 0 mm', () => {
+        setup({data: {...data, meteo: {tmin: 2, tmax: 7.5, resume: 'Sec', precipitations: 0}}});
+        expect(screen.getByText('2 °C / 7.5 °C · 0 mm — Sec')).toBeInTheDocument();
+    });
+
     it('shows the empty weather state', () => {
         setup({data: {...data, meteo: null}});
 

@@ -65,6 +65,7 @@ function RegieCetaitIci({ date, onDateChange, data, loading, error, status }) {
                     {data.meteo ? (
                         <p style={{fontSize: 13, margin: '0 0 12px'}}>
                             {formatTemperature(data.meteo.tmin)} / {formatTemperature(data.meteo.tmax)}
+                            {typeof data.meteo.precipitations === 'number' ? ` · ${data.meteo.precipitations} mm` : ''}
                             {data.meteo.resume ? ` — ${data.meteo.resume}` : ''}
                         </p>
                     ) : (

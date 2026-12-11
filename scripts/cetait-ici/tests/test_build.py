@@ -235,6 +235,14 @@ class TestMeteo(unittest.TestCase):
         donnees, _, _ = meteo.parse_csv(io.StringIO("date,thermo_c,tmin_c,tmin_heure,tmax_c,tmax_heure,resume\n1970-01-02,4.4,,,,,Doux\n"))
         self.assertEqual(donnees["1970-01-02"], [None, None, "Doux"])
 
+    def test_precipitations_si_la_colonne_existe(self):
+        donnees, _, _ = meteo.parse_csv(io.StringIO(
+            "date,thermo_c,tmin_c,tmin_heure,tmax_c,tmax_heure,resume,precip_mm,rafale_kmh,vent_moyen_kmh\n"
+            "1965-01-01,6.4,4.0,,6.4,,Pluie,4.8,14.4,5.4\n"
+            "1965-01-02,6.3,1.2,,6.3,,Sec,,36.0,9.0\n"))
+        self.assertEqual(donnees["1965-01-01"], [4.0, 6.4, "Pluie", 4.8])
+        self.assertEqual(donnees["1965-01-02"], [1.2, 6.3, "Sec", None])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -18,8 +18,8 @@ class JsonHistoricalDayRepository extends HistoricalDayRepository {
         if (!Array.isArray(entry)) {
             return null;
         }
-        const [tmin, tmax, resume] = entry;
-        return {tmin, tmax, resume};
+        const [tmin, tmax, resume, precipitations = null] = entry;
+        return {tmin, tmax, resume, precipitations};
     }
 
     findEvents(date) {

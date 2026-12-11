@@ -1,5 +1,7 @@
 #!/usr/bin/python3
-"""Convertit le CSV météo d'Angers en JSON statique { "YYYY-MM-DD": [tmin, tmax, "résumé"] }."""
+"""Convertit le CSV météo d'Angers en JSON statique { "YYYY-MM-DD": [tmin, tmax, "résumé", précipitations_mm] }.
+
+Les précipitations ne sont ajoutées que si le CSV a la colonne precip_mm."""
 import argparse
 import csv
 import datetime
@@ -41,11 +43,14 @@ def parse_csv(lignes):
         nb_lignes += 1
         if date in meteo:
             doublons += 1
-        meteo[date] = [
+        jour = [
             to_float(ligne[index["tmin_c"]]),
             to_float(ligne[index["tmax_c"]]),
             ligne[index["resume"]].strip(),
         ]
+        if "precip_mm" in index:
+            jour.append(to_float(ligne[index["precip_mm"]]))
+        meteo[date] = jour
     return meteo, nb_lignes, doublons
 
 

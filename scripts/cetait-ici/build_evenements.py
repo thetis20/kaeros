@@ -29,7 +29,7 @@ JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"
 MAX_PAR_JOUR = 8
 BONUS_DETAIL = 1.0
 
-_MOIS_RE = "|".join(MOIS)
+_MOIS_RE = "|".join(MOIS + ["aout"])
 _JOUR_RE = r"(?:1er|\d{1,2})"
 
 LIENS_GENERIQUES = {
@@ -149,8 +149,8 @@ def clean_wikitext(brut):
 
 
 _DATE_RE = re.compile(
-    r"^\s*(?:(?:%s)\s+)?(?P<j1>%s)(?:\s+(?P<m1>%s))?(?:\s+\d{4})?"
-    r"(?:\s*(?:-|–|—|à|et|au)\s*(?P<j2>%s)\s+(?P<m2>%s)(?:\s+\d{4})?)?"
+    r"^\s*(?:(?:%s)\s+)?(?P<j1>%s)(?:\s+(?P<m1>%s))?(?:\s+\d{4}-?)?"
+    r"(?:\s*(?:-|–|—|à|et|au)\s*(?P<j2>%s)\s+(?P<m2>%s)(?:\s+\d{4}-?)?)?"
     r"(?=\s|[:,;.(]|$)" % ("|".join(JOURS), _JOUR_RE, _MOIS_RE, _JOUR_RE, _MOIS_RE),
     re.I,
 )
@@ -169,7 +169,7 @@ def parse_date_prefix(texte):
     if not mois:
         return None, texte
     jour = _jour(m.group("j1"))
-    mois_num = MOIS.index(mois.lower()) + 1
+    mois_num = MOIS.index(mois.lower().replace("aout", "août")) + 1
     reste = texte[m.end():].lstrip(" :,;.-–—")
     return (jour, mois_num), reste
 

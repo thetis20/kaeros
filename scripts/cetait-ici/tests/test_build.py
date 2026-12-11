@@ -153,6 +153,9 @@ class TestParseur(unittest.TestCase):
         self.assertEqual(ev.parse_date_prefix("1er mai : fête"), ((1, 5), "fête"))
         self.assertEqual(ev.parse_date_prefix("17 - 18 mai : vote"), ((17, 5), "vote"))
         self.assertEqual(ev.parse_date_prefix("France : rien")[0], None)
+        self.assertEqual(ev.parse_date_prefix("5 décembre 2026- : élection"), ((5, 12), "élection"))
+        self.assertEqual(ev.parse_date_prefix("30 juillet - 6 aout : congrès"), ((30, 7), "congrès"))
+        self.assertEqual(ev.parse_date_prefix("6 aout : congrès"), ((6, 8), "congrès"))
 
 
 class TestLiensGeneriques(unittest.TestCase):

@@ -88,5 +88,37 @@ class TestFilms(unittest.TestCase):
                 self.assertNotIn("films.json", z.namelist())
 
 
+MUSIQUE = {"1966-04-02": ["Mireille Mathieu", "Mon credo"],
+           "1965-01-08": ["Sheila", "Le Folklore américain"],
+           "1965-01-15": ["Sheila", "Le Folklore américain"]}
+
+
+class TestMusique(unittest.TestCase):
+    def test_manifest_avec_musique(self):
+        m = pz.build_manifest(METEO, EVTS, "Angers", NOW, None, MUSIQUE)
+        self.assertEqual(m["musique"], {"debut": "1965-01-08", "fin": "1966-04-02", "semaines": 3})
+        self.assertEqual(m["version"], 1)
+
+    def test_manifest_sans_musique(self):
+        self.assertNotIn("musique", pz.build_manifest(METEO, EVTS, "Angers", NOW, FILMS))
+
+    def test_zip_avec_musique(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "z.zip")
+            manifest = pz.build_manifest(METEO, EVTS, "Angers", NOW, FILMS, MUSIQUE)
+            pz.write_zip(out, METEO, EVTS, manifest, FILMS, MUSIQUE)
+            with zipfile.ZipFile(out) as z:
+                self.assertEqual(sorted(z.namelist()), ["evenements.json", "films.json", "manifest.json",
+                                                        "meteo-angers.json", "musique.json"])
+                self.assertEqual(json.loads(z.read("musique.json")), MUSIQUE)
+
+    def test_zip_sans_musique(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "z.zip")
+            pz.write_zip(out, METEO, EVTS, pz.build_manifest(METEO, EVTS, "Angers", NOW), FILMS)
+            with zipfile.ZipFile(out) as z:
+                self.assertNotIn("musique.json", z.namelist())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -57,6 +57,21 @@ describe('JsonHistoricalDayRepository', () => {
         expect(console.warn).not.toHaveBeenCalled();
     });
 
+    it('finds the weekly number ones sorted by date', () => {
+        expect(new JsonHistoricalDayRepository(fixtures).findNumerosUn()).toEqual([
+            {date: '1969-12-27', artiste: 'Artiste A', titre: 'Titre A'},
+            {date: '1970-01-03', artiste: 'Artiste A', titre: 'Titre A'},
+            {date: '1970-01-10', artiste: 'Artiste B', titre: 'Titre B'},
+        ]);
+    });
+
+    it('returns no number ones when musique.json is absent, without warning', () => {
+        const repository = new JsonHistoricalDayRepository(path.join(os.tmpdir(), 'kaeros-no-such-dir'));
+
+        expect(repository.findNumerosUn()).toEqual([]);
+        expect(console.warn).not.toHaveBeenCalled();
+    });
+
     it('treats missing files as empty data without warning', () => {
         const repository = new JsonHistoricalDayRepository(path.join(os.tmpdir(), 'kaeros-no-such-dir'));
 

@@ -161,6 +161,18 @@ describe('Sidebar', () => {
             expect(await screen.findByText('Données importées : météo 1965 – 2024, événements 1965 – 2026, films 1965 – 2026')).toBeTruthy();
         });
 
+        it('adds the chart years to the success message when hits are imported', async () => {
+            window.electronAPI.historicalDataImport.mockResolvedValue({ok: true, manifest: {
+                meteo: {debut: '1965-01-01', fin: '2024-12-31'},
+                evenements: {debut: '1965-01-01', fin: '2026-12-01'},
+                films: {debut: '1965-01-06', fin: '2026-11-25'},
+                musique: {debut: '1965-01-02', fin: '2026-12-04', semaines: 3230},
+            }});
+            renderSidebar();
+            fireEvent.click(importItem());
+            expect(await screen.findByText('Données importées : météo 1965 – 2024, événements 1965 – 2026, films 1965 – 2026, tubes 1965 – 2026')).toBeTruthy();
+        });
+
         it('shows nothing when the import is canceled', async () => {
             window.electronAPI.historicalDataImport.mockResolvedValue({ok: false, canceled: true});
             renderSidebar();

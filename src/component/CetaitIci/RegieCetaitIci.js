@@ -29,6 +29,9 @@ function RegieCetaitIci({ date, onDateChange, data, loading, error, status }) {
 
     const films = manifest?.films;
     const cinema = data?.cinema ?? [];
+    const musique = manifest?.musique;
+    const actuel = data?.radio?.actuel ?? null;
+    const precedents = data?.radio?.precedents ?? [];
 
     return (
         <div>
@@ -43,6 +46,10 @@ function RegieCetaitIci({ date, onDateChange, data, loading, error, status }) {
                     {manifest.films && t('regie.cetaitIci.coverageFilms', {
                         debut: year(manifest.films.debut),
                         fin: year(manifest.films.fin),
+                    })}
+                    {manifest.musique && t('regie.cetaitIci.coverageMusique', {
+                        debut: year(manifest.musique.debut),
+                        fin: year(manifest.musique.fin),
                     })}
                 </p>
             )}
@@ -106,6 +113,31 @@ function RegieCetaitIci({ date, onDateChange, data, loading, error, status }) {
                                             </span>
                                         </div>
                                     ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                    {musique && (
+                        <div style={{marginTop: 12}}>
+                            <p style={{fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 4px'}}>{t('regie.cetaitIci.radio')}</p>
+                            {!actuel ? (
+                                <p className="screen-sub" style={{margin: 0}}>{t('regie.cetaitIci.noRadio')}</p>
+                            ) : (
+                                <div>
+                                    <p style={{fontSize: 13, margin: '0 0 4px'}}>
+                                        {t('regie.cetaitIci.numeroUn')} : {actuel.artiste} — <em>{actuel.titre}</em>
+                                        {` · ${t('regie.cetaitIci.depuisSemaines', {count: actuel.semaines})}`}
+                                    </p>
+                                    {precedents.length > 0 && (
+                                        <p style={{fontSize: 13, margin: 0}}>
+                                            {t('regie.cetaitIci.justeAvant')} : {precedents.map((morceau, index) => (
+                                                <span key={index}>
+                                                    {index > 0 && ', '}
+                                                    {morceau.artiste} — <em>{morceau.titre}</em>
+                                                </span>
+                                            ))}
+                                        </p>
+                                    )}
                                 </div>
                             )}
                         </div>

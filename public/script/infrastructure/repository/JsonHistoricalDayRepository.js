@@ -38,6 +38,16 @@ class JsonHistoricalDayRepository extends HistoricalDayRepository {
         return entries.map(([score, titre, realisateurs]) => ({score, titre, realisateurs: realisateurs ?? ''}));
     }
 
+    findNumerosUn() {
+        if (!this.cache.numerosUn) {
+            this.cache.numerosUn = Object.entries(this.load('musique.json'))
+                .filter(([, entry]) => Array.isArray(entry))
+                .map(([date, [artiste, titre]]) => ({date, artiste, titre}))
+                .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+        }
+        return this.cache.numerosUn;
+    }
+
     reset() {
         this.cache = {};
     }

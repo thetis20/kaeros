@@ -6,7 +6,7 @@ const {randomUUID} = require('crypto');
 const FORMAT = 'kaeros-cetait-ici';
 const VERSION = 1;
 const DATA_FILES = ['meteo-angers.json', 'evenements.json'];
-const FILMS_FILE = 'films.json';
+const OPTIONAL_FILES = ['films.json', 'musique.json'];
 const MANIFEST_FILE = 'manifest.json';
 
 class ImportError extends Error {
@@ -42,15 +42,21 @@ class ImportHistoricalDataUseCase {
                 await this._assertPlainObject(path.join(tmpDir, name));
             }
 
-            const hasFilms = await this._exists(path.join(tmpDir, FILMS_FILE));
-            if (hasFilms) {
-                await this._assertPlainObject(path.join(tmpDir, FILMS_FILE));
+            const optional = [];
+            const missing = [];
+            for (const name of OPTIONAL_FILES) {
+                if (await this._exists(path.join(tmpDir, name))) {
+                    await this._assertPlainObject(path.join(tmpDir, name));
+                    optional.push(name);
+                } else {
+                    missing.push(name);
+                }
             }
 
             await fs.mkdir(this.dataDir, {recursive: true});
-            const names = hasFilms ? [...DATA_FILES, FILMS_FILE, MANIFEST_FILE] : [...DATA_FILES, MANIFEST_FILE];
-            if (!hasFilms) {
-                await fs.rm(path.join(this.dataDir, FILMS_FILE), {force: true});
+            const names = [...DATA_FILES, ...optional, MANIFEST_FILE];
+            for (const name of missing) {
+                await fs.rm(path.join(this.dataDir, name), {force: true});
             }
             for (const name of names) {
                 const target = path.join(this.dataDir, name);

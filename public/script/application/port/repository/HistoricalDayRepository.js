@@ -23,6 +23,13 @@ class HistoricalDayRepository {
     findFilms(date) {
         throw new Error("Not implemented");
     }
+
+    /**
+     * @returns {{date: string, artiste: string, titre: string}[]} sorted by date ascending
+     */
+    findNumerosUn() {
+        throw new Error("Not implemented");
+    }
 }
 
 module.exports = HistoricalDayRepository;

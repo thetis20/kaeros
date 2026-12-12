@@ -12,6 +12,7 @@ DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 NOM_METEO = "meteo-angers.json"
 NOM_EVENEMENTS = "evenements.json"
 NOM_FILMS = "films.json"
+NOM_MUSIQUE = "musique.json"
 NOM_MANIFEST = "manifest.json"
 
 
@@ -35,7 +36,7 @@ def bornes(dates):
     return (dates[0], dates[-1]) if dates else (None, None)
 
 
-def build_manifest(meteo, evenements, ville, now, films=None):
+def build_manifest(meteo, evenements, ville, now, films=None, musique=None):
     m_debut, m_fin = bornes(meteo)
     jours_evt = [d for d, v in evenements.items() if v]
     e_debut, e_fin = bornes(jours_evt)
@@ -51,6 +52,10 @@ def build_manifest(meteo, evenements, ville, now, films=None):
         f_debut, f_fin = bornes(jours_films)
         manifest["films"] = {"debut": f_debut, "fin": f_fin, "jours": len(jours_films),
                              "films": sum(len(films[d]) for d in jours_films)}
+    if musique is not None:
+        semaines = [d for d, v in musique.items() if v]
+        mu_debut, mu_fin = bornes(semaines)
+        manifest["musique"] = {"debut": mu_debut, "fin": mu_fin, "semaines": len(semaines)}
     return manifest
 
 
@@ -58,7 +63,7 @@ def dumps(data):
     return json.dumps(data, separators=(",", ":"), ensure_ascii=False, sort_keys=True)
 
 
-def write_zip(out, meteo, evenements, manifest, films=None):
+def write_zip(out, meteo, evenements, manifest, films=None, musique=None):
     out = os.path.expanduser(out)
     dossier = os.path.dirname(os.path.abspath(out))
     os.makedirs(dossier, exist_ok=True)
@@ -70,6 +75,8 @@ def write_zip(out, meteo, evenements, manifest, films=None):
             z.writestr(NOM_EVENEMENTS, dumps(evenements))
             if films is not None:
                 z.writestr(NOM_FILMS, dumps(films))
+            if musique is not None:
+                z.writestr(NOM_MUSIQUE, dumps(musique))
             z.writestr(NOM_MANIFEST, json.dumps(manifest, indent=2, ensure_ascii=False))
         os.replace(tmp, out)
     except BaseException:
@@ -84,6 +91,7 @@ def main():
     parser.add_argument("--meteo", default="~/data/cetait-ici/out/meteo-angers.json")
     parser.add_argument("--evenements", default="~/data/cetait-ici/out/evenements.json")
     parser.add_argument("--films", default="~/data/cetait-ici/out/films.json")
+    parser.add_argument("--musique", default="~/data/cetait-ici/out/musique.json")
     parser.add_argument("--ville", default="Angers")
     parser.add_argument("--out", default="~/data/cetait-ici/cetait-ici.zip")
     args = parser.parse_args()
@@ -93,8 +101,12 @@ def main():
     films = charger(args.films) if os.path.exists(os.path.expanduser(args.films)) else None
     if films is None:
         print(f"avertissement : {args.films} introuvable, zip sans films", file=sys.stderr)
-    manifest = build_manifest(meteo, evenements, args.ville, datetime.datetime.now(datetime.timezone.utc), films)
-    out = write_zip(args.out, meteo, evenements, manifest, films)
+    musique = charger(args.musique) if os.path.exists(os.path.expanduser(args.musique)) else None
+    if musique is None:
+        print(f"avertissement : {args.musique} introuvable, zip sans musique", file=sys.stderr)
+    manifest = build_manifest(meteo, evenements, args.ville, datetime.datetime.now(datetime.timezone.utc),
+                              films, musique)
+    out = write_zip(args.out, meteo, evenements, manifest, films, musique)
     print(json.dumps(manifest, indent=2, ensure_ascii=False), file=sys.stderr)
     print(f"{out} : {os.path.getsize(out)} octets", file=sys.stderr)
 

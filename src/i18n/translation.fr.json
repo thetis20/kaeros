@@ -33,6 +33,7 @@
     "importing": "Import en cours…",
     "importSuccess": "Données importées : météo {{meteoDebut}} – {{meteoFin}}, événements {{evtDebut}} – {{evtFin}}",
     "importSuccessFilms": ", films {{debut}} – {{fin}}",
+    "importSuccessMusique": ", tubes {{debut}} – {{fin}}",
     "importError": {
       "invalid": "Fichier invalide : ce n'est pas un export « C'était ici »",
       "version": "Version de fichier non prise en charge",
@@ -324,7 +325,14 @@
       "coverageFilms": " · Films {{debut}}–{{fin}}",
       "cinema": "Au cinéma cette semaine",
       "noFilms": "Aucune grosse sortie",
-      "releasedOn": "sorti le {{date}}"
+      "releasedOn": "sorti le {{date}}",
+      "coverageMusique": " · Tubes {{debut}}–{{fin}}",
+      "radio": "À la radio",
+      "numeroUn": "N°1 des ventes",
+      "depuisSemaines_one": "depuis {{count}} semaine",
+      "depuisSemaines_other": "depuis {{count}} semaines",
+      "justeAvant": "Juste avant",
+      "noRadio": "Aucun classement"
     }
   },
   "musique": {

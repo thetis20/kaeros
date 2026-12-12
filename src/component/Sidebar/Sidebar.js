@@ -47,7 +47,7 @@ function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
             if (result?.canceled) {
                 setMessage(null);
             } else if (result?.ok) {
-                const {meteo, evenements, films} = result.manifest ?? {};
+                const {meteo, evenements, films, musique} = result.manifest ?? {};
                 const text = t('settings.importSuccess', {
                     meteoDebut: year(meteo?.debut),
                     meteoFin: year(meteo?.fin),
@@ -57,7 +57,10 @@ function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
                 const filmsText = films
                     ? t('settings.importSuccessFilms', {debut: year(films.debut), fin: year(films.fin)})
                     : '';
-                setMessage({type: 'info', text: text + filmsText});
+                const musiqueText = musique
+                    ? t('settings.importSuccessMusique', {debut: year(musique.debut), fin: year(musique.fin)})
+                    : '';
+                setMessage({type: 'info', text: text + filmsText + musiqueText});
             } else {
                 const code = ['invalid', 'version'].includes(result?.error) ? result.error : 'generic';
                 setMessage({type: 'error', text: t(`settings.importError.${code}`)});

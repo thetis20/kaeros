@@ -142,4 +142,64 @@ describe('RegieCetaitIci', () => {
             expect(screen.getByText('Météo 1965–2024 · Événements 1900–2023 · Films 1980–2024')).toBeInTheDocument();
         });
     });
+
+    describe('radio', () => {
+        const manifest = {
+            meteo: {debut: '1965-01-01', fin: '2024-12-31'},
+            evenements: {debut: '1900-01-01', fin: '2023-12-31'},
+            musique: {debut: '1984-01-01', fin: '2024-12-31', semaines: 100},
+        };
+        const radio = {
+            actuel: {artiste: 'Jean-Jacques Goldman', titre: 'Je te donne', depuis: '1985-04-20', semaines: 3},
+            precedents: [{artiste: 'Daniel Balavoine', titre: "L'Aziza"}, {artiste: 'Indochine', titre: "L'Aventurier"}],
+        };
+
+        it('renders the current number one and the previous ones', () => {
+            setup({data: {...data, radio}, status: {imported: true, manifest}});
+
+            expect(screen.getByText('À la radio')).toBeInTheDocument();
+            expect(screen.getByText('Je te donne').tagName).toBe('EM');
+            expect(screen.getByText(/N°1 des ventes/)).toHaveTextContent('N°1 des ventes : Jean-Jacques Goldman — Je te donne · depuis 3 semaines');
+            expect(screen.getByText(/Juste avant/)).toHaveTextContent("Juste avant : Daniel Balavoine — L'Aziza, Indochine — L'Aventurier");
+        });
+
+        it('uses the singular for one week', () => {
+            setup({data: {...data, radio: {...radio, actuel: {...radio.actuel, semaines: 1}}}, status: {imported: true, manifest}});
+
+            expect(screen.getByText(/N°1 des ventes/)).toHaveTextContent(/depuis 1 semaine$/);
+        });
+
+        it('omits the previous line without precedents', () => {
+            setup({data: {...data, radio: {...radio, precedents: []}}, status: {imported: true, manifest}});
+
+            expect(screen.getByText(/N°1 des ventes/)).toBeInTheDocument();
+            expect(screen.queryByText(/Juste avant/)).toBeNull();
+        });
+
+        it('shows "Aucun classement" when there is no current number one', () => {
+            setup({data: {...data, radio: {actuel: null, precedents: []}}, status: {imported: true, manifest}});
+
+            expect(screen.getByText('Aucun classement')).toBeInTheDocument();
+        });
+
+        it('treats missing radio data as empty', () => {
+            setup({status: {imported: true, manifest}});
+
+            expect(screen.getByText('Aucun classement')).toBeInTheDocument();
+        });
+
+        it('hides the section without manifest.musique', () => {
+            const {musique, ...withoutMusique} = manifest;
+            setup({data: {...data, radio}, status: {imported: true, manifest: withoutMusique}});
+
+            expect(screen.queryByText('À la radio')).toBeNull();
+            expect(screen.queryByText('Je te donne')).toBeNull();
+        });
+
+        it('appends tubes to the coverage line', () => {
+            setup({status: {imported: true, manifest}});
+
+            expect(screen.getByText('Météo 1965–2024 · Événements 1900–2023 · Tubes 1984–2024')).toBeInTheDocument();
+        });
+    });
 });

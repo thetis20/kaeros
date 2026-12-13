@@ -71,13 +71,20 @@ function OffsetDialog({ anchor, value, onValueChange, error, fadeError, onClose 
 
                 <div>
                     <span className="field-label">{fadeLabel}</span>
-                    <DurationInput
-                        name={fadeFieldName}
-                        label={fadeLabel}
-                        value={fadeValue}
-                        invalid={!!fadeError}
-                        onChange={(ms) => onValueChange(fadeFieldName, ms)}
-                    />
+                    <span style={{display: 'flex', alignItems: 'center', gap: 4, marginBottom: 10}}>
+                        <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            name={fadeFieldName}
+                            aria-label={fadeLabel}
+                            className={fadeError ? 'is-invalid' : ''}
+                            style={{width: 90}}
+                            value={fadeValue}
+                            onChange={(e) => onValueChange(fadeFieldName, e.target.value === '' ? '' : Number(e.target.value))}
+                        />
+                        <span>ms</span>
+                    </span>
                     {fadeError && <div className="invalid-feedback">{fadeError}</div>}
                 </div>
 

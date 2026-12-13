@@ -19,25 +19,31 @@ describe('OffsetDialog', () => {
         expect(document.querySelector('input[name="endOffsetMs.ms"]')).toBeNull();
     });
 
-    it('renders the fadeInMs field on the start anchor, defaulting to 1 s', () => {
+    it('renders the fadeInMs field on the start anchor as a single ms input, defaulting to 1000', () => {
         render(<OffsetDialog anchor="start" value={{}} onValueChange={() => {}} onClose={() => {}}/>);
-        expect(document.querySelector('input[name="fadeInMs.min"]').value).toBe('0');
-        expect(document.querySelector('input[name="fadeInMs.sec"]').value).toBe('1');
-        expect(document.querySelector('input[name="fadeInMs.ms"]').value).toBe('0');
+        expect(document.querySelector('input[name="fadeInMs"]').value).toBe('1000');
+        expect(document.querySelector('input[name="fadeInMs.sec"]')).toBeNull();
     });
 
     it('does not render the fadeInMs field on the end anchor', () => {
         render(<OffsetDialog anchor="end" value={{}} onValueChange={() => {}} onClose={() => {}}/>);
-        expect(document.querySelector('input[name="fadeInMs.sec"]')).toBeNull();
+        expect(document.querySelector('input[name="fadeInMs"]')).toBeNull();
     });
 
     it('calls onValueChange with the fadeInMs in ms when the field is edited', () => {
         const onValueChange = jest.fn();
         render(<OffsetDialog anchor="start" value={{}} onValueChange={onValueChange} onClose={() => {}}/>);
-        const input = document.querySelector('input[name="fadeInMs.sec"]');
-        fireEvent.change(input, {target: {value: '2'}});
+        const input = document.querySelector('input[name="fadeInMs"]');
+        fireEvent.change(input, {target: {value: '2000'}});
         expect(onValueChange).toHaveBeenCalledTimes(1);
         expect(onValueChange).toHaveBeenCalledWith('fadeInMs', 2000);
+    });
+
+    it('calls onValueChange with an empty value when the fadeInMs field is cleared', () => {
+        const onValueChange = jest.fn();
+        render(<OffsetDialog anchor="start" value={{fadeInMs: 500}} onValueChange={onValueChange} onClose={() => {}}/>);
+        fireEvent.change(document.querySelector('input[name="fadeInMs"]'), {target: {value: ''}});
+        expect(onValueChange).toHaveBeenCalledWith('fadeInMs', '');
     });
 
     it('shows the fadeError message next to the fadeInMs field', () => {
@@ -164,23 +170,22 @@ describe('OffsetDialog', () => {
         expect(document.querySelector('input[name="startOffsetMs.min"]')).toHaveFocus();
     });
 
-    it('renders the fadeOutMs field on the end anchor, defaulting to 1 s', () => {
+    it('renders the fadeOutMs field on the end anchor as a single ms input, defaulting to 1000', () => {
         render(<OffsetDialog anchor="end" value={{}} onValueChange={() => {}} onClose={() => {}}/>);
-        expect(document.querySelector('input[name="fadeOutMs.min"]').value).toBe('0');
-        expect(document.querySelector('input[name="fadeOutMs.sec"]').value).toBe('1');
-        expect(document.querySelector('input[name="fadeOutMs.ms"]').value).toBe('0');
+        expect(document.querySelector('input[name="fadeOutMs"]').value).toBe('1000');
+        expect(document.querySelector('input[name="fadeOutMs.sec"]')).toBeNull();
     });
 
     it('does not render the fadeOutMs field on the start anchor', () => {
         render(<OffsetDialog anchor="start" value={{}} onValueChange={() => {}} onClose={() => {}}/>);
-        expect(document.querySelector('input[name="fadeOutMs.sec"]')).toBeNull();
+        expect(document.querySelector('input[name="fadeOutMs"]')).toBeNull();
     });
 
     it('calls onValueChange with the fadeOutMs in ms when the field is edited', () => {
         const onValueChange = jest.fn();
         render(<OffsetDialog anchor="end" value={{}} onValueChange={onValueChange} onClose={() => {}}/>);
-        const input = document.querySelector('input[name="fadeOutMs.sec"]');
-        fireEvent.change(input, {target: {value: '2'}});
+        const input = document.querySelector('input[name="fadeOutMs"]');
+        fireEvent.change(input, {target: {value: '2000'}});
         expect(onValueChange).toHaveBeenCalledTimes(1);
         expect(onValueChange).toHaveBeenCalledWith('fadeOutMs', 2000);
     });

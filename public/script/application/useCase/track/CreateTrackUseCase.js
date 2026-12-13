@@ -19,7 +19,14 @@ class CreateTrackUseCase {
     async execute(track) {
         this.validTrackUseCase.execute(track);
 
-        const newTrack = new Audio(uuidv4(), track.name, track.src, track.tags, track.startOffsetMs);
+        const newTrack = new Audio(uuidv4(), track.name, track.src, track.tags, track.startOffsetMs, undefined, undefined, {
+            kind: track.kind,
+            artiste: track.artiste,
+            titre: track.titre,
+            annee: track.annee,
+            datePremiereN1: track.datePremiereN1,
+            semainesN1: track.semainesN1,
+        });
         await this.trackRepository.create(newTrack);
 
         return newTrack;

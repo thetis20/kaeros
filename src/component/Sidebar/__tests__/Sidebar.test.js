@@ -6,7 +6,11 @@ describe('Sidebar', () => {
     beforeEach(() => {
         window.electronAPI = {
             appUninstall: jest.fn().mockResolvedValue({ok: true, mode: 'mac-trash'}),
-            historicalDataImport: jest.fn(),
+            dataImport: jest.fn(),
+            dataExport: jest.fn(),
+            dataExportOptions: jest.fn().mockResolvedValue({
+                meteo: true, evenements: false, films: false, hits: false, musiques: 0, bruitages: 0, sessions: [],
+            }),
         };
     });
 
@@ -22,6 +26,9 @@ describe('Sidebar', () => {
 
         fireEvent.click(screen.getByRole('button', {name: /Sessions/}));
         expect(onNavigate).toHaveBeenCalledWith('sessions');
+
+        fireEvent.click(screen.getByRole('button', {name: /C'était ici/}));
+        expect(onNavigate).toHaveBeenCalledWith('cetait-ici');
     });
 
     it('shows the session pastille only when a session is running', () => {
@@ -111,7 +118,7 @@ describe('Sidebar', () => {
             fireEvent.click(screen.getByRole('button', {name: /Réglages/}));
         }
 
-        const importItem = () => screen.getByRole('menuitem', {name: /Importer les données/});
+        const importItem = () => screen.getByRole('menuitem', {name: 'Importer…'});
 
         it('is closed by default and opens on click', () => {
             render(<Sidebar screen="regie" onNavigate={() => {}} sessionRunning={false} musicPlaying={false}/>);
@@ -133,65 +140,99 @@ describe('Sidebar', () => {
         });
 
         it('closes after choosing an item', async () => {
-            window.electronAPI.historicalDataImport.mockResolvedValue({ok: false, canceled: true});
+            window.electronAPI.dataImport.mockResolvedValue({ok: false, canceled: true});
             renderSidebar();
             fireEvent.click(importItem());
             expect(screen.queryByRole('menu')).toBeNull();
-            await waitFor(() => expect(window.electronAPI.historicalDataImport).toHaveBeenCalled());
+            await waitFor(() => expect(window.electronAPI.dataImport).toHaveBeenCalled());
         });
 
-        it('shows the success message with the covered years', async () => {
-            window.electronAPI.historicalDataImport.mockResolvedValue({ok: true, manifest: {
-                meteo: {debut: '1965-01-01', fin: '2024-12-31'},
-                evenements: {debut: '1900-01-01', fin: '2024-12-31'},
-            }});
+        it('lists import, export and uninstall in the menu', () => {
             renderSidebar();
-            fireEvent.click(importItem());
-            expect(await screen.findByText('Données importées : météo 1965 – 2024, événements 1900 – 2024')).toBeTruthy();
+            expect(screen.getByRole('menuitem', {name: 'Importer…'})).toBeTruthy();
+            expect(screen.getByRole('menuitem', {name: 'Exporter…'})).toBeTruthy();
+            expect(screen.getByRole('menuitem', {name: 'Désinstaller…'})).toBeTruthy();
         });
 
-        it('adds the film years to the success message when films are imported', async () => {
-            window.electronAPI.historicalDataImport.mockResolvedValue({ok: true, manifest: {
-                meteo: {debut: '1965-01-01', fin: '2024-12-31'},
+        it('opens the export dialog from the export item', async () => {
+            renderSidebar();
+            fireEvent.click(screen.getByRole('menuitem', {name: 'Exporter…'}));
+            expect(await screen.findByRole('dialog')).toBeTruthy();
+            expect(screen.queryByRole('menu')).toBeNull();
+        });
+
+        it('shows the exported path after a successful export', async () => {
+            window.electronAPI.dataExport.mockResolvedValue({ok: true, path: '/tmp/kaeros.zip', missingTracks: 2});
+            renderSidebar();
+            fireEvent.click(screen.getByRole('menuitem', {name: 'Exporter…'}));
+            fireEvent.click(await screen.findByRole('checkbox', {name: /Météo/}));
+            fireEvent.click(screen.getByRole('button', {name: 'Exporter'}));
+
+            expect(await screen.findByText(/Exporté : \/tmp\/kaeros\.zip.*2 musiques ou bruitages ignorés/)).toBeTruthy();
+            expect(screen.queryByRole('dialog')).toBeNull();
+        });
+
+        it('lists every imported part', async () => {
+            window.electronAPI.dataImport.mockResolvedValue({ok: true, imported: {
+                meteo: {debut: '1965-01-01', fin: '2026-12-31'},
                 evenements: {debut: '1965-01-01', fin: '2026-12-01'},
                 films: {debut: '1965-01-06', fin: '2026-11-25'},
+                hits: {debut: '1965-01-02', fin: '2026-12-04'},
+                tracks: {created: 150, updated: 0, missing: 0, invalid: 0},
+                sessions: 2,
             }});
             renderSidebar();
             fireEvent.click(importItem());
-            expect(await screen.findByText('Données importées : météo 1965 – 2024, événements 1965 – 2026, films 1965 – 2026')).toBeTruthy();
+            expect(await screen.findByText('Importé : météo 1965 – 2026, événements 1965 – 2026, films 1965 – 2026, hits 1965 – 2026, 150 musiques créées, 0 mises à jour, 2 sessions')).toBeTruthy();
         });
 
-        it('adds the chart years to the success message when hits are imported', async () => {
-            window.electronAPI.historicalDataImport.mockResolvedValue({ok: true, manifest: {
+        it('only lists the parts present', async () => {
+            window.electronAPI.dataImport.mockResolvedValue({ok: true, imported: {
                 meteo: {debut: '1965-01-01', fin: '2024-12-31'},
-                evenements: {debut: '1965-01-01', fin: '2026-12-01'},
-                films: {debut: '1965-01-06', fin: '2026-11-25'},
-                musique: {debut: '1965-01-02', fin: '2026-12-04', semaines: 3230},
             }});
             renderSidebar();
             fireEvent.click(importItem());
-            expect(await screen.findByText('Données importées : météo 1965 – 2024, événements 1965 – 2026, films 1965 – 2026, tubes 1965 – 2026')).toBeTruthy();
+            expect(await screen.findByText('Importé : météo 1965 – 2024')).toBeTruthy();
+        });
+
+        it('adds the missing MP3 count when tracks are missing', async () => {
+            window.electronAPI.dataImport.mockResolvedValue({ok: true, imported: {
+                tracks: {created: 1, updated: 1, missing: 3, invalid: 0},
+            }});
+            renderSidebar();
+            fireEvent.click(importItem());
+            expect(await screen.findByText('Importé : 1 musique créée, 1 mise à jour, 3 MP3 introuvables')).toBeTruthy();
         });
 
         it('shows nothing when the import is canceled', async () => {
-            window.electronAPI.historicalDataImport.mockResolvedValue({ok: false, canceled: true});
+            window.electronAPI.dataImport.mockResolvedValue({ok: false, canceled: true});
             renderSidebar();
             fireEvent.click(importItem());
-            await waitFor(() => expect(window.electronAPI.historicalDataImport).toHaveBeenCalled());
+            await waitFor(() => expect(window.electronAPI.dataImport).toHaveBeenCalled());
             await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
             expect(screen.queryByRole('alert')).toBeNull();
         });
 
         it.each([
-            ['invalid', "Fichier invalide : ce n'est pas un export « C'était ici »"],
+            ['invalid', "Fichier invalide : ce n'est pas un export Kaeros"],
             ['version', 'Version de fichier non prise en charge'],
+            ['step', 'Une étape du fichier est invalide ou de type inconnu'],
+            ['invalid-header', 'Fichier illisible ou colonnes manquantes'],
             ['generic', "L'import a échoué"],
+            ['unknown', "L'import a échoué"],
         ])('shows the %s error message', async (code, text) => {
-            window.electronAPI.historicalDataImport.mockResolvedValue({ok: false, error: code});
+            window.electronAPI.dataImport.mockResolvedValue({ok: false, error: code});
             renderSidebar();
             fireEvent.click(importItem());
             expect(await screen.findByText(text)).toBeTruthy();
             expect(screen.getByRole('alert')).toBeTruthy();
+        });
+
+        it('shows the generic error when the import rejects', async () => {
+            window.electronAPI.dataImport.mockRejectedValue(new Error('boom'));
+            renderSidebar();
+            fireEvent.click(importItem());
+            expect(await screen.findByText("L'import a échoué")).toBeTruthy();
         });
     });
 });

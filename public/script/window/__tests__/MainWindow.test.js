@@ -15,12 +15,16 @@ jest.mock('../../infrastructure/useCase.js', () => ({
     checkWorkflowMediaUseCase: {execute: jest.fn()},
     checkMediaFilesUseCase: {execute: jest.fn()},
     listWorkflowUseCase: {execute: jest.fn()},
-    exportWorkflowUseCase: {execute: jest.fn()},
-    importWorkflowUseCase: {execute: jest.fn()},
+    getExportOptionsUseCase: {execute: jest.fn()},
+    exportDataUseCase: {execute: jest.fn()},
+    importDataUseCase: {execute: jest.fn()},
     uninstallAppUseCase: {execute: jest.fn()},
     getHistoricalDayUseCase: {execute: jest.fn()},
     getHistoricalDataStatusUseCase: {execute: jest.fn()},
-    importHistoricalDataUseCase: {execute: jest.fn()},
+    getHistoricalEntriesUseCase: {execute: jest.fn()},
+    saveHistoricalEntryUseCase: {execute: jest.fn()},
+    listTrackUseCase: {execute: jest.fn()},
+    listTagUseCase: {execute: jest.fn()},
 }));
 jest.mock('../../application/entity/Workflow.js', () => ({}));
 jest.mock('../../application/entity/step/StepFactory.js', () => ({}));
@@ -119,7 +123,7 @@ describe('MainWindow media-check IPC channels', () => {
     });
 });
 
-describe('MainWindow workflow export/import IPC channels', () => {
+describe('MainWindow data export/import IPC channels', () => {
     const {dialog} = require('electron');
     const useCases = require('../../infrastructure/useCase.js');
 
@@ -132,73 +136,114 @@ describe('MainWindow workflow export/import IPC channels', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
-        useCases.listWorkflowUseCase.execute.mockResolvedValue([{id: 'wf1', name: 'My session'}]);
     });
 
-    it('registers both handlers on initHandle()', () => {
+    it('registers the data handlers and no longer the legacy ones', () => {
         new MainWindow().initHandle();
+        const channels = ipcMain.handle.mock.calls.map(([c]) => c);
 
-        expect(ipcMain.handle).toHaveBeenCalledWith('workflow-export', expect.any(Function));
-        expect(ipcMain.handle).toHaveBeenCalledWith('workflow-import', expect.any(Function));
+        expect(channels).toEqual(expect.arrayContaining(['data-export-options', 'data-export', 'data-import', 'historical-data-status']));
+        expect(channels).not.toContain('workflow-export');
+        expect(channels).not.toContain('workflow-import');
+        expect(channels).not.toContain('historical-data-import');
+        expect(channels).not.toContain('track-import-csv');
     });
 
-    it('export asks for a destination and delegates to the use case', async () => {
-        dialog.showSaveDialog.mockResolvedValue({canceled: false, filePath: '/tmp/out.zip'});
-        useCases.exportWorkflowUseCase.execute.mockResolvedValue({ok: true, path: '/tmp/out.zip'});
-        const {mw, handler} = handlerFor('workflow-export');
+    it('data-export-options delegates to the use case', () => {
+        useCases.getExportOptionsUseCase.execute.mockReturnValue('options');
+        const {handler} = handlerFor('data-export-options');
 
-        const result = await handler({}, 'wf1');
+        expect(handler({})).toBe('options');
+    });
+
+    it('data-export asks for a dated destination and delegates to the use case', async () => {
+        dialog.showSaveDialog.mockResolvedValue({canceled: false, filePath: '/tmp/out.zip'});
+        useCases.exportDataUseCase.execute.mockResolvedValue({ok: true, path: '/tmp/out.zip', missingTracks: 0});
+        const {mw, handler} = handlerFor('data-export');
+        const selection = {items: ['meteo'], sessionIds: ['wf1']};
+
+        const result = await handler({}, selection);
 
         expect(dialog.showSaveDialog).toHaveBeenCalledWith(mw.window, {
-            defaultPath: 'My session.zip',
+            defaultPath: expect.stringMatching(/^kaeros-export-\d{4}-\d{2}-\d{2}\.zip$/),
             filters: [{name: 'Zip', extensions: ['zip']}],
         });
-        expect(useCases.exportWorkflowUseCase.execute).toHaveBeenCalledWith('wf1', '/tmp/out.zip');
-        expect(result).toEqual({ok: true, path: '/tmp/out.zip'});
+        expect(useCases.exportDataUseCase.execute).toHaveBeenCalledWith(selection, '/tmp/out.zip');
+        expect(result).toEqual({ok: true, path: '/tmp/out.zip', missingTracks: 0});
     });
 
-    it('export returns canceled when the dialog is dismissed', async () => {
+    it('data-export returns canceled when the dialog is dismissed', async () => {
         dialog.showSaveDialog.mockResolvedValue({canceled: true});
-        const {handler} = handlerFor('workflow-export');
+        const {handler} = handlerFor('data-export');
 
-        expect(await handler({}, 'wf1')).toEqual({ok: false, canceled: true});
-        expect(useCases.exportWorkflowUseCase.execute).not.toHaveBeenCalled();
+        expect(await handler({}, {items: []})).toEqual({ok: false, canceled: true});
+        expect(useCases.exportDataUseCase.execute).not.toHaveBeenCalled();
     });
 
-    it('import returns canceled when the dialog is dismissed', async () => {
+    it('data-import returns canceled when the dialog is dismissed', async () => {
         dialog.showOpenDialog.mockResolvedValue({canceled: true, filePaths: []});
-        const {handler} = handlerFor('workflow-import');
+        const {handler} = handlerFor('data-import');
 
         expect(await handler({})).toEqual({ok: false, canceled: true});
-        expect(useCases.importWorkflowUseCase.execute).not.toHaveBeenCalled();
+        expect(useCases.importDataUseCase.execute).not.toHaveBeenCalled();
     });
 
-    it('import delegates to the use case and notifies workflow-onchange on success', async () => {
+    it('data-import notifies every changed area on success', async () => {
         dialog.showOpenDialog.mockResolvedValue({canceled: false, filePaths: ['/tmp/in.zip']});
-        useCases.importWorkflowUseCase.execute.mockResolvedValue({ok: true, workflowId: 'new'});
-        const {mw, handler} = handlerFor('workflow-import');
+        const imported = {meteo: {debut: 'a', fin: 'b'}, tracks: {created: 1, updated: 0, missing: 0, invalid: 0}, sessions: 1};
+        useCases.importDataUseCase.execute.mockResolvedValue({ok: true, imported});
+        useCases.listWorkflowUseCase.execute.mockResolvedValue(['w']);
+        useCases.listTrackUseCase.execute.mockResolvedValue(['t']);
+        useCases.listTagUseCase.execute.mockResolvedValue(['g']);
+        const manifest = {format: 'kaeros-cetait-ici', version: 1};
+        useCases.getHistoricalDataStatusUseCase.execute.mockReturnValue({imported: true, manifest});
+        const {mw, handler} = handlerFor('data-import');
 
         const result = await handler({});
 
         expect(dialog.showOpenDialog).toHaveBeenCalledWith(mw.window, {
             properties: ['openFile'],
-            filters: [{name: 'Zip', extensions: ['zip']}],
+            filters: [{name: 'Kaeros', extensions: ['zip', 'csv']}],
         });
-        expect(useCases.importWorkflowUseCase.execute).toHaveBeenCalledWith('/tmp/in.zip');
-        expect(result).toEqual({ok: true, workflowId: 'new'});
-        expect(mw.window.webContents.send).toHaveBeenCalledWith('workflow-onchange', [{id: 'wf1', name: 'My session'}]);
+        expect(useCases.importDataUseCase.execute).toHaveBeenCalledWith('/tmp/in.zip');
+        expect(result).toEqual({ok: true, imported});
+        const send = mw.window.webContents.send;
+        expect(send).toHaveBeenCalledWith('workflow-onchange', ['w']);
+        expect(send).toHaveBeenCalledWith('track-onchange', ['t']);
+        expect(send).toHaveBeenCalledWith('tag-onchange', ['g']);
+        expect(send).toHaveBeenCalledWith('historical-data-onchange', manifest);
     });
 
-    it('import does not notify on failure', async () => {
+    it('data-import only notifies the areas that were imported', async () => {
+        dialog.showOpenDialog.mockResolvedValue({canceled: false, filePaths: ['/tmp/hits.csv']});
+        useCases.importDataUseCase.execute.mockResolvedValue({ok: true, imported: {tracks: {created: 1, updated: 0, missing: 0, invalid: 0}}});
+        useCases.listTrackUseCase.execute.mockResolvedValue(['t']);
+        useCases.listTagUseCase.execute.mockResolvedValue(['g']);
+        const {mw, handler} = handlerFor('data-import');
+
+        await handler({});
+
+        const channels = mw.window.webContents.send.mock.calls.map(([c]) => c);
+        expect(channels).toEqual(['track-onchange', 'tag-onchange']);
+    });
+
+    it('data-import does not notify on failure', async () => {
         dialog.showOpenDialog.mockResolvedValue({canceled: false, filePaths: ['/tmp/in.zip']});
-        useCases.importWorkflowUseCase.execute.mockResolvedValue({ok: false, error: 'invalid'});
-        const {mw, handler} = handlerFor('workflow-import');
+        useCases.importDataUseCase.execute.mockResolvedValue({ok: false, error: 'invalid'});
+        const {mw, handler} = handlerFor('data-import');
 
         expect(await handler({})).toEqual({ok: false, error: 'invalid'});
         expect(mw.window.webContents.send).not.toHaveBeenCalled();
     });
 
-    it('removes both handlers when the window is closed', () => {
+    it('historical-data-status delegates to the use case', () => {
+        useCases.getHistoricalDataStatusUseCase.execute.mockReturnValue({imported: false, manifest: null});
+        const {handler} = handlerFor('historical-data-status');
+
+        expect(handler({})).toEqual({imported: false, manifest: null});
+    });
+
+    it('removes the data handlers when the window is closed', () => {
         const {BrowserWindow} = require('electron');
         let closedCallback;
         BrowserWindow.mockImplementation(() => ({
@@ -212,8 +257,9 @@ describe('MainWindow workflow export/import IPC channels', () => {
         new MainWindow().open();
         closedCallback();
 
-        expect(ipcMain.removeHandler).toHaveBeenCalledWith('workflow-export');
-        expect(ipcMain.removeHandler).toHaveBeenCalledWith('workflow-import');
+        for (const channel of ['data-export-options', 'data-export', 'data-import', 'historical-data-status']) {
+            expect(ipcMain.removeHandler).toHaveBeenCalledWith(channel);
+        }
     });
 });
 
@@ -334,66 +380,47 @@ describe('MainWindow historical-day IPC channel', () => {
     });
 });
 
-describe('MainWindow historical-data IPC channels', () => {
-    const {dialog} = require('electron');
-    const useCases = require('../../infrastructure/useCase.js');
 
-    const handlerFor = (channel) => {
-        const mw = new MainWindow();
-        mw.window = {webContents: {send: jest.fn()}};
-        mw.initHandle();
-        return {mw, handler: ipcMain.handle.mock.calls.find(([c]) => c === channel)[1]};
-    };
+describe('MainWindow historical-entries IPC channels', () => {
+    const useCases = require('../../infrastructure/useCase.js');
 
     beforeEach(() => {
         jest.clearAllMocks();
     });
 
-    it('registers both handlers on initHandle()', () => {
-        new MainWindow().initHandle();
+    const handlerFor = (channel) => {
+        const mw = new MainWindow();
+        mw.window = {webContents: {send: jest.fn()}};
+        mw.initHandle();
+        return {mw, handler: ipcMain.handle.mock.calls.find(([name]) => name === channel)[1]};
+    };
 
-        expect(ipcMain.handle).toHaveBeenCalledWith('historical-data-import', expect.any(Function));
-        expect(ipcMain.handle).toHaveBeenCalledWith('historical-data-status', expect.any(Function));
+    it('historical-entries-fetch delegates to the use case', () => {
+        useCases.getHistoricalEntriesUseCase.execute.mockReturnValue({date: '2000-01-01'});
+        const {handler} = handlerFor('historical-entries-fetch');
+
+        expect(handler({}, '2000-01-01')).toEqual({date: '2000-01-01'});
+        expect(useCases.getHistoricalEntriesUseCase.execute).toHaveBeenCalledWith('2000-01-01');
     });
 
-    it('status delegates to getHistoricalDataStatusUseCase', () => {
-        useCases.getHistoricalDataStatusUseCase.execute.mockReturnValue({imported: false, manifest: null});
-        const {handler} = handlerFor('historical-data-status');
+    it('historical-entries-save saves, notifies the renderer and returns the manifest', () => {
+        const manifest = {format: 'kaeros-cetait-ici'};
+        const payload = {date: '2000-01-01', category: 'meteo', value: null};
+        useCases.saveHistoricalEntryUseCase.execute.mockReturnValue(manifest);
+        const {mw, handler} = handlerFor('historical-entries-save');
 
-        expect(handler({})).toEqual({imported: false, manifest: null});
-    });
-
-    it('import returns canceled when the dialog is dismissed', async () => {
-        dialog.showOpenDialog.mockResolvedValue({canceled: true, filePaths: []});
-        const {handler} = handlerFor('historical-data-import');
-
-        expect(await handler({})).toEqual({ok: false, canceled: true});
-        expect(useCases.importHistoricalDataUseCase.execute).not.toHaveBeenCalled();
-    });
-
-    it('import notifies historical-data-onchange with the manifest on success', async () => {
-        const manifest = {format: 'kaeros-cetait-ici', version: 1};
-        dialog.showOpenDialog.mockResolvedValue({canceled: false, filePaths: ['/tmp/in.zip']});
-        useCases.importHistoricalDataUseCase.execute.mockResolvedValue({ok: true, manifest});
-        const {mw, handler} = handlerFor('historical-data-import');
-
-        const result = await handler({});
-
-        expect(dialog.showOpenDialog).toHaveBeenCalledWith(mw.window, {
-            properties: ['openFile'],
-            filters: [{name: 'Zip', extensions: ['zip']}],
-        });
-        expect(useCases.importHistoricalDataUseCase.execute).toHaveBeenCalledWith('/tmp/in.zip');
-        expect(result).toEqual({ok: true, manifest});
+        expect(handler({}, payload)).toBe(manifest);
+        expect(useCases.saveHistoricalEntryUseCase.execute).toHaveBeenCalledWith(payload);
         expect(mw.window.webContents.send).toHaveBeenCalledWith('historical-data-onchange', manifest);
     });
 
-    it('import does not notify on failure', async () => {
-        dialog.showOpenDialog.mockResolvedValue({canceled: false, filePaths: ['/tmp/in.zip']});
-        useCases.importHistoricalDataUseCase.execute.mockResolvedValue({ok: false, error: 'version'});
-        const {mw, handler} = handlerFor('historical-data-import');
+    it('historical-entries-save does not notify when validation fails', () => {
+        useCases.saveHistoricalEntryUseCase.execute.mockImplementation(() => {
+            throw new Error('Invalid tmin');
+        });
+        const {mw, handler} = handlerFor('historical-entries-save');
 
-        expect(await handler({})).toEqual({ok: false, error: 'version'});
+        expect(() => handler({}, {})).toThrow('Invalid tmin');
         expect(mw.window.webContents.send).not.toHaveBeenCalled();
     });
 
@@ -411,7 +438,7 @@ describe('MainWindow historical-data IPC channels', () => {
         new MainWindow().open();
         closedCallback();
 
-        expect(ipcMain.removeHandler).toHaveBeenCalledWith('historical-data-import');
-        expect(ipcMain.removeHandler).toHaveBeenCalledWith('historical-data-status');
+        expect(ipcMain.removeHandler).toHaveBeenCalledWith('historical-entries-fetch');
+        expect(ipcMain.removeHandler).toHaveBeenCalledWith('historical-entries-save');
     });
 });

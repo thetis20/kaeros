@@ -203,3 +203,45 @@ describe('RegieCetaitIci', () => {
         });
     });
 });
+
+
+describe('RegieCetaitIci listen buttons', () => {
+    const status = {imported: true, manifest: {
+        meteo: {debut: '1965-01-01', fin: '2024-12-31'},
+        evenements: {debut: '1900-01-01', fin: '2023-12-31'},
+        musique: {debut: '1984-01-01', fin: '2024-12-31', semaines: 100},
+    }};
+    const radio = {
+        actuel: {artiste: 'Jean-Jacques Goldman', titre: 'Je te donne', depuis: '1985-04-20', semaines: 3},
+        precedents: [{artiste: 'Daniel Balavoine', titre: "L'Aziza"}, {artiste: 'Indochine', titre: "L'Aventurier"}],
+    };
+    const goldman = {id: 't1', kind: 'musique', name: 'g', artiste: 'Jean-Jacques Goldman', titre: 'Je te donne'};
+    const aziza = {id: 't2', kind: 'musique', name: 'a', artiste: 'Daniel Balavoine', titre: "L'Aziza"};
+
+    function setup(props = {}) {
+        render(<RegieCetaitIci date="1985-04-20" onDateChange={jest.fn()} data={{...data, radio}} loading={false} error={null} status={status} {...props}/>);
+    }
+
+    it('shows no button when no track matches', () => {
+        setup({tracks: []});
+        expect(screen.queryByRole('button', {name: '▶ Écouter'})).toBeNull();
+    });
+
+    it('shows a button for the current number one and for a previous hit, and plays the matching track', () => {
+        const onPlayTrack = jest.fn();
+        setup({tracks: [goldman, aziza], onPlayTrack});
+
+        const buttons = screen.getAllByRole('button', {name: '▶ Écouter'});
+        expect(buttons).toHaveLength(2);
+
+        fireEvent.click(buttons[0]);
+        expect(onPlayTrack).toHaveBeenCalledWith(goldman);
+        fireEvent.click(buttons[1]);
+        expect(onPlayTrack).toHaveBeenCalledWith(aziza);
+    });
+
+    it('disables the button with "En cours" while the track is playing', () => {
+        setup({tracks: [goldman], playingIds: ['t1'], onPlayTrack: jest.fn()});
+        expect(screen.getByRole('button', {name: 'En cours'})).toBeDisabled();
+    });
+});

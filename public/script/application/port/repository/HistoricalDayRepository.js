@@ -30,6 +30,24 @@ class HistoricalDayRepository {
     findNumerosUn() {
         throw new Error("Not implemented");
     }
+
+    /**
+     * @param {string} date YYYY-MM-DD
+     * @returns {{meteo: object|null, evenements: object[], films: object[], hit: {date: string, artiste: string, titre: string}|null}}
+     */
+    findEntries(date) {
+        throw new Error("Not implemented");
+    }
+
+    /**
+     * @param {'meteo'|'evenements'|'films'|'hits'} category
+     * @param {string} date YYYY-MM-DD
+     * @param {Array|null} value positional form, null or empty array deletes the entry
+     * @returns {object} updated manifest
+     */
+    writeEntry(category, date, value) {
+        throw new Error("Not implemented");
+    }
 }
 
 module.exports = HistoricalDayRepository;

@@ -56,4 +56,75 @@ describe('RegieTrackPicker', () => {
         expect(within(row).getByText('Musique')).toBeTruthy();
         expect(within(row).getByText('Disco')).toBeTruthy();
     });
+
+    describe('kinds', () => {
+        const mixed = [
+            {id: 'm1', kind: 'musique', name: 'Chanson', artiste: 'Goldman', titre: 'Je te donne', annee: 1985, src: '/a.mp3', tags: ['tag1'], datePremiereN1: '1985-04-20'},
+            {id: 'm2', kind: 'musique', name: 'Récente', src: '/b.mp3', tags: ['tag1'], datePremiereN1: '2000-01-01'},
+            {id: 'm3', kind: 'musique', name: 'Sans date', src: '/c.mp3', tags: ['tag1']},
+            {id: 'b1', kind: 'bruitage', name: 'Applaudissements', src: '/d.mp3', tags: ['tag2']},
+        ];
+        const render_ = (props = {}) => render(<RegieTrackPicker tracks={mixed} tags={tags} playingIds={[]} onStart={() => {}} {...props}/>);
+
+        it('shows musiques by default and bruitages on the other tab, rendering the label', () => {
+            render_();
+            expect(screen.getByText('Goldman — Je te donne · 1985')).toBeTruthy();
+            expect(screen.queryByText('Applaudissements')).toBeNull();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Bruitages'}));
+
+            expect(screen.getByText('Applaudissements')).toBeTruthy();
+            expect(screen.queryByText('Récente')).toBeNull();
+        });
+
+        it('combines kind and tag filters', () => {
+            render_();
+            fireEvent.click(screen.getByRole('button', {name: 'Bruitage'}));
+            expect(screen.queryByText('Applaudissements')).toBeNull();
+        });
+
+        it('hides later and undated musiques when releasedBefore is set, but not bruitages', () => {
+            render_({releasedBefore: '1990-01-01'});
+
+            expect(screen.getByText('Goldman — Je te donne · 1985')).toBeTruthy();
+            expect(screen.queryByText('Récente')).toBeNull();
+            expect(screen.queryByText('Sans date')).toBeNull();
+            expect(screen.getByText('Musiques sorties avant le 1 janvier 1990')).toBeTruthy();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Bruitages'}));
+            expect(screen.getByText('Applaudissements')).toBeTruthy();
+        });
+
+        it('lists the musiques closest to releasedBefore first', () => {
+            const dated = [
+                {id: 'a', kind: 'musique', name: 'Ancienne', src: '/a.mp3', tags: [], datePremiereN1: '1970-05-01'},
+                {id: 'b', kind: 'musique', name: 'Proche', src: '/b.mp3', tags: [], datePremiereN1: '1989-11-30'},
+                {id: 'c', kind: 'musique', name: 'Milieu', src: '/c.mp3', tags: [], datePremiereN1: '1980-02-14'},
+            ];
+            render(<RegieTrackPicker tracks={dated} tags={tags} playingIds={[]} onStart={() => {}} releasedBefore="1990-01-01"/>);
+
+            const names = screen.getAllByText(/^(Ancienne|Proche|Milieu)$/).map((el) => el.textContent);
+            expect(names).toEqual(['Proche', 'Milieu', 'Ancienne']);
+        });
+
+        it('shows everything again with "Tout afficher" and resets when the date changes', () => {
+            const {rerender} = render_({releasedBefore: '1990-01-01'});
+            fireEvent.click(screen.getByRole('button', {name: 'Tout afficher'}));
+
+            expect(screen.getByText('Récente')).toBeTruthy();
+            expect(screen.getByText('Sans date')).toBeTruthy();
+            expect(screen.queryByText(/Musiques sorties avant/)).toBeNull();
+
+            rerender(<RegieTrackPicker tracks={mixed} tags={tags} playingIds={[]} onStart={() => {}} releasedBefore="1995-01-01"/>);
+
+            expect(screen.queryByText('Récente')).toBeNull();
+            expect(screen.getByText('Musiques sorties avant le 1 janvier 1995')).toBeTruthy();
+        });
+
+        it('does not filter or show the line without releasedBefore', () => {
+            render_();
+            expect(screen.getByText('Récente')).toBeTruthy();
+            expect(screen.queryByRole('button', {name: 'Tout afficher'})).toBeNull();
+        });
+    });
 });

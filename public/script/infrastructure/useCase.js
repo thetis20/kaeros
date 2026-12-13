@@ -7,6 +7,7 @@ const ListTrackUseCase = require('../application/useCase/track/ListTrackUseCase.
 const CreateTrackUseCase = require('../application/useCase/track/CreateTrackUseCase.js');
 const UpdateTrackUseCase = require('../application/useCase/track/UpdateTrackUseCase.js');
 const DeleteTrackUseCase = require('../application/useCase/track/DeleteTrackUseCase.js');
+const ImportTracksCsvUseCase = require('../application/useCase/track/ImportTracksCsvUseCase.js');
 
 const CreateWorkflowUseCase = require('../application/useCase/workflow/CreateWorkflowUseCase.js');
 const UpdateWorkflowUseCase = require('../application/useCase/workflow/UpdateWorkflowUseCase.js');
@@ -30,9 +31,15 @@ const CheckWorkflowMediaUseCase = require('../application/useCase/media/CheckWor
 const ExportWorkflowUseCase = require('../application/useCase/workflow/ExportWorkflowUseCase.js');
 const ImportWorkflowUseCase = require('../application/useCase/workflow/ImportWorkflowUseCase.js');
 
-const UninstallAppUseCase = require('../application/useCase/app/UninstallAppUseCase.js');
+const GetExportOptionsUseCase = require('../application/useCase/data/GetExportOptionsUseCase.js');
+const ExportDataUseCase = require('../application/useCase/data/ExportDataUseCase.js');
+const ImportDataUseCase = require('../application/useCase/data/ImportDataUseCase.js');
+
+const UninstallAppUseCase =require('../application/useCase/app/UninstallAppUseCase.js');
 
 const GetHistoricalDayUseCase = require('../application/useCase/historicalDay/GetHistoricalDayUseCase.js');
+const GetHistoricalEntriesUseCase = require('../application/useCase/historicalDay/GetHistoricalEntriesUseCase.js');
+const SaveHistoricalEntryUseCase = require('../application/useCase/historicalDay/SaveHistoricalEntryUseCase.js');
 const GetHistoricalDataStatusUseCase = require('../application/useCase/historicalDay/GetHistoricalDataStatusUseCase.js');
 const ImportHistoricalDataUseCase = require('../application/useCase/historicalDay/ImportHistoricalDataUseCase.js');
 
@@ -57,10 +64,11 @@ const listTagUseCase = new ListTagUseCase(tagStoreRespository);
 const createTagUseCase = new CreateTagUseCase(tagStoreRespository);
 const cleanTagUseCase = new CleanTagUseCase(tagStoreRespository, trackStoreRespository);
 
-const listTrackUseCase = new ListTrackUseCase(trackStoreRespository);
+const listTrackUseCase = new ListTrackUseCase(trackStoreRespository, tagStoreRespository);
 const createTrackUseCase = new CreateTrackUseCase(trackStoreRespository);
 const updateTrackUseCase = new UpdateTrackUseCase(trackStoreRespository);
 const deleteTrackUseCase = new DeleteTrackUseCase(trackStoreRespository, cleanTagUseCase);
+const importTracksCsvUseCase = new ImportTracksCsvUseCase(trackStoreRespository, tagStoreRespository, fs);
 
 const createWorkflowUseCase = new CreateWorkflowUseCase(workflowStoreRespository);
 const updateWorkflowUseCase = new UpdateWorkflowUseCase(workflowStoreRespository);
@@ -92,15 +100,38 @@ const importWorkflowUseCase = new ImportWorkflowUseCase(
     (workflowId) => path.join(app.getPath('userData'), 'media', workflowId)
 );
 const getHistoricalDayUseCase = new GetHistoricalDayUseCase(jsonHistoricalDayRepository);
+const getHistoricalEntriesUseCase = new GetHistoricalEntriesUseCase(jsonHistoricalDayRepository);
+const saveHistoricalEntryUseCase = new SaveHistoricalEntryUseCase(jsonHistoricalDayRepository);
 const getHistoricalDataStatusUseCase = new GetHistoricalDataStatusUseCase(jsonHistoricalDayRepository);
 const importHistoricalDataUseCase = new ImportHistoricalDataUseCase(
     new ExtractZipReader(),
     jsonHistoricalDayRepository,
     path.join(app.getPath('userData'), 'cetait-ici')
 );
+const cetaitIciDir = path.join(app.getPath('userData'), 'cetait-ici');
+const getExportOptionsUseCase = new GetExportOptionsUseCase(listTrackUseCase, listWorkflowUseCase, cetaitIciDir);
+const exportDataUseCase = new ExportDataUseCase(
+    exportWorkflowUseCase,
+    listTrackUseCase,
+    listTagUseCase,
+    new ArchiverZipWriter(),
+    cetaitIciDir,
+    () => app.getVersion()
+);
+const importDataUseCase = new ImportDataUseCase({
+    zipReader: new ExtractZipReader(),
+    importTracksCsvUseCase,
+    importHistoricalDataUseCase,
+    importWorkflowUseCase,
+    trackRepository: trackStoreRespository,
+    createTagUseCase,
+    historicalDayRepository: jsonHistoricalDayRepository,
+    dataDir: cetaitIciDir,
+    tracksDir: path.join(app.getPath('userData'), 'tracks'),
+});
 const uninstallAppUseCase = new UninstallAppUseCase(
     () => store.clear(),
-    () => Promise.all(['media', 'cetait-ici'].map((dir) =>
+    () => Promise.all(['media', 'cetait-ici', 'tracks'].map((dir) =>
         fs.promises.rm(path.join(app.getPath('userData'), dir), {recursive: true, force: true})
     )),
     process.platform,
@@ -118,6 +149,7 @@ module.exports = {
     createTrackUseCase,
     updateTrackUseCase,
     deleteTrackUseCase,
+    importTracksCsvUseCase,
 
     createWorkflowUseCase,
     updateWorkflowUseCase,
@@ -143,6 +175,12 @@ module.exports = {
     uninstallAppUseCase,
 
     getHistoricalDayUseCase,
+    getHistoricalEntriesUseCase,
+    saveHistoricalEntryUseCase,
     getHistoricalDataStatusUseCase,
-    importHistoricalDataUseCase
+    importHistoricalDataUseCase,
+
+    getExportOptionsUseCase,
+    exportDataUseCase,
+    importDataUseCase
 }

@@ -64,28 +64,46 @@ describe('preload-main media check IPC methods', () => {
     });
 });
 
-describe('preload-main workflow export/import IPC methods', () => {
+describe('preload-main data export/import IPC methods', () => {
     beforeEach(() => {
         jest.resetModules();
         capturedApi = undefined;
     });
 
-    it('invokes workflow-export with the workflow id', () => {
+    it('invokes data-export-options with no argument', () => {
         require('../preload-main.js');
         const {ipcRenderer} = require('electron');
 
-        capturedApi.workflowExport('wf1');
+        capturedApi.dataExportOptions();
 
-        expect(ipcRenderer.invoke).toHaveBeenCalledWith('workflow-export', 'wf1');
+        expect(ipcRenderer.invoke).toHaveBeenCalledWith('data-export-options');
     });
 
-    it('invokes workflow-import with no argument', () => {
+    it('invokes data-export with the selection', () => {
+        require('../preload-main.js');
+        const {ipcRenderer} = require('electron');
+        const selection = {items: ['meteo'], sessionIds: ['wf1']};
+
+        capturedApi.dataExport(selection);
+
+        expect(ipcRenderer.invoke).toHaveBeenCalledWith('data-export', selection);
+    });
+
+    it('invokes data-import with no argument', () => {
         require('../preload-main.js');
         const {ipcRenderer} = require('electron');
 
-        capturedApi.workflowImport();
+        capturedApi.dataImport();
 
-        expect(ipcRenderer.invoke).toHaveBeenCalledWith('workflow-import');
+        expect(ipcRenderer.invoke).toHaveBeenCalledWith('data-import');
+    });
+
+    it('no longer exposes the legacy import/export methods', () => {
+        require('../preload-main.js');
+
+        for (const name of ['workflowExport', 'workflowImport', 'historicalDataImport', 'trackImportCsv']) {
+            expect(capturedApi[name]).toBeUndefined();
+        }
     });
 });
 
@@ -102,5 +120,31 @@ describe('preload-main appUninstall', () => {
         capturedApi.appUninstall();
 
         expect(ipcRenderer.invoke).toHaveBeenCalledWith('app-uninstall');
+    });
+});
+
+describe('preload-main historical entries', () => {
+    beforeEach(() => {
+        jest.resetModules();
+        capturedApi = undefined;
+    });
+
+    it('invokes historical-entries-fetch with the date', () => {
+        require('../preload-main.js');
+        const {ipcRenderer} = require('electron');
+
+        capturedApi.historicalEntriesFetch('2000-01-01');
+
+        expect(ipcRenderer.invoke).toHaveBeenCalledWith('historical-entries-fetch', '2000-01-01');
+    });
+
+    it('invokes historical-entries-save with the payload', () => {
+        require('../preload-main.js');
+        const {ipcRenderer} = require('electron');
+        const payload = {date: '2000-01-01', category: 'hits', value: null};
+
+        capturedApi.historicalEntriesSave(payload);
+
+        expect(ipcRenderer.invoke).toHaveBeenCalledWith('historical-entries-save', payload);
     });
 });

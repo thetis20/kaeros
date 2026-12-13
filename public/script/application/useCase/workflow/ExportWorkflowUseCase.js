@@ -26,6 +26,28 @@ class ExportWorkflowUseCase {
      * @returns {Promise<{ok: true, path: string} | {ok: false, issues: object[]} | {ok: false, error: string}>}
      */
     async execute(workflowId, destZipPath) {
+        const built = await this.build(workflowId);
+        if (!built.ok) {
+            return built;
+        }
+
+        try {
+            await this.zipWriter.write(destZipPath, {
+                json: {name: 'session.json', content: JSON.stringify(built.manifest, null, 2)},
+                files: built.files,
+            });
+        } catch (err) {
+            return {ok: false, error: 'write'};
+        }
+
+        return {ok: true, path: destZipPath};
+    }
+
+    /**
+     * @param {string} workflowId
+     * @returns {Promise<{ok: true, manifest: object, files: {source: string, name: string}[]} | {ok: false, issues: object[]} | {ok: false, error: 'not-found'}>}
+     */
+    async build(workflowId) {
         const workflows = await this.listWorkflowUseCase.execute();
         const workflow = workflows.find((w) => w.id === workflowId);
         if (!workflow) {
@@ -75,16 +97,7 @@ class ExportWorkflowUseCase {
             steps: manifestSteps,
         };
 
-        try {
-            await this.zipWriter.write(destZipPath, {
-                json: {name: 'session.json', content: JSON.stringify(manifest, null, 2)},
-                files,
-            });
-        } catch (err) {
-            return {ok: false, error: 'write'};
-        }
-
-        return {ok: true, path: destZipPath};
+        return {ok: true, manifest, files};
     }
 }
 

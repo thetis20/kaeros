@@ -18,12 +18,14 @@ const {
     createTagUseCase,
     checkMediaFilesUseCase,
     checkWorkflowMediaUseCase,
-    exportWorkflowUseCase,
-    importWorkflowUseCase,
+    getExportOptionsUseCase,
+    exportDataUseCase,
+    importDataUseCase,
     uninstallAppUseCase,
     getHistoricalDayUseCase,
     getHistoricalDataStatusUseCase,
-    importHistoricalDataUseCase
+    getHistoricalEntriesUseCase,
+    saveHistoricalEntryUseCase
 } = require('../infrastructure/useCase.js');
 const Workflow = require('../application/entity/Workflow.js');
 const StepFactory = require('../application/entity/step/StepFactory.js');
@@ -89,12 +91,14 @@ class MainWindow {
             ipcMain.removeListener('tag-create', this.tagCreate)
             ipcMain.removeHandler('media-check-workflow')
             ipcMain.removeHandler('media-check-paths')
-            ipcMain.removeHandler('workflow-export')
-            ipcMain.removeHandler('workflow-import')
+            ipcMain.removeHandler('data-export-options')
+            ipcMain.removeHandler('data-export')
+            ipcMain.removeHandler('data-import')
             ipcMain.removeHandler('app-uninstall')
             ipcMain.removeHandler('historical-day-fetch')
-            ipcMain.removeHandler('historical-data-import')
             ipcMain.removeHandler('historical-data-status')
+            ipcMain.removeHandler('historical-entries-fetch')
+            ipcMain.removeHandler('historical-entries-save')
         });
 
         this.initHandle()
@@ -119,46 +123,35 @@ class MainWindow {
         ipcMain.handle('media-check-workflow', (event, workflowId) => checkWorkflowMediaUseCase.execute(workflowId))
         ipcMain.handle('media-check-paths', (event, items) => checkMediaFilesUseCase.execute(items))
         ipcMain.handle('historical-day-fetch', (event, date) => getHistoricalDayUseCase.execute(date))
-        ipcMain.handle('workflow-export', async (event, id) => {
-            const workflows = await listWorkflowUseCase.execute();
-            const workflow = workflows.find((w) => w.id === id);
-            if (!workflow) {
-                return {ok: false, error: 'not-found'};
-            }
+        ipcMain.handle('historical-entries-fetch', (event, date) => getHistoricalEntriesUseCase.execute(date))
+        ipcMain.handle('historical-entries-save', (event, payload) => {
+            const manifest = saveHistoricalEntryUseCase.execute(payload);
+            this.window?.webContents.send('historical-data-onchange', manifest);
+            return manifest;
+        })
+        ipcMain.handle('data-export-options', () => getExportOptionsUseCase.execute())
+        ipcMain.handle('data-export', async (event, selection) => {
+            const date = new Date().toISOString().slice(0, 10);
             const {canceled, filePath} = await dialog.showSaveDialog(this.window, {
-                defaultPath: `${workflow.name}.zip`,
+                defaultPath: `kaeros-export-${date}.zip`,
                 filters: [{name: 'Zip', extensions: ['zip']}],
             });
             if (canceled || !filePath) {
                 return {ok: false, canceled: true};
             }
-            return exportWorkflowUseCase.execute(id, filePath);
+            return exportDataUseCase.execute(selection, filePath);
         })
-        ipcMain.handle('workflow-import', async () => {
+        ipcMain.handle('data-import', async () => {
             const {canceled, filePaths} = await dialog.showOpenDialog(this.window, {
                 properties: ['openFile'],
-                filters: [{name: 'Zip', extensions: ['zip']}],
+                filters: [{name: 'Kaeros', extensions: ['zip', 'csv']}],
             });
             if (canceled || !filePaths || filePaths.length === 0) {
                 return {ok: false, canceled: true};
             }
-            const result = await importWorkflowUseCase.execute(filePaths[0]);
+            const result = await importDataUseCase.execute(filePaths[0]);
             if (result.ok && this.window) {
-                this.window.webContents.send('workflow-onchange', await listWorkflowUseCase.execute());
-            }
-            return result;
-        })
-        ipcMain.handle('historical-data-import', async () => {
-            const {canceled, filePaths} = await dialog.showOpenDialog(this.window, {
-                properties: ['openFile'],
-                filters: [{name: 'Zip', extensions: ['zip']}],
-            });
-            if (canceled || !filePaths || filePaths.length === 0) {
-                return {ok: false, canceled: true};
-            }
-            const result = await importHistoricalDataUseCase.execute(filePaths[0]);
-            if (result.ok && this.window) {
-                this.window.webContents.send('historical-data-onchange', result.manifest);
+                await this.notifyImported(result.imported);
             }
             return result;
         })
@@ -182,6 +175,20 @@ class MainWindow {
             }
             return result;
         })
+    }
+
+    async notifyImported(imported) {
+        const send = (channel, value) => this.window.webContents.send(channel, value);
+        if (imported.sessions) {
+            send('workflow-onchange', await listWorkflowUseCase.execute());
+        }
+        if (imported.tracks) {
+            send('track-onchange', await listTrackUseCase.execute());
+            send('tag-onchange', await listTagUseCase.execute());
+        }
+        if (['meteo', 'evenements', 'films', 'hits'].some((key) => imported[key])) {
+            send('historical-data-onchange', getHistoricalDataStatusUseCase.execute().manifest);
+        }
     }
 
     async workflowFetch() {

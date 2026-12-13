@@ -96,12 +96,7 @@ function RegieScreen({onPlay, checking}) {
                 )}
             </div>
 
-            <div className="card">
-                <p style={{fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 8px'}}>{t('regie.music.title')}</p>
-                <RegieTrackPicker tracks={tracks} tags={tags} playingIds={audios.map((audio) => audio.id)} onStart={startTrack}/>
-            </div>
-
-            <div className="card" style={{marginTop: 16}}>
+            <div className="card" style={{marginBottom: 16}}>
                 <p style={{fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 8px'}}>{t('regie.cetaitIci.title')}</p>
                 <RegieCetaitIci
                     date={cetaitIciDate}
@@ -110,7 +105,15 @@ function RegieScreen({onPlay, checking}) {
                     loading={historicalDay.loading}
                     error={historicalDay.error}
                     status={historicalStatus}
+                    tracks={tracks}
+                    playingIds={audios.map((audio) => audio.id)}
+                    onPlayTrack={startTrack}
                 />
+            </div>
+
+            <div className="card">
+                <p style={{fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 8px'}}>{t('regie.music.title')}</p>
+                <RegieTrackPicker tracks={tracks} tags={tags} playingIds={audios.map((audio) => audio.id)} onStart={startTrack} releasedBefore={cetaitIciDate !== moment().format('YYYY-MM-DD') ? cetaitIciDate : null}/>
             </div>
         </div>
     );

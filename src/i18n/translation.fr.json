@@ -16,6 +16,7 @@
     "regie": "Régie",
     "library": "Bibliothèque",
     "musique": "Musique",
+    "cetaitIci": "C'était ici",
     "sessions": "Sessions",
     "tag": {
       "session": "Session en cours",
@@ -29,15 +30,57 @@
   },
   "settings": {
     "title": "Réglages",
-    "importCetaitIci": "Importer les données « C'était ici »…",
+    "import": "Importer…",
+    "export": "Exporter…",
     "importing": "Import en cours…",
-    "importSuccess": "Données importées : météo {{meteoDebut}} – {{meteoFin}}, événements {{evtDebut}} – {{evtFin}}",
-    "importSuccessFilms": ", films {{debut}} – {{fin}}",
-    "importSuccessMusique": ", tubes {{debut}} – {{fin}}",
+    "importSuccess": {
+      "prefix": "Importé : {{parts}}",
+      "meteo": "météo {{debut}} – {{fin}}",
+      "evenements": "événements {{debut}} – {{fin}}",
+      "films": "films {{debut}} – {{fin}}",
+      "hits": "hits {{debut}} – {{fin}}",
+      "created_one": "{{n}} musique créée",
+      "created_other": "{{n}} musiques créées",
+      "updated_one": "{{n}} mise à jour",
+      "updated_other": "{{n}} mises à jour",
+      "sessions_one": "{{n}} session",
+      "sessions_other": "{{n}} sessions",
+      "missing_one": "{{n}} MP3 introuvable",
+      "missing_other": "{{n}} MP3 introuvables"
+    },
     "importError": {
-      "invalid": "Fichier invalide : ce n'est pas un export « C'était ici »",
+      "invalid": "Fichier invalide : ce n'est pas un export Kaeros",
       "version": "Version de fichier non prise en charge",
+      "step": "Une étape du fichier est invalide ou de type inconnu",
+      "invalid-header": "Fichier illisible ou colonnes manquantes",
       "generic": "L'import a échoué"
+    },
+    "exportSuccess": "Exporté : {{path}}",
+    "exportSkipped_one": "{{count}} musique ou bruitage ignoré (fichier introuvable)",
+    "exportSkipped_other": "{{count}} musiques ou bruitages ignorés (fichier introuvable)",
+    "exportDialog": {
+      "title": "Exporter des données",
+      "message": "Choisissez ce que vous voulez inclure dans l'export.",
+      "meteo": "Météo",
+      "evenements": "Événements",
+      "films": "Films",
+      "hits": "Hits",
+      "musiques": "Musiques ({{count}})",
+      "bruitages": "Bruitages ({{count}})",
+      "sessions": "Sessions",
+      "unavailable": "Aucune donnée disponible",
+      "sessionList": "Sessions à exporter",
+      "all": "Toutes",
+      "none": "Aucune",
+      "loading": "Chargement…",
+      "exporting": "Export en cours…",
+      "cancel": "Annuler",
+      "submit": "Exporter",
+      "error": {
+        "empty": "Rien à exporter avec cette sélection.",
+        "write": "L'écriture du fichier a échoué.",
+        "generic": "L'export a échoué."
+      }
     }
   },
   "workflow": {
@@ -47,21 +90,6 @@
     "remove": "Supprimer",
     "edit": "Modifier",
     "play": "Démarrer",
-    "export": "Exporter",
-    "import": "Importer",
-    "exporting": "Export en cours…",
-    "importing": "Import en cours…",
-    "exportSuccess": "Session exportée : {{path}}",
-    "importSuccess": "Session importée.",
-    "error": {
-      "export": "L'export de la session a échoué.",
-      "import": {
-        "invalid": "Le fichier n'est pas une archive de session valide.",
-        "version": "Cette archive a été créée avec une version incompatible de Kaeros.",
-        "step": "Une étape de l'archive est invalide ou de type inconnu.",
-        "generic": "L'import de la session a échoué."
-      }
-    },
     "form": {
       "title": "Formulaire de session",
       "name": "Nom",
@@ -332,7 +360,65 @@
       "depuisSemaines_one": "depuis {{count}} semaine",
       "depuisSemaines_other": "depuis {{count}} semaines",
       "justeAvant": "Juste avant",
-      "noRadio": "Aucun classement"
+      "noRadio": "Aucun classement",
+      "ecouter": "▶ Écouter",
+      "enCours": "En cours"
+    }
+  },
+  "cetaitIciScreen": {
+    "title": "C'était ici",
+    "date": "Date",
+    "previousDay": "Jour précédent",
+    "nextDay": "Jour suivant",
+    "loading": "Chargement…",
+    "save": "Enregistrer",
+    "add": "Ajouter",
+    "edit": "Modifier",
+    "remove": "Supprimer",
+    "cancel": "Annuler",
+    "saveError": "L'enregistrement a échoué.",
+    "meteo": {
+      "title": "Météo",
+      "tmin": "Température min (°C)",
+      "tmax": "Température max (°C)",
+      "resume": "Résumé",
+      "precipitations": "Précipitations (mm)"
+    },
+    "evenements": {
+      "title": "Événements",
+      "texte": "Texte",
+      "empty": "Aucun événement ce jour."
+    },
+    "films": {
+      "title": "Films",
+      "titre": "Titre",
+      "realisateurs": "Réalisateurs",
+      "empty": "Aucun film ce jour."
+    },
+    "hit": {
+      "title": "N°1",
+      "semaine": "Semaine du {{date}}",
+      "artiste": "Artiste",
+      "titre": "Titre",
+      "empty": "Aucun n°1 pour cette semaine.",
+      "newWeek": "Nouvelle semaine à partir de cette date"
+    },
+    "error": {
+      "tmin": "La température min doit être un nombre.",
+      "tmax": "La température max doit être un nombre.",
+      "range": "La température min doit être inférieure ou égale à la max.",
+      "resume": "Le résumé est obligatoire.",
+      "precipitations": "Les précipitations doivent être un nombre positif ou vide.",
+      "texte": "Le texte est obligatoire.",
+      "titre": "Le titre est obligatoire.",
+      "artiste": "L'artiste est obligatoire."
+    },
+    "confirm": {
+      "title": "Confirmer la suppression",
+      "meteo": "Supprimer la météo de ce jour ?",
+      "evenement": "Supprimer cet événement ?",
+      "film": "Supprimer ce film ?",
+      "hit": "Supprimer le n°1 de cette semaine ?"
     }
   },
   "musique": {
@@ -352,19 +438,36 @@
         "name": "Le nom est obligatoire.",
         "tags": "Veuillez sélectionner au moins un tag.",
         "src": "Un fichier audio est obligatoire.",
-        "startOffset": "Le point de départ doit être une durée positive (millisecondes entières)."
-      }
+        "startOffset": "Le point de départ doit être une durée positive (millisecondes entières).",
+        "annee": "L’année doit être un entier entre 1900 et 2100.",
+        "semainesN1": "Le nombre de semaines doit être un entier supérieur ou égal à 1.",
+        "datePremiereN1": "La date doit être au format AAAA-MM-JJ."
+      },
+      "kind": "Type",
+      "kindMusique": "Musique",
+      "kindBruitage": "Bruitage",
+      "artiste": "Artiste",
+      "titre": "Titre",
+      "annee": "Année",
+      "datePremiereN1": "1re semaine n°1",
+      "semainesN1": "Semaines n°1"
     },
     "edit": "Modifier",
     "remove": "Supprimer",
-    "empty": "Aucun morceau dans cette catégorie."
+    "empty": "Aucun morceau dans cette catégorie.",
+    "tabMusiques": "Musiques",
+    "tabBruitages": "Bruitages",
+    "semainesN1Short_one": "{{count}} sem. n°1",
+    "semainesN1Short_other": "{{count}} sem. n°1"
   },
   "track": {
     "tag": {
       "all": "Tous"
     },
     "start": "Démarrer",
-    "playing": "En cours"
+    "playing": "En cours",
+    "releasedBefore": "Musiques sorties avant le {{date}}",
+    "showAll": "Tout afficher"
   },
   "tagSelect": {
     "remove": "Retirer {{name}}"

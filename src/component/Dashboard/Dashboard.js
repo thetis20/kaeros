@@ -4,6 +4,7 @@ import {useTranslation} from 'react-i18next';
 import Sidebar from '../Sidebar/Sidebar';
 import RegieScreen from '../Screen/RegieScreen';
 import MusiqueScreen from '../Screen/MusiqueScreen';
+import CetaitIciScreen from '../Screen/CetaitIciScreen';
 import WorkflowDashboard from './WorkflowDashboard';
 import SessionCreationScreen from '../Screen/SessionCreationScreen';
 import useSession from '../Hook/useSession';
@@ -83,6 +84,7 @@ function Dashboard() {
                     />
                 )}
                 {screen === 'musique' && <MusiqueScreen guardRef={guardRef}/>}
+                {screen === 'cetait-ici' && <CetaitIciScreen guardRef={guardRef}/>}
                 {screen === 'sessions' && (
                     <WorkflowDashboard
                         onCreateNew={createNew}

@@ -1,12 +1,14 @@
 import {useState, useEffect, useRef} from 'react';
 import {useTranslation} from 'react-i18next';
-import {IconBroadcast, IconList, IconMusic, IconDeviceTv, IconSettings} from '@tabler/icons-react';
+import {IconBroadcast, IconList, IconMusic, IconDeviceTv, IconSettings, IconCalendarEvent} from '@tabler/icons-react';
+import ExportDialog from '../Settings/ExportDialog';
 
 function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
     const {t} = useTranslation();
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState(null);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [exportOpen, setExportOpen] = useState(false);
     const footerRef = useRef(null);
 
     useEffect(() => {
@@ -35,34 +37,44 @@ function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
         return value ? String(value).slice(0, 4) : '—';
     }
 
+    function plural(key, n) {
+        return t(`settings.importSuccess.${key}_${n === 1 ? 'one' : 'other'}`, {n});
+    }
+
+    function importSummary(imported) {
+        const parts = [];
+        ['meteo', 'evenements', 'films', 'hits'].forEach((key) => {
+            if (imported[key]) {
+                parts.push(t(`settings.importSuccess.${key}`, {debut: year(imported[key].debut), fin: year(imported[key].fin)}));
+            }
+        });
+        const {tracks, sessions} = imported;
+        if (tracks) {
+            parts.push(plural('created', tracks.created ?? 0));
+            parts.push(plural('updated', tracks.updated ?? 0));
+        }
+        if (typeof sessions === 'number') {
+            parts.push(plural('sessions', sessions));
+        }
+        if (tracks?.missing > 0) {
+            parts.push(plural('missing', tracks.missing));
+        }
+        return t('settings.importSuccess.prefix', {parts: parts.join(', ')});
+    }
+
     async function handleImport() {
         setMenuOpen(false);
-        if (!window.electronAPI?.historicalDataImport) {
-            return;
-        }
         setBusy(true);
         setMessage({type: 'info', text: t('settings.importing')});
         try {
-            const result = await window.electronAPI.historicalDataImport();
+            const result = await window.electronAPI.dataImport();
             if (result?.canceled) {
                 setMessage(null);
             } else if (result?.ok) {
-                const {meteo, evenements, films, musique} = result.manifest ?? {};
-                const text = t('settings.importSuccess', {
-                    meteoDebut: year(meteo?.debut),
-                    meteoFin: year(meteo?.fin),
-                    evtDebut: year(evenements?.debut),
-                    evtFin: year(evenements?.fin),
-                });
-                const filmsText = films
-                    ? t('settings.importSuccessFilms', {debut: year(films.debut), fin: year(films.fin)})
-                    : '';
-                const musiqueText = musique
-                    ? t('settings.importSuccessMusique', {debut: year(musique.debut), fin: year(musique.fin)})
-                    : '';
-                setMessage({type: 'info', text: text + filmsText + musiqueText});
+                setMessage({type: 'info', text: importSummary(result.imported ?? {})});
             } else {
-                const code = ['invalid', 'version'].includes(result?.error) ? result.error : 'generic';
+                const known = ['invalid', 'version', 'step', 'invalid-header'];
+                const code = known.includes(result?.error) ? result.error : 'generic';
                 setMessage({type: 'error', text: t(`settings.importError.${code}`)});
             }
         } catch (error) {
@@ -70,6 +82,20 @@ function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
         } finally {
             setBusy(false);
         }
+    }
+
+    function handleExportItem() {
+        setMenuOpen(false);
+        setExportOpen(true);
+    }
+
+    function handleExported(result) {
+        setExportOpen(false);
+        let text = t('settings.exportSuccess', {path: result.path});
+        if (result.missingTracks > 0) {
+            text += ` — ${t('settings.exportSkipped', {count: result.missingTracks})}`;
+        }
+        setMessage({type: 'info', text});
     }
 
     function handleUninstallItem() {
@@ -127,11 +153,22 @@ function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
                 <IconList/>
                 <span>{t('nav.sessions')}</span>
             </button>
+            <button
+                type="button"
+                className={`nav-item nav-subitem ${screen === 'cetait-ici' ? 'active' : ''}`}
+                onClick={() => onNavigate('cetait-ici')}
+            >
+                <IconCalendarEvent/>
+                <span>{t('nav.cetaitIci')}</span>
+            </button>
             <div className="sidebar-footer" ref={footerRef}>
                 {menuOpen && (
                     <div className="sidebar-menu" role="menu">
                         <button type="button" role="menuitem" className="sidebar-menu-item" onClick={handleImport}>
-                            {t('settings.importCetaitIci')}
+                            {t('settings.import')}
+                        </button>
+                        <button type="button" role="menuitem" className="sidebar-menu-item" onClick={handleExportItem}>
+                            {t('settings.export')}
                         </button>
                         <button type="button" role="menuitem" className="sidebar-menu-item" onClick={handleUninstallItem}>
                             {t('uninstall.button')}
@@ -155,6 +192,7 @@ function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
                     </p>
                 )}
             </div>
+            {exportOpen && <ExportDialog onClose={() => setExportOpen(false)} onExported={handleExported}/>}
         </nav>
     );
 }

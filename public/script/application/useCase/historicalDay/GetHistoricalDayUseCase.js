@@ -1,8 +1,7 @@
-const MIN_DATE = '1965-01-01';
+const {assertHistoricalDate, shiftDate, localToday} = require('./assertHistoricalDate.js');
 const CURRENT_MAX_DAYS = 14;
 const PREVIOUS_MAX_DAYS = 92;
 const MAX_PREVIOUS = 2;
-const DATE_FORMAT = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 class GetHistoricalDayUseCase {
 
@@ -100,26 +99,15 @@ class GetHistoricalDayUseCase {
     }
 
     assertValid(date) {
-        const match = typeof date === 'string' ? DATE_FORMAT.exec(date) : null;
-        if (!match || this.shift(date, 0) !== date) {
-            throw new Error(`Invalid date: ${date}`);
-        }
-        if (date < MIN_DATE || date > this.today()) {
-            throw new Error(`Date out of range: ${date}`);
-        }
+        assertHistoricalDate(date, this.now());
     }
 
     today() {
-        const now = this.now();
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const day = String(now.getDate()).padStart(2, '0');
-        return `${now.getFullYear()}-${month}-${day}`;
+        return localToday(this.now());
     }
 
     shift(date, days) {
-        const [year, month, day] = date.split('-').map(Number);
-        const shifted = new Date(Date.UTC(year, month - 1, day + days));
-        return shifted.toISOString().slice(0, 10);
+        return shiftDate(date, days);
     }
 }
 

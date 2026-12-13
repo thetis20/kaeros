@@ -1,5 +1,5 @@
 import '../../../lib/i18n';
-import {act, render, screen, fireEvent, within} from '@testing-library/react';
+import {act, render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import MusiqueScreen from '../MusiqueScreen';
 
 const TAGS = [
@@ -297,6 +297,131 @@ describe('MusiqueScreen', () => {
 
             expect(window.electronAPI.trackSave).toHaveBeenCalledTimes(1);
             expect(guardRef.current.isDirty()).toBe(false);
+        });
+    });
+
+    describe('kinds and music fields', () => {
+        const pickFile = () => {
+            const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
+            fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
+            return file;
+        };
+
+        function fillBasics(name = 'Titre libre') {
+            fireEvent.change(screen.getByLabelText('Nom'), {target: {value: name}});
+            selectTag('Disco');
+            return pickFile();
+        }
+
+        it('shows the music fields by default and hides them for a bruitage', () => {
+            render(<MusiqueScreen/>);
+            expect(screen.getByLabelText('Artiste')).toBeTruthy();
+            expect(screen.getByLabelText('1re semaine n°1')).toBeTruthy();
+
+            fireEvent.click(screen.getByRole('radio', {name: 'Bruitage'}));
+
+            expect(screen.queryByLabelText('Artiste')).toBeNull();
+            expect(screen.queryByLabelText('Semaines n°1')).toBeNull();
+        });
+
+        it('filters the list by kind with the kind tabs', () => {
+            render(<MusiqueScreen/>);
+            seedTracks([
+                {id: 't1', kind: 'musique', name: 'Chanson', src: '/a.mp3', tags: ['tag1']},
+                {id: 't2', kind: 'bruitage', name: 'Applaudissements', src: '/b.mp3', tags: ['tag1']},
+            ]);
+            expect(screen.getByText('Chanson')).toBeTruthy();
+            expect(screen.queryByText('Applaudissements')).toBeNull();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Bruitages'}));
+
+            expect(screen.queryByText('Chanson')).toBeNull();
+            expect(screen.getByText('Applaudissements')).toBeTruthy();
+        });
+
+        it('defaults a new form to the active tab kind and keeps it after saving', () => {
+            render(<MusiqueScreen/>);
+            seedTags(TAGS);
+            fireEvent.click(screen.getByRole('button', {name: 'Bruitages'}));
+            fireEvent.click(screen.getByRole('radio', {name: 'Bruitage'}));
+            fillBasics('Applaudissements');
+            fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+
+            expect(window.electronAPI.trackSave).toHaveBeenCalledWith(expect.objectContaining({kind: 'bruitage'}));
+            expect(screen.getByRole('radio', {name: 'Bruitage'}).checked).toBe(true);
+        });
+
+        it('renders the track label with artiste, titre, year and weeks', () => {
+            render(<MusiqueScreen/>);
+            seedTracks([{id: 't1', kind: 'musique', name: 'x', artiste: 'Goldman', titre: 'Je te donne', annee: 1985, semainesN1: 3, src: '/a.mp3', tags: ['tag1']}]);
+
+            expect(screen.getByText('Goldman — Je te donne · 1985 · 3 sem. n°1')).toBeTruthy();
+        });
+
+        it('saves kind and music fields for a musique', () => {
+            render(<MusiqueScreen/>);
+            seedTags(TAGS);
+            fillBasics();
+            fireEvent.change(screen.getByLabelText('Artiste'), {target: {value: 'Goldman'}});
+            fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'Je te donne'}});
+            fireEvent.change(screen.getByLabelText('Année'), {target: {value: '1985'}});
+            fireEvent.change(screen.getByLabelText('1re semaine n°1'), {target: {value: '1985-04-20'}});
+            fireEvent.change(screen.getByLabelText('Semaines n°1'), {target: {value: '3'}});
+            fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+
+            expect(window.electronAPI.trackSave).toHaveBeenCalledWith(expect.objectContaining({
+                kind: 'musique', artiste: 'Goldman', titre: 'Je te donne', annee: 1985, datePremiereN1: '1985-04-20', semainesN1: 3,
+            }));
+        });
+
+        it('drops the music fields when saving a bruitage', () => {
+            render(<MusiqueScreen/>);
+            seedTags(TAGS);
+            fireEvent.change(screen.getByLabelText('Artiste'), {target: {value: 'Goldman'}});
+            fireEvent.click(screen.getByRole('radio', {name: 'Bruitage'}));
+            fillBasics();
+            fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+
+            const payload = window.electronAPI.trackSave.mock.calls[0][0];
+            expect(payload.kind).toBe('bruitage');
+            ['artiste', 'titre', 'annee', 'datePremiereN1', 'semainesN1'].forEach((field) => expect(payload).not.toHaveProperty(field));
+        });
+
+        it('shows validation errors for invalid music fields', () => {
+            render(<MusiqueScreen/>);
+            seedTags(TAGS);
+            fillBasics();
+            fireEvent.change(screen.getByLabelText('Année'), {target: {value: '1800'}});
+            fireEvent.change(screen.getByLabelText('Semaines n°1'), {target: {value: '0'}});
+            fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+
+            expect(screen.getByText('L’année doit être un entier entre 1900 et 2100.')).toBeTruthy();
+            expect(screen.getByText('Le nombre de semaines doit être un entier supérieur ou égal à 1.')).toBeTruthy();
+            expect(window.electronAPI.trackSave).not.toHaveBeenCalled();
+        });
+
+        it('prefills an empty name with "Artiste — Titre" on blur', () => {
+            render(<MusiqueScreen/>);
+            fireEvent.change(screen.getByLabelText('Artiste'), {target: {value: 'Goldman'}});
+            fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'Je te donne'}});
+            fireEvent.blur(screen.getByLabelText('Titre'));
+
+            expect(screen.getByLabelText('Nom').value).toBe('Goldman — Je te donne');
+        });
+
+        it('does not overwrite an existing name on blur', () => {
+            render(<MusiqueScreen/>);
+            fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Mon nom'}});
+            fireEvent.change(screen.getByLabelText('Artiste'), {target: {value: 'Goldman'}});
+            fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'Je te donne'}});
+            fireEvent.blur(screen.getByLabelText('Titre'));
+
+            expect(screen.getByLabelText('Nom').value).toBe('Mon nom');
+        });
+
+        it('no longer offers a CSV import button', () => {
+            render(<MusiqueScreen/>);
+            expect(screen.queryByRole('button', {name: 'Importer un CSV'})).toBeNull();
         });
     });
 });

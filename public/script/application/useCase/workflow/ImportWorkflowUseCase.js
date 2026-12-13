@@ -40,12 +40,28 @@ class ImportWorkflowUseCase {
      */
     async execute(zipPath) {
         const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'kaeros-import-'));
+        try {
+            try {
+                await this.zipReader.extract(zipPath, tmpDir);
+            } catch (err) {
+                return {ok: false, error: 'invalid'};
+            }
+            return await this.importFromDir(tmpDir);
+        } finally {
+            await fs.rm(tmpDir, {recursive: true, force: true}).catch(() => {});
+        }
+    }
+
+    /**
+     * @param {string} tmpDir directory holding session.json and its media/ folder
+     * @returns {Promise<{ok: true, workflowId: string} | {ok: false, error: 'invalid'|'version'|'step'}>}
+     */
+    async importFromDir(tmpDir) {
         const workflowId = randomUUID();
         const mediaDir = this.getMediaDir(workflowId);
         let workflowCreated = false;
 
         try {
-            await this._extract(zipPath, tmpDir);
             const manifest = await this._readManifest(tmpDir);
 
             const copies = [];
@@ -78,16 +94,6 @@ class ImportWorkflowUseCase {
             }
             await fs.rm(mediaDir, {recursive: true, force: true}).catch(() => {});
             return {ok: false, error: err instanceof ImportError ? err.code : 'invalid'};
-        } finally {
-            await fs.rm(tmpDir, {recursive: true, force: true}).catch(() => {});
-        }
-    }
-
-    async _extract(zipPath, tmpDir) {
-        try {
-            await this.zipReader.extract(zipPath, tmpDir);
-        } catch (err) {
-            throw new ImportError('invalid');
         }
     }
 

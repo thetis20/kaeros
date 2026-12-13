@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import moment from 'moment';
 import 'moment/locale/fr';
 import { MIN_DATE } from '../Hook/useHistoricalDay';
+import { findTrackForHit } from '../../lib/trackMatch';
 
 function todayLocal() {
     return moment().format('YYYY-MM-DD');
@@ -15,8 +16,23 @@ function year(value) {
     return value ? String(value).slice(0, 4) : '—';
 }
 
-function RegieCetaitIci({ date, onDateChange, data, loading, error, status }) {
+function RegieCetaitIci({ date, onDateChange, data, loading, error, status, tracks = [], playingIds = [], onPlayTrack }) {
     const { t } = useTranslation();
+
+    function listenButton(hit) {
+        const track = findTrackForHit(tracks, hit);
+        if (!track) return null;
+        const playing = playingIds.includes(track.id);
+        return (
+            <button
+                type="button"
+                className="btn btn-sm"
+                style={{ marginLeft: 6 }}
+                disabled={playing}
+                onClick={() => onPlayTrack?.(track)}
+            >{playing ? t('regie.cetaitIci.enCours') : t('regie.cetaitIci.ecouter')}</button>
+        );
+    }
 
     function dayTitle(offset) {
         if (offset === 0) return t('regie.cetaitIci.sameDay');
@@ -127,6 +143,7 @@ function RegieCetaitIci({ date, onDateChange, data, loading, error, status }) {
                                     <p style={{fontSize: 13, margin: '0 0 4px'}}>
                                         {t('regie.cetaitIci.numeroUn')} : {actuel.artiste} — <em>{actuel.titre}</em>
                                         {` · ${t('regie.cetaitIci.depuisSemaines', {count: actuel.semaines})}`}
+                                        {listenButton(actuel)}
                                     </p>
                                     {precedents.length > 0 && (
                                         <p style={{fontSize: 13, margin: 0}}>
@@ -134,6 +151,7 @@ function RegieCetaitIci({ date, onDateChange, data, loading, error, status }) {
                                                 <span key={index}>
                                                     {index > 0 && ', '}
                                                     {morceau.artiste} — <em>{morceau.titre}</em>
+                                                    {listenButton(morceau)}
                                                 </span>
                                             ))}
                                         </p>

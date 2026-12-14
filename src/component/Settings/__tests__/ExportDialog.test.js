@@ -3,7 +3,7 @@ import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 import ExportDialog from '../ExportDialog';
 
 const FULL = {
-    meteo: true, evenements: true, films: false, hits: true, musiques: 12, bruitages: 0,
+    meteo: true, evenements: true, films: false, hits: true, musiques: 12, bruitages: 0, themes: 3,
     sessions: [{id: 's1', name: 'Gala'}, {id: 's2', name: 'Bal'}],
 };
 
@@ -33,6 +33,20 @@ describe('ExportDialog', () => {
         expect(window.electronAPI.dataExportOptions).toHaveBeenCalledTimes(1);
         expect(screen.getByRole('checkbox', {name: /Musiques \(12\)/})).toBeEnabled();
         expect(screen.getByRole('checkbox', {name: /Bruitages \(0\)/})).toBeDisabled();
+        expect(screen.getByRole('checkbox', {name: /Thèmes \(3\)/})).toBeEnabled();
+    });
+
+    it('disables themes when there is none', async () => {
+        await open({...FULL, themes: 0});
+        expect(screen.getByRole('checkbox', {name: /Thèmes \(0\)/})).toBeDisabled();
+    });
+
+    it('sends themes when checked', async () => {
+        window.electronAPI.dataExport.mockResolvedValue({ok: true, path: '/tmp/x.zip', missingTracks: 0});
+        await open();
+        fireEvent.click(screen.getByRole('checkbox', {name: /Thèmes/}));
+        fireEvent.click(exportButton());
+        await waitFor(() => expect(window.electronAPI.dataExport).toHaveBeenCalledWith({items: ['themes'], sessionIds: []}));
     });
 
     it('disables unavailable items', async () => {

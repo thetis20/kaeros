@@ -8,11 +8,13 @@ describe('ImportDataUseCase', () => {
     let base;
     let dataDir;
     let tracksDir;
+    let themesDir;
 
     beforeEach(async () => {
         base = await fs.mkdtemp(path.join(os.tmpdir(), 'kaeros-imp-'));
         dataDir = path.join(base, 'userData', 'cetait-ici');
         tracksDir = path.join(base, 'userData', 'tracks');
+        themesDir = path.join(base, 'userData', 'themes');
     });
 
     afterEach(async () => {
@@ -44,6 +46,12 @@ describe('ImportDataUseCase', () => {
             create: jest.fn(async (track) => { tracks.push(track); }),
             update: jest.fn(async (id, track) => { tracks.splice(tracks.findIndex((t) => t.id === id), 1, track); }),
         };
+        const themes = over.themes || [];
+        const themeRepository = {
+            getAll: async () => themes,
+            create: jest.fn(async (theme) => { themes.push(theme); }),
+            update: jest.fn(async (id, theme) => { themes.splice(themes.findIndex((t) => t.id === id), 1, theme); }),
+        };
         const deps = {
             zipReader,
             importTracksCsvUseCase: {execute: jest.fn()},
@@ -54,9 +62,11 @@ describe('ImportDataUseCase', () => {
             historicalDayRepository: {reset: jest.fn()},
             dataDir,
             tracksDir,
+            themeRepository,
+            themesDir,
             ...over.deps,
         };
-        return {useCase: new ImportDataUseCase(deps), deps, dirs, tracks, tags};
+        return {useCase: new ImportDataUseCase(deps), deps, dirs, tracks, tags, themes};
     };
 
     const exists = (target) => fs.access(target).then(() => true, () => false);
@@ -233,6 +243,79 @@ describe('ImportDataUseCase', () => {
             expect(await ctx.useCase.execute('/e.zip')).toEqual({ok: false, error: 'step'});
             expect(await exists(path.join(dataDir, 'meteo-angers.json'))).toBe(false);
             expect(await exists(ctx.dirs[0])).toBe(false);
+        });
+    });
+
+    describe('themes', () => {
+        const themeFiles = (entries, extra = {}) => ({
+            'manifest.json': exportManifest({themes: {count: entries.length}}),
+            'themes/themes.json': entries,
+            ...extra,
+        });
+
+        it('creates themes with copied backgrounds before importing sessions', async () => {
+            const order = [];
+            const ctx = build(themeFiles(
+                [{id: 'th1', name: ' Noel ', imageBackground: 'themes/files/th1-image.png', dubbingBackground: null}],
+                {'themes/files/th1-image.png': 'img', 'sessions/1/session.json': {}}
+            ));
+            ctx.deps.importWorkflowUseCase.importFromDir.mockImplementation(async () => { order.push('session'); return {ok: true}; });
+            ctx.deps.themeRepository.create.mockImplementation(async (t) => { order.push('theme'); ctx.themes.push(t); });
+
+            const result = await ctx.useCase.execute('/t.zip');
+
+            expect(result).toEqual({ok: true, imported: {themes: {created: 1, updated: 0, invalid: 0}, sessions: 1}});
+            expect(order).toEqual(['theme', 'session']);
+            expect(ctx.themes[0]).toMatchObject({id: 'th1', name: 'Noel', dubbingBackground: null});
+            expect(ctx.themes[0].imageBackground).toBe(path.join(themesDir, 'th1-imageBackground.png'));
+            expect(await fs.readFile(ctx.themes[0].imageBackground, 'utf8')).toBe('img');
+        });
+
+        it('updates an existing theme matched by id or by name and keeps its id and createdAt', async () => {
+            const createdAt = new Date('2020-01-01');
+            const ctx = build(themeFiles([
+                {id: 'th1', name: 'Renamed', imageBackground: null, dubbingBackground: null},
+                {id: 'other', name: ' NOEL2 ', imageBackground: null, dubbingBackground: null},
+            ]), {themes: [
+                {id: 'th1', name: 'Old', imageBackground: null, dubbingBackground: null, createdAt},
+                {id: 'local', name: 'noel2', imageBackground: null, dubbingBackground: null, createdAt},
+            ]});
+
+            const result = await ctx.useCase.execute('/t.zip');
+
+            expect(result.imported.themes).toEqual({created: 0, updated: 2, invalid: 0});
+            expect(ctx.themes.map((t) => [t.id, t.name, t.createdAt])).toEqual([
+                ['th1', 'Renamed', createdAt],
+                ['local', 'NOEL2', createdAt],
+            ]);
+        });
+
+        it('counts invalid entries and nulls backgrounds that escape the files directory or are missing', async () => {
+            const ctx = build(themeFiles([
+                'nope',
+                {id: '../x', name: 'Bad id'},
+                {id: 'a', name: '  '},
+                {id: 'b', name: 'Escape', imageBackground: 'themes/files/../../manifest.json', dubbingBackground: 'themes/files/gone.png'},
+            ]));
+
+            const result = await ctx.useCase.execute('/t.zip');
+
+            expect(result.imported.themes).toEqual({created: 1, updated: 0, invalid: 3});
+            expect(ctx.themes).toHaveLength(1);
+            expect(ctx.themes[0]).toMatchObject({id: 'b', imageBackground: null, dubbingBackground: null});
+            expect(await exists(themesDir)).toBe(false);
+        });
+
+        it('rejects a themes file that is not an array', async () => {
+            const ctx = build(themeFiles({}));
+
+            expect(await ctx.useCase.execute('/t.zip')).toEqual({ok: false, error: 'invalid'});
+        });
+
+        it('omits themes from the result when the archive has none', async () => {
+            const ctx = build({'manifest.json': exportManifest()});
+
+            expect((await ctx.useCase.execute('/t.zip')).imported).toEqual({});
         });
     });
 });

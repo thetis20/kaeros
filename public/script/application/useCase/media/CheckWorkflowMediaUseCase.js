@@ -6,15 +6,21 @@ class CheckWorkflowMediaUseCase {
      * @param {import('../step/ListStepByWorkflowUseCase')} listStepByWorkflowUseCase
      * @param {import('../track/ListTrackUseCase')} listTrackUseCase
      * @param {import('./CheckMediaFilesUseCase')} checkMediaFilesUseCase
+     * @param {import('../workflow/ListWorkflowUseCase')} [listWorkflowUseCase]
+     * @param {import('../../port/repository/ThemeRepository')} [themeRepository]
      */
     constructor(
         listStepByWorkflowUseCase,
         listTrackUseCase,
-        checkMediaFilesUseCase
+        checkMediaFilesUseCase,
+        listWorkflowUseCase,
+        themeRepository
     ) {
         this.listStepByWorkflowUseCase = listStepByWorkflowUseCase;
         this.listTrackUseCase = listTrackUseCase;
         this.checkMediaFilesUseCase = checkMediaFilesUseCase;
+        this.listWorkflowUseCase = listWorkflowUseCase;
+        this.themeRepository = themeRepository;
     }
 
     /**
@@ -32,7 +38,35 @@ class CheckWorkflowMediaUseCase {
             src: audio.src,
         }));
 
-        return this.checkMediaFilesUseCase.execute([...stepItems, ...audioItems]);
+        const themeItems = await this.themeItems(workflowId);
+
+        return this.checkMediaFilesUseCase.execute([...stepItems, ...themeItems, ...audioItems]);
+    }
+
+    async themeItems(workflowId) {
+        if (!this.listWorkflowUseCase || !this.themeRepository) {
+            return [];
+        }
+        const workflows = await this.listWorkflowUseCase.execute();
+        const workflow = workflows.find((w) => w.id === workflowId);
+        if (!workflow || !workflow.themeId) {
+            return [];
+        }
+        const theme = await this.themeRepository.getById(workflow.themeId);
+        if (!theme) {
+            return [];
+        }
+        return ['imageBackground', 'dubbingBackground']
+            .filter((role) => theme[role])
+            .map((role) => ({
+                id: `theme:${theme.id}:${role}`,
+                kind: 'theme',
+                themeId: theme.id,
+                role,
+                name: theme.name,
+                src: theme[role],
+                type: 'image',
+            }));
     }
 }
 

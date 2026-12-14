@@ -24,7 +24,7 @@ describe('ExportDataUseCase', () => {
         await fs.rm(base, {recursive: true, force: true});
     });
 
-    const build = ({tracks = [], build: buildSession = jest.fn(), write = jest.fn().mockResolvedValue(undefined)} = {}) => {
+    const build = ({tracks = [], themes = [], build: buildSession = jest.fn(), write = jest.fn().mockResolvedValue(undefined)} = {}) => {
         const zipWriter = {write};
         const useCase = new ExportDataUseCase(
             {build: buildSession},
@@ -32,7 +32,8 @@ describe('ExportDataUseCase', () => {
             {execute: async () => [{id: 't1', name: 'Jingle'}, {id: 't2', name: 'Pop'}]},
             zipWriter,
             dataDir,
-            () => '1.2.3'
+            () => '1.2.3',
+            {execute: async () => themes}
         );
         return {useCase, write, buildSession};
     };
@@ -75,6 +76,35 @@ describe('ExportDataUseCase', () => {
             {id: 'm1', kind: 'musique', name: 'A — B', tags: ['Pop'], startOffsetMs: 5, artiste: 'A', titre: 'B', annee: 1999, file: 'tracks/files/m1.mp3'},
         ]);
         expect(manifestOf(write).contents).toEqual({musiques: {count: 1}});
+    });
+
+    it('exports themes with their background files and nulls missing ones', async () => {
+        const image = path.join(base, 'bg.png');
+        await fs.writeFile(image, 'x');
+        const themes = [
+            {id: 'th1', name: 'Noel', imageBackground: image, dubbingBackground: path.join(base, 'gone.jpg')},
+            {id: 'th2', name: 'Vide', imageBackground: null, dubbingBackground: null},
+        ];
+        const {useCase, write} = build({themes});
+
+        expect(await useCase.execute({items: ['themes']}, '/o.zip')).toEqual({ok: true, path: '/o.zip', missingTracks: 0});
+
+        const {entries, files} = write.mock.calls[0][1];
+        expect(files).toEqual([{source: image, name: 'themes/files/th1-image.png'}]);
+        expect(JSON.parse(entries.find((e) => e.name === 'themes/themes.json').content)).toEqual([
+            {id: 'th1', name: 'Noel', imageBackground: 'themes/files/th1-image.png', dubbingBackground: null},
+            {id: 'th2', name: 'Vide', imageBackground: null, dubbingBackground: null},
+        ]);
+        expect(manifestOf(write).contents).toEqual({themes: {count: 2}});
+    });
+
+    it('does not export themes when none are selected or none exist', async () => {
+        const withThemes = build({themes: [{id: 'th1', name: 'Noel'}]});
+        expect(await withThemes.useCase.execute({items: ['meteo']}, '/o.zip')).toMatchObject({ok: true});
+        expect(manifestOf(withThemes.write).contents.themes).toBeUndefined();
+
+        const empty = build();
+        expect(await empty.useCase.execute({items: ['themes']}, '/o.zip')).toEqual({ok: false, error: 'empty'});
     });
 
     it('prefixes session entries and media', async () => {

@@ -33,6 +33,8 @@ class ImportDataUseCase {
      * @param {{reset: Function}} deps.historicalDayRepository
      * @param {string} deps.dataDir cetait-ici data directory
      * @param {string} deps.tracksDir
+     * @param {{getAll: Function, create: Function, update: Function}} deps.themeRepository
+     * @param {string} deps.themesDir
      */
     constructor({
         zipReader,
@@ -44,6 +46,8 @@ class ImportDataUseCase {
         historicalDayRepository,
         dataDir,
         tracksDir,
+        themeRepository,
+        themesDir,
     }) {
         this.zipReader = zipReader;
         this.importTracksCsvUseCase = importTracksCsvUseCase;
@@ -54,6 +58,8 @@ class ImportDataUseCase {
         this.historicalDayRepository = historicalDayRepository;
         this.dataDir = dataDir;
         this.tracksDir = tracksDir;
+        this.themeRepository = themeRepository;
+        this.themesDir = themesDir;
         this.validTrackUseCase = new ValidTrackUseCase();
     }
 
@@ -130,6 +136,11 @@ class ImportDataUseCase {
 
     async _importExport(tmpDir, manifest) {
         const imported = {};
+
+        const themes = await this._importThemes(tmpDir);
+        if (themes) {
+            imported.themes = themes;
+        }
 
         const sessionDirs = await this._sessionDirs(tmpDir);
         let sessions = 0;
@@ -269,6 +280,69 @@ class ImportDataUseCase {
         }
 
         return result;
+    }
+
+    async _importThemes(tmpDir) {
+        const themesFile = path.join(tmpDir, 'themes', 'themes.json');
+        if (!(await this._exists(themesFile))) {
+            return null;
+        }
+        const entries = await this._readJson(themesFile);
+        if (!Array.isArray(entries)) {
+            throw new ImportError('invalid');
+        }
+
+        const filesRoot = path.resolve(tmpDir, 'themes', 'files');
+        const themes = [...(await this.themeRepository.getAll())];
+        const result = {created: 0, updated: 0, invalid: 0};
+
+        for (const entry of entries) {
+            if (!this._isPlainObject(entry) || typeof entry.id !== 'string' || !SAFE_ID.test(entry.id)
+                || typeof entry.name !== 'string' || entry.name.trim() === '') {
+                result.invalid++;
+                continue;
+            }
+
+            const name = entry.name.trim();
+            const existing = themes.find((theme) => theme.id === entry.id)
+                || themes.find((theme) => String(theme.name ?? '').trim().toLowerCase() === name.toLowerCase());
+            const id = existing ? existing.id : entry.id;
+
+            const backgrounds = {};
+            for (const field of ['imageBackground', 'dubbingBackground']) {
+                backgrounds[field] = await this._copyThemeBackground(entry[field], filesRoot, tmpDir, `${id}-${field}`);
+            }
+
+            const now = new Date();
+            if (existing) {
+                const updated = {...existing, name, ...backgrounds, updatedAt: now};
+                await this.themeRepository.update(existing.id, updated);
+                themes.splice(themes.indexOf(existing), 1, updated);
+                result.updated++;
+            } else {
+                const created = {id, name, ...backgrounds, createdAt: now, updatedAt: now};
+                await this.themeRepository.create(created);
+                themes.push(created);
+                result.created++;
+            }
+        }
+
+        return result;
+    }
+
+    async _copyThemeBackground(file, filesRoot, tmpDir, baseName) {
+        if (typeof file !== 'string' || file === '') {
+            return null;
+        }
+        const source = path.resolve(tmpDir, file);
+        if (!source.startsWith(filesRoot + path.sep) || !(await this._isFile(source))) {
+            return null;
+        }
+        const extension = path.extname(file);
+        const destination = path.join(this.themesDir, `${baseName}${SAFE_EXTENSION.test(extension) ? extension : ''}`);
+        await fs.mkdir(this.themesDir, {recursive: true});
+        await fs.copyFile(source, destination);
+        return destination;
     }
 
     async _resolveTagIds(names, cache) {

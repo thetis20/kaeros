@@ -17,6 +17,7 @@
     "library": "Bibliothèque",
     "musique": "Musique",
     "cetaitIci": "C'était ici",
+    "themes": "Thèmes",
     "sessions": "Sessions",
     "tag": {
       "session": "Session en cours",
@@ -43,6 +44,10 @@
       "created_other": "{{n}} musiques créées",
       "updated_one": "{{n}} mise à jour",
       "updated_other": "{{n}} mises à jour",
+      "themesCreated_one": "{{n}} thème créé",
+      "themesCreated_other": "{{n}} thèmes créés",
+      "themesUpdated_one": "{{n}} thème mis à jour",
+      "themesUpdated_other": "{{n}} thèmes mis à jour",
       "sessions_one": "{{n}} session",
       "sessions_other": "{{n}} sessions",
       "missing_one": "{{n}} MP3 introuvable",
@@ -67,6 +72,7 @@
       "hits": "Hits",
       "musiques": "Musiques ({{count}})",
       "bruitages": "Bruitages ({{count}})",
+      "themes": "Thèmes ({{count}})",
       "sessions": "Sessions",
       "unavailable": "Aucune donnée disponible",
       "sessionList": "Sessions à exporter",
@@ -484,6 +490,11 @@
       "check-failed": "La vérification des fichiers a échoué, impossible de garantir la session"
     },
     "revealName": "{{name}} (image de fin)",
+    "themeName": "{{name}} – {{role}}",
+    "themeRole": {
+      "imageBackground": "fond des images",
+      "dubbingBackground": "fond du doublage"
+    },
     "badge": "Fichier inutilisable",
     "banner": "{{count}} étape(s) ont un fichier inutilisable",
     "dialog": {
@@ -491,11 +502,37 @@
       "message": "Des fichiers de cette session sont introuvables ou illisibles. Corrigez-les dans l'édition de la session avant de relancer.",
       "steps": "Étapes",
       "audios": "Musiques d'ambiance",
+      "themes": "Thème",
       "close": "Fermer"
     },
     "checking": "Vérification des médias…"
   },
+  "theme": {
+    "title": "Thèmes",
+    "subtitle": "Personnalisez les fonds affichés pendant une session, par exemple pour une période de l'année.",
+    "create": "Nouveau thème",
+    "empty": "Aucun thème pour le moment.",
+    "name": "Nom du thème",
+    "imageBackground": "Fond des images",
+    "dubbingBackground": "Fond du doublage",
+    "noFile": "Choisir une image",
+    "preview": "Aperçu : {{label}}",
+    "removeBackground": "Retirer",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "saveError": "L'enregistrement a échoué.",
+    "error": {
+      "name": "Le nom du thème est requis"
+    },
+    "confirm": {
+      "title": "Supprimer le thème",
+      "message": "Supprimer le thème « {{name}} » ? Les sessions qui l'utilisent retrouveront les fonds par défaut."
+    }
+  },
   "sessionCreation": {
+    "theme": "Thème",
+    "themeNone": "Aucun",
     "title": "Créer une session",
     "titleEdit": "Modifier une session",
     "subtitle": "Liste ordonnée d'étapes, insertion possible entre chaque étape.",

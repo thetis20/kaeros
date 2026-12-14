@@ -3,6 +3,7 @@ const {sourcesFromStep} = require('../../entity/step/stepMediaSources.js');
 
 const FORMAT = 'kaeros-session';
 const VERSION = 1;
+const THEME_ROLES = ['imageBackground', 'dubbingBackground'];
 
 class ExportWorkflowUseCase {
     /**
@@ -11,13 +12,15 @@ class ExportWorkflowUseCase {
      * @param {{execute: Function}} checkMediaFilesUseCase
      * @param {{write: Function}} zipWriter
      * @param {() => string} getAppVersion
+     * @param {{getById: Function}} [themeRepository]
      */
-    constructor(listWorkflowUseCase, listStepByWorkflowUseCase, checkMediaFilesUseCase, zipWriter, getAppVersion = () => undefined) {
+    constructor(listWorkflowUseCase, listStepByWorkflowUseCase, checkMediaFilesUseCase, zipWriter, getAppVersion = () => undefined, themeRepository) {
         this.listWorkflowUseCase = listWorkflowUseCase;
         this.listStepByWorkflowUseCase = listStepByWorkflowUseCase;
         this.checkMediaFilesUseCase = checkMediaFilesUseCase;
         this.zipWriter = zipWriter;
         this.getAppVersion = getAppVersion;
+        this.themeRepository = themeRepository;
     }
 
     /**
@@ -56,7 +59,22 @@ class ExportWorkflowUseCase {
 
         const steps = await this.listStepByWorkflowUseCase.execute(workflowId);
 
-        const items = steps.flatMap(sourcesFromStep);
+        const theme = workflow.themeId && this.themeRepository
+            ? await this.themeRepository.getById(workflow.themeId)
+            : null;
+        const themeItems = THEME_ROLES
+            .filter((role) => theme && theme[role])
+            .map((role) => ({
+                id: `theme:${theme.id}:${role}`,
+                kind: 'theme',
+                themeId: theme.id,
+                role,
+                name: theme.name,
+                src: theme[role],
+                type: 'image',
+            }));
+
+        const items = [...steps.flatMap(sourcesFromStep), ...themeItems];
         const results = await this.checkMediaFilesUseCase.execute(items);
         const issues = results.filter((result) => result.code !== 'ok');
         if (issues.length > 0) {
@@ -65,6 +83,14 @@ class ExportWorkflowUseCase {
 
         const relativeBySource = new Map();
         const files = [];
+        const relativeFor = (source) => {
+            if (!relativeBySource.has(source)) {
+                const name = `media/${relativeBySource.size + 1}-${path.basename(source)}`;
+                relativeBySource.set(source, name);
+                files.push({source, name});
+            }
+            return relativeBySource.get(source);
+        };
         const manifestSteps = steps.map((step) => {
             const data = JSON.parse(JSON.stringify(step));
             delete data.id;
@@ -73,14 +99,6 @@ class ExportWorkflowUseCase {
             if (sourcesFromStep(step).length === 0) {
                 return data;
             }
-            const relativeFor = (source) => {
-                if (!relativeBySource.has(source)) {
-                    const name = `media/${relativeBySource.size + 1}-${path.basename(source)}`;
-                    relativeBySource.set(source, name);
-                    files.push({source, name});
-                }
-                return relativeBySource.get(source);
-            };
             data.src = relativeFor(step.src);
             if (step.revealSrc) {
                 data.revealSrc = relativeFor(step.revealSrc);
@@ -96,6 +114,13 @@ class ExportWorkflowUseCase {
             workflow: {name: workflow.name, color: workflow.color},
             steps: manifestSteps,
         };
+        if (theme) {
+            manifest.workflow.theme = {
+                name: theme.name,
+                imageBackground: theme.imageBackground ? relativeFor(theme.imageBackground) : null,
+                dubbingBackground: theme.dubbingBackground ? relativeFor(theme.dubbingBackground) : null,
+            };
+        }
 
         return {ok: true, manifest, files};
     }

@@ -4,6 +4,7 @@ import {v4 as uuidv4} from 'uuid';
 import {IconChevronUp, IconChevronDown, IconEdit, IconTrash, IconPhoto, IconMovie, IconVideo, IconClock, IconShield, IconAlertTriangle} from '@tabler/icons-react';
 import useWorkflows from '../Hook/useWorkflows';
 import useSteps from '../Hook/useSteps';
+import useThemes from '../Hook/useThemes';
 import ImageStep, {validate as validateImage} from '../Step/ImageStep';
 import DubbingVideoStep, {validate as validateDubbingVideo} from '../Step/DubbingVideoStep';
 import VideoStep, {validate as validateVideo} from '../Step/VideoStep';
@@ -79,7 +80,9 @@ function SessionCreationScreen({workflowId, onDone, guardRef}) {
     const {t} = useTranslation();
     const workflows = useWorkflows();
     const fetchedSteps = useSteps(workflowId);
+    const themes = useThemes();
     const [name, setName] = useState('');
+    const [themeId, setThemeId] = useState('');
     const [color, setColor] = useState(() => workflowId === null ? randomColor() : null);
     const [steps, setSteps] = useState([]);
     const [errorsByStepId, setErrorsByStepId] = useState({});
@@ -97,6 +100,7 @@ function SessionCreationScreen({workflowId, onDone, guardRef}) {
             existingWorkflowRef.current = workflow;
             setName(workflow.name);
             setColor(workflow.color);
+            setThemeId(workflow.themeId ?? '');
             nameLoadedRef.current = true;
         }
     }, [workflowId, workflows]);
@@ -209,8 +213,8 @@ function SessionCreationScreen({workflowId, onDone, guardRef}) {
 
         const workflowIdToSave = workflowId === null ? uuidv4() : workflowId;
         const workflowPayload = workflowId === null
-            ? {id: workflowIdToSave, name, color: color || randomColor()}
-            : {...(existingWorkflowRef.current || {id: workflowId}), name, color};
+            ? {id: workflowIdToSave, name, color: color || randomColor(), themeId: themeId || null}
+            : {...(existingWorkflowRef.current || {id: workflowId}), name, color, themeId: themeId || null};
         window.electronAPI.workflowSave(workflowPayload);
 
         fetchedSteps.forEach(existing => {
@@ -258,6 +262,17 @@ function SessionCreationScreen({workflowId, onDone, guardRef}) {
                             setName(e.target.value);
                         }}
                     />
+                    <select
+                        aria-label={t('sessionCreation.theme')}
+                        value={themeId}
+                        onChange={(e) => {
+                            setDirty(true);
+                            setThemeId(e.target.value);
+                        }}
+                    >
+                        <option value="">{t('sessionCreation.themeNone')}</option>
+                        {themes.map(theme => <option key={theme.id} value={theme.id}>{theme.name}</option>)}
+                    </select>
                     <button className="btn btn-accent-solid" onClick={() => { if (save()) onDone(); }}>
                         {t('sessionCreation.save')}
                     </button>

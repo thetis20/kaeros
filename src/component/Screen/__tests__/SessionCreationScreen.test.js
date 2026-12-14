@@ -12,6 +12,7 @@ describe('SessionCreationScreen - new session, local step list', () => {
     beforeEach(() => {
         window.electronAPI = {
             workflowFetch: jest.fn(),
+            themeFetch: jest.fn(),
             stepFetch: jest.fn(),
             workflowSave: jest.fn(),
             stepSave: jest.fn(),
@@ -96,6 +97,7 @@ describe('SessionCreationScreen - editing an existing workflow', () => {
     beforeEach(() => {
         window.electronAPI = {
             workflowFetch: jest.fn(),
+            themeFetch: jest.fn(),
             stepFetch: jest.fn(),
             workflowSave: jest.fn(),
             stepSave: jest.fn(),
@@ -143,12 +145,55 @@ describe('SessionCreationScreen - saving', () => {
     beforeEach(() => {
         window.electronAPI = {
             workflowFetch: jest.fn(),
+            themeFetch: jest.fn(),
             stepFetch: jest.fn(),
             workflowSave: jest.fn(),
             stepSave: jest.fn(),
             stepRemove: jest.fn(),
         };
         checkLocalSteps.mockReset().mockResolvedValue([]);
+    });
+
+    function seedThemes(themes) {
+        act(() => {
+            document.dispatchEvent(new CustomEvent('theme-onchange', {detail: themes}));
+        });
+    }
+
+    it('saves a new session with the chosen theme', () => {
+        render(<SessionCreationScreen workflowId={null} onDone={jest.fn()}/>);
+        seedThemes([{id: 'th-1', name: 'Noël'}]);
+        fireEvent.change(screen.getByLabelText('Nom de la session'), {target: {value: 'Remise des diplômes'}});
+        fireEvent.change(screen.getByLabelText('Thème'), {target: {value: 'th-1'}});
+
+        fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+
+        expect(window.electronAPI.workflowSave).toHaveBeenCalledWith(expect.objectContaining({themeId: 'th-1'}));
+    });
+
+    it('saves a new session without theme as themeId null', () => {
+        render(<SessionCreationScreen workflowId={null} onDone={jest.fn()}/>);
+        fireEvent.change(screen.getByLabelText('Nom de la session'), {target: {value: 'Remise des diplômes'}});
+
+        fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+
+        expect(window.electronAPI.workflowSave).toHaveBeenCalledWith(expect.objectContaining({themeId: null}));
+    });
+
+    it('keeps the theme of an existing session on save and lets it be cleared', () => {
+        render(<SessionCreationScreen workflowId="wf-1" onDone={jest.fn()}/>);
+        seedThemes([{id: 'th-1', name: 'Noël'}]);
+        act(() => {
+            document.dispatchEvent(new CustomEvent('workflow-onchange', {detail: [{id: 'wf-1', name: 'Remise', color: '#378ADD', themeId: 'th-1', createdAt: '2026-01-01'}]}));
+        });
+        expect(screen.getByLabelText('Thème').value).toBe('th-1');
+
+        fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+        expect(window.electronAPI.workflowSave).toHaveBeenLastCalledWith(expect.objectContaining({id: 'wf-1', themeId: 'th-1'}));
+
+        fireEvent.change(screen.getByLabelText('Thème'), {target: {value: ''}});
+        fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+        expect(window.electronAPI.workflowSave).toHaveBeenLastCalledWith(expect.objectContaining({themeId: null}));
     });
 
     it('blocks save and shows a validation error when a step is invalid', () => {
@@ -256,6 +301,7 @@ describe('SessionCreationScreen - media issue highlighting', () => {
     beforeEach(() => {
         window.electronAPI = {
             workflowFetch: jest.fn(),
+            themeFetch: jest.fn(),
             stepFetch: jest.fn(),
             workflowSave: jest.fn(),
             stepSave: jest.fn(),
@@ -335,6 +381,7 @@ describe('SessionCreationScreen - navigation guard', () => {
     beforeEach(() => {
         window.electronAPI = {
             workflowFetch: jest.fn(),
+            themeFetch: jest.fn(),
             stepFetch: jest.fn(),
             workflowSave: jest.fn(),
             stepSave: jest.fn(),

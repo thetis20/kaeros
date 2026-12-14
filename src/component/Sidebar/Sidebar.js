@@ -1,6 +1,6 @@
 import {useState, useEffect, useRef} from 'react';
 import {useTranslation} from 'react-i18next';
-import {IconBroadcast, IconList, IconMusic, IconDeviceTv, IconSettings, IconCalendarEvent} from '@tabler/icons-react';
+import {IconBroadcast, IconList, IconMusic, IconDeviceTv, IconSettings, IconCalendarEvent, IconPalette} from '@tabler/icons-react';
 import ExportDialog from '../Settings/ExportDialog';
 
 function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
@@ -48,10 +48,14 @@ function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
                 parts.push(t(`settings.importSuccess.${key}`, {debut: year(imported[key].debut), fin: year(imported[key].fin)}));
             }
         });
-        const {tracks, sessions} = imported;
+        const {tracks, themes, sessions} = imported;
         if (tracks) {
             parts.push(plural('created', tracks.created ?? 0));
             parts.push(plural('updated', tracks.updated ?? 0));
+        }
+        if (themes) {
+            parts.push(plural('themesCreated', themes.created ?? 0));
+            parts.push(plural('themesUpdated', themes.updated ?? 0));
         }
         if (typeof sessions === 'number') {
             parts.push(plural('sessions', sessions));
@@ -160,6 +164,14 @@ function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
             >
                 <IconCalendarEvent/>
                 <span>{t('nav.cetaitIci')}</span>
+            </button>
+            <button
+                type="button"
+                className={`nav-item nav-subitem ${screen === 'themes' ? 'active' : ''}`}
+                onClick={() => onNavigate('themes')}
+            >
+                <IconPalette/>
+                <span>{t('nav.themes')}</span>
             </button>
             <div className="sidebar-footer" ref={footerRef}>
                 {menuOpen && (

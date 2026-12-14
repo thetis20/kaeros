@@ -1,23 +1,18 @@
 import React from 'react';
-import { blue, white } from '../../../enum/COLOR'
+import { white } from '../../../enum/COLOR'
+import Backdrop from '../Backdrop';
+import { dubbingBackgroundUrl } from '../backgrounds';
 
-function DescriptionDubbingVideo({ track, index }) {
+function DescriptionDubbingVideo({ track, index, theme }) {
 
     return (
-        <div
-            style={{
-                display: 'flex',
-                height: '100%',
-                width: '100%',
-                alignItems: 'center',
-                justifyContent: 'center'
-            }}
-        >
+        <Backdrop src={dubbingBackgroundUrl(theme)} width='100%' height='100%'>
             <div style={{
                 position: 'absolute',
-                padding: 20,
-                backgroundColor: white,
-                color: blue,
+                padding: 30,
+                backgroundColor: '#0C0C0C92',
+                color: white,
+                borderRadius: '2em',
                 whiteSpace: 'break-spaces',
                 minWidth: 800,
                 minHeight: 300,
@@ -25,10 +20,9 @@ function DescriptionDubbingVideo({ track, index }) {
             }}>
                 <div style={{ textAlign: 'right' }}>{track?.time}</div>
                 <div>{track?.description}</div>
-                <div style={{ position: 'absolute', right: 20, bottom: 10, fontSize: '0.5em' }}>{index}</div>
+                <div style={{ position: 'absolute', right: 30, bottom: 30, fontSize: '0.5em' }}>{index}</div>
             </div>
-            <img src="image/presentation-dubbing.png" className='width-full' />
-        </div>
+        </Backdrop>
     );
 }
 

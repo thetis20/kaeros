@@ -28,6 +28,14 @@ describe('mediaCheck', () => {
             expect(issueName({name: 'Step 1'}, t)).toBe('Step 1');
             expect(issueName({name: 'Step 1', role: 'reveal'}, t)).toBe('mediaCheck.revealName:Step 1');
         });
+
+        it('names a theme background issue after the theme and the background', () => {
+            const t = (key, params) => (params ? `${key}:${params.name}:${params.role}` : key);
+            expect(issueName({kind: 'theme', name: 'Noël', role: 'imageBackground'}, t))
+                .toBe('mediaCheck.themeName:Noël:mediaCheck.themeRole.imageBackground');
+            expect(issueName({kind: 'theme', name: 'Noël', role: 'dubbingBackground'}, t))
+                .toBe('mediaCheck.themeName:Noël:mediaCheck.themeRole.dubbingBackground');
+        });
     });
 
     describe('hasIssues', () => {

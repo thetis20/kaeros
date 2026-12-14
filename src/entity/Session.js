@@ -9,6 +9,7 @@ export default class Session {
         this.track = session.track;
         this.index = session.index;
         this.steps = session.steps;
+        this.theme = session.theme ?? null;
 
         if (this?.track) {
             switch (this.track.type) {

@@ -15,14 +15,16 @@ class ExportDataUseCase {
      * @param {{write: Function}} zipWriter
      * @param {string} dataDir cetait-ici data directory
      * @param {() => string} getAppVersion
+     * @param {{execute: Function}} [listThemeUseCase]
      */
-    constructor(exportWorkflowUseCase, listTrackUseCase, listTagUseCase, zipWriter, dataDir, getAppVersion = () => undefined) {
+    constructor(exportWorkflowUseCase, listTrackUseCase, listTagUseCase, zipWriter, dataDir, getAppVersion = () => undefined, listThemeUseCase = {execute: async () => []}) {
         this.exportWorkflowUseCase = exportWorkflowUseCase;
         this.listTrackUseCase = listTrackUseCase;
         this.listTagUseCase = listTagUseCase;
         this.zipWriter = zipWriter;
         this.dataDir = dataDir;
         this.getAppVersion = getAppVersion;
+        this.listThemeUseCase = listThemeUseCase;
     }
 
     /**
@@ -51,6 +53,7 @@ class ExportDataUseCase {
 
         await this._addCetaitIci(items, contents, files);
         const missingTracks = await this._addTracks(items, contents, entries, files);
+        await this._addThemes(items, contents, entries, files);
 
         if (Object.keys(contents).length === 0) {
             return {ok: false, error: 'empty'};
@@ -154,6 +157,36 @@ class ExportDataUseCase {
             }
         }
         return missing;
+    }
+
+    async _addThemes(items, contents, entries, files) {
+        if (!items.includes('themes')) {
+            return;
+        }
+
+        const themes = await this.listThemeUseCase.execute();
+        if (themes.length === 0) {
+            return;
+        }
+
+        const exported = [];
+        for (const theme of themes) {
+            const entry = {id: theme.id, name: theme.name};
+            for (const [field, suffix] of [['imageBackground', 'image'], ['dubbingBackground', 'dubbing']]) {
+                const source = theme[field];
+                if (!source || !(await this._exists(source))) {
+                    entry[field] = null;
+                    continue;
+                }
+                const file = `themes/files/${theme.id}-${suffix}${path.extname(source)}`;
+                entry[field] = file;
+                files.push({source, name: file});
+            }
+            exported.push(entry);
+        }
+
+        entries.push({name: 'themes/themes.json', content: JSON.stringify(exported, null, 2)});
+        contents.themes = {count: exported.length};
     }
 
     async _readCetaitIciManifest() {

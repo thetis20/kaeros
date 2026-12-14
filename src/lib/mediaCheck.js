@@ -21,6 +21,9 @@ export function messageKeyFor(code) {
 }
 
 export function issueName(issue, t) {
+    if (issue.kind === 'theme') {
+        return t('mediaCheck.themeName', {name: issue.name, role: t(`mediaCheck.themeRole.${issue.role}`)});
+    }
     return issue.role === 'reveal' ? t('mediaCheck.revealName', {name: issue.name}) : issue.name;
 }
 
@@ -42,6 +45,7 @@ function probeTypeFor(entry) {
     if (entry.type === 'audio') return 'audio';
     if (entry.type === 'video' || entry.type === 'dubbing-video') return 'video';
     if (entry.kind === 'audio') return 'audio';
+    if (entry.kind === 'theme') return 'image';
 
     const ext = extensionOf(entry.src || entry.file?.name);
     if (IMAGE_EXTENSIONS.includes(ext)) return 'image';

@@ -16,7 +16,7 @@ describe('ImportWorkflowUseCase', () => {
         await fs.rm(base, {recursive: true, force: true});
     });
 
-    const build = (manifest, files = {}, {extraEntries} = {}) => {
+    const build = (manifest, files = {}, {extraEntries, themes = [], failStep = false} = {}) => {
         let extractedTo;
         const zipReader = {
             extract: jest.fn(async (zip, dest) => {
@@ -33,13 +33,19 @@ describe('ImportWorkflowUseCase', () => {
         };
         const created = [];
         const createWorkflowUseCase = {execute: jest.fn(async (w) => created.push(w))};
-        const createStepUseCase = {execute: jest.fn().mockResolvedValue(undefined)};
+        const createStepUseCase = {execute: failStep ? jest.fn().mockRejectedValue(new Error('boom')) : jest.fn().mockResolvedValue(undefined)};
+        const themeRepository = {
+            getAll: jest.fn(async () => themes),
+            create: jest.fn(async (t) => { themes.push(t); }),
+            delete: jest.fn().mockResolvedValue(undefined),
+        };
         const deleteWorkflowUseCase = {execute: jest.fn().mockResolvedValue(undefined)};
         const useCase = new ImportWorkflowUseCase(
             zipReader, createWorkflowUseCase, createStepUseCase, deleteWorkflowUseCase,
-            (id) => path.join(mediaRoot, id)
+            (id) => path.join(mediaRoot, id),
+            themeRepository
         );
-        return {useCase, createWorkflowUseCase, createStepUseCase, deleteWorkflowUseCase, getTmp: () => extractedTo};
+        return {useCase, themeRepository, themes, createWorkflowUseCase, createStepUseCase, deleteWorkflowUseCase, getTmp: () => extractedTo};
     };
 
     const manifest = (steps, over = {}) => ({
@@ -175,5 +181,68 @@ describe('ImportWorkflowUseCase', () => {
         expect(ctx.deleteWorkflowUseCase.execute).toHaveBeenCalledWith(workflowId);
         await expect(fs.access(path.join(mediaRoot, workflowId))).rejects.toThrow();
         await expect(fs.access(ctx.getTmp())).rejects.toThrow();
+    });
+
+    describe('theme', () => {
+        const withTheme = (theme) => manifest([], {workflow: {name: 'Show', color: '#fff', theme}});
+
+        it('creates the theme with staged backgrounds and sets themeId', async () => {
+            const ctx = build(
+                withTheme({name: 'Noel', imageBackground: 'media/1-a.png', dubbingBackground: null}),
+                {'media/1-a.png': 'BG'}
+            );
+
+            const result = await ctx.useCase.execute('/in.zip');
+
+            expect(result.ok).toBe(true);
+            const created = ctx.themeRepository.create.mock.calls[0][0];
+            expect(created).toMatchObject({name: 'Noel', dubbingBackground: null});
+            expect(created.imageBackground).toBe(path.join(mediaRoot, result.workflowId, '1-a.png'));
+            expect(await fs.readFile(created.imageBackground, 'utf8')).toBe('BG');
+            expect(ctx.createWorkflowUseCase.execute.mock.calls[0][0].themeId).toBe(created.id);
+        });
+
+        it('reuses an existing theme with the same name, ignoring case and spaces', async () => {
+            const ctx = build(
+                withTheme({name: ' noel ', imageBackground: null, dubbingBackground: null}),
+                {},
+                {themes: [{id: 'old', name: 'Noel'}]}
+            );
+
+            await ctx.useCase.execute('/in.zip');
+
+            expect(ctx.themeRepository.create).not.toHaveBeenCalled();
+            expect(ctx.createWorkflowUseCase.execute.mock.calls[0][0].themeId).toBe('old');
+        });
+
+        it('refuses a theme background escaping media/', async () => {
+            const ctx = build(withTheme({name: 'Noel', imageBackground: '../session.json', dubbingBackground: null}));
+
+            const result = await ctx.useCase.execute('/in.zip');
+
+            expect(result).toEqual({ok: false, error: 'invalid'});
+            expect(ctx.themeRepository.create).not.toHaveBeenCalled();
+        });
+
+        it('deletes the created theme when a later step fails', async () => {
+            const m = manifest([{type: 'time', name: 'T', impro: false, minutes: 2}], {
+                workflow: {name: 'Show', color: '#fff', theme: {name: 'Noel', imageBackground: null, dubbingBackground: null}},
+            });
+            const ctx = build(m, {}, {failStep: true});
+
+            const result = await ctx.useCase.execute('/in.zip');
+
+            expect(result.ok).toBe(false);
+            const created = ctx.themeRepository.create.mock.calls[0][0];
+            expect(ctx.themeRepository.delete).toHaveBeenCalledWith(created.id);
+        });
+
+        it('leaves a reused theme alone on rollback and imports old manifests without theme', async () => {
+            const old = build(manifest([]));
+            const result = await old.useCase.execute('/in.zip');
+            expect(result.ok).toBe(true);
+            expect(old.themeRepository.create).not.toHaveBeenCalled();
+            expect(old.createWorkflowUseCase.execute.mock.calls[0][0].themeId).toBeNull();
+        });
     });
 });

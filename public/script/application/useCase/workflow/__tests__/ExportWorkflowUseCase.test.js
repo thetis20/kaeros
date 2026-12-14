@@ -1,16 +1,17 @@
 const ExportWorkflowUseCase = require('../ExportWorkflowUseCase.js');
 
-const build = ({steps, check}) => {
+const build = ({steps, check, workflow = {}, theme = null}) => {
     const zipWriter = {write: jest.fn().mockResolvedValue(undefined)};
     const checkMediaFilesUseCase = {
         execute: jest.fn(check || (async (items) => items.map((i) => ({...i, code: 'ok'})))),
     };
     const useCase = new ExportWorkflowUseCase(
-        {execute: jest.fn().mockResolvedValue([{id: 'wf1', name: 'Show', color: '#fff', createdAt: 'x'}])},
+        {execute: jest.fn().mockResolvedValue([{id: 'wf1', name: 'Show', color: '#fff', createdAt: 'x', ...workflow}])},
         {execute: jest.fn().mockResolvedValue(steps)},
         checkMediaFilesUseCase,
         zipWriter,
-        () => '1.2.3'
+        () => '1.2.3',
+        {getById: jest.fn().mockResolvedValue(theme)}
     );
     return {useCase, zipWriter, checkMediaFilesUseCase};
 };
@@ -91,5 +92,60 @@ describe('ExportWorkflowUseCase', () => {
         zipWriter.write.mockRejectedValue(new Error('disk full'));
 
         expect(await useCase.execute('wf1', '/out.zip')).toEqual({ok: false, error: 'write'});
+    });
+
+    describe('theme', () => {
+        const theme = {id: 't1', name: 'Noel', imageBackground: '/t/img.png', dubbingBackground: '/a/pic.png'};
+
+        it('exports the theme backgrounds in media/, sharing deduplication with steps', async () => {
+            const {useCase, zipWriter} = build({
+                steps: [{id: 's1', type: 'image', name: 'A', src: '/a/pic.png'}],
+                workflow: {themeId: 't1'},
+                theme,
+            });
+
+            await useCase.execute('wf1', '/out.zip');
+
+            const [, {json, files}] = zipWriter.write.mock.calls[0];
+            expect(files).toEqual([
+                {source: '/a/pic.png', name: 'media/1-pic.png'},
+                {source: '/t/img.png', name: 'media/2-img.png'},
+            ]);
+            expect(JSON.parse(json.content).workflow.theme).toEqual({
+                name: 'Noel', imageBackground: 'media/2-img.png', dubbingBackground: 'media/1-pic.png',
+            });
+        });
+
+        it('writes null for an undefined background', async () => {
+            const {useCase, zipWriter} = build({
+                steps: [], workflow: {themeId: 't1'}, theme: {...theme, dubbingBackground: null},
+            });
+
+            await useCase.execute('wf1', '/out.zip');
+
+            const manifest = JSON.parse(zipWriter.write.mock.calls[0][1].json.content);
+            expect(manifest.workflow.theme).toEqual({name: 'Noel', imageBackground: 'media/1-img.png', dubbingBackground: null});
+        });
+
+        it('has no theme key when the theme is missing or unset', async () => {
+            for (const ctx of [build({steps: [], workflow: {themeId: 'gone'}, theme: null}), build({steps: []})]) {
+                await ctx.useCase.execute('wf1', '/out.zip');
+                const manifest = JSON.parse(ctx.zipWriter.write.mock.calls[0][1].json.content);
+                expect(manifest.workflow).not.toHaveProperty('theme');
+            }
+        });
+
+        it('refuses the export when a theme background is missing', async () => {
+            const {useCase, zipWriter} = build({
+                steps: [], workflow: {themeId: 't1'}, theme,
+                check: async (items) => items.map((i) => ({...i, code: 'missing'})),
+            });
+
+            const result = await useCase.execute('wf1', '/out.zip');
+
+            expect(result.ok).toBe(false);
+            expect(result.issues.map((i) => i.id)).toEqual(['theme:t1:imageBackground', 'theme:t1:dubbingBackground']);
+            expect(zipWriter.write).not.toHaveBeenCalled();
+        });
     });
 });

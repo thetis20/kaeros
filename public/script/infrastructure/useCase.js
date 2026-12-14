@@ -19,6 +19,11 @@ const UpdateStepUseCase = require('../application/useCase/step/UpdateStepUseCase
 const DeleteStepUseCase = require('../application/useCase/step/DeleteStepUseCase.js');
 const ListStepByWorkflowUseCase = require('../application/useCase/step/ListStepByWorkflowUseCase.js');
 
+const ListThemeUseCase = require('../application/useCase/theme/ListThemeUseCase.js');
+const SaveThemeUseCase = require('../application/useCase/theme/SaveThemeUseCase.js');
+const DeleteThemeUseCase = require('../application/useCase/theme/DeleteThemeUseCase.js');
+const GetThemeUseCase = require('../application/useCase/theme/GetThemeUseCase.js');
+
 const CreateSessionUseCase = require('../application/useCase/session/CreateSessionUseCase.js');
 
 const ListTagUseCase = require('../application/useCase/tag/ListTagUseCase.js');
@@ -52,12 +57,14 @@ const TrackStoreRespository = require('./repository/TrackStoreRepository.js');
 const WorkflowStoreRespository = require('./repository/WorkflowStoreRepository.js');
 const StepStoreRespository = require('./repository/StepStoreRepository.js');
 const TagStoreRespository = require('./repository/TagStoreRepository.js');
+const ThemeStoreRespository = require('./repository/ThemeStoreRepository.js');
 const JsonHistoricalDayRepository = require('./repository/JsonHistoricalDayRepository.js');
 
 const trackStoreRespository = new TrackStoreRespository();
 const workflowStoreRespository = new WorkflowStoreRespository();
 const stepStoreRespository = new StepStoreRespository();
 const tagStoreRespository = new TagStoreRespository();
+const themeStoreRespository = new ThemeStoreRespository();
 const jsonHistoricalDayRepository = new JsonHistoricalDayRepository(path.join(app.getPath('userData'), 'cetait-ici'));
 
 const listTagUseCase = new ListTagUseCase(tagStoreRespository);
@@ -80,24 +87,31 @@ const updateStepUseCase = new UpdateStepUseCase(stepStoreRespository);
 const deleteStepUseCase = new DeleteStepUseCase(stepStoreRespository);
 const listStepByWorkflowUseCase = new ListStepByWorkflowUseCase(stepStoreRespository);
 
-const createSessionUseCase = new CreateSessionUseCase(stepStoreRespository);
+const listThemeUseCase = new ListThemeUseCase(themeStoreRespository);
+const saveThemeUseCase = new SaveThemeUseCase(themeStoreRespository);
+const deleteThemeUseCase = new DeleteThemeUseCase(themeStoreRespository);
+const getThemeUseCase = new GetThemeUseCase(themeStoreRespository);
+
+const createSessionUseCase = new CreateSessionUseCase(stepStoreRespository, getThemeUseCase);
 
 const checkMediaFilesUseCase = new CheckMediaFilesUseCase();
-const checkWorkflowMediaUseCase = new CheckWorkflowMediaUseCase(listStepByWorkflowUseCase, listTrackUseCase, checkMediaFilesUseCase);
+const checkWorkflowMediaUseCase = new CheckWorkflowMediaUseCase(listStepByWorkflowUseCase, listTrackUseCase, checkMediaFilesUseCase, listWorkflowUseCase, themeStoreRespository);
 
 const exportWorkflowUseCase = new ExportWorkflowUseCase(
     listWorkflowUseCase,
     listStepByWorkflowUseCase,
     checkMediaFilesUseCase,
     new ArchiverZipWriter(),
-    () => app.getVersion()
+    () => app.getVersion(),
+    themeStoreRespository
 );
 const importWorkflowUseCase = new ImportWorkflowUseCase(
     new ExtractZipReader(),
     createWorkflowUseCase,
     createStepUseCase,
     deleteWorkflowUseCase,
-    (workflowId) => path.join(app.getPath('userData'), 'media', workflowId)
+    (workflowId) => path.join(app.getPath('userData'), 'media', workflowId),
+    themeStoreRespository
 );
 const getHistoricalDayUseCase = new GetHistoricalDayUseCase(jsonHistoricalDayRepository);
 const getHistoricalEntriesUseCase = new GetHistoricalEntriesUseCase(jsonHistoricalDayRepository);
@@ -109,14 +123,15 @@ const importHistoricalDataUseCase = new ImportHistoricalDataUseCase(
     path.join(app.getPath('userData'), 'cetait-ici')
 );
 const cetaitIciDir = path.join(app.getPath('userData'), 'cetait-ici');
-const getExportOptionsUseCase = new GetExportOptionsUseCase(listTrackUseCase, listWorkflowUseCase, cetaitIciDir);
+const getExportOptionsUseCase = new GetExportOptionsUseCase(listTrackUseCase, listWorkflowUseCase, cetaitIciDir, listThemeUseCase);
 const exportDataUseCase = new ExportDataUseCase(
     exportWorkflowUseCase,
     listTrackUseCase,
     listTagUseCase,
     new ArchiverZipWriter(),
     cetaitIciDir,
-    () => app.getVersion()
+    () => app.getVersion(),
+    listThemeUseCase
 );
 const importDataUseCase = new ImportDataUseCase({
     zipReader: new ExtractZipReader(),
@@ -128,10 +143,12 @@ const importDataUseCase = new ImportDataUseCase({
     historicalDayRepository: jsonHistoricalDayRepository,
     dataDir: cetaitIciDir,
     tracksDir: path.join(app.getPath('userData'), 'tracks'),
+    themeRepository: themeStoreRespository,
+    themesDir: path.join(app.getPath('userData'), 'themes'),
 });
 const uninstallAppUseCase = new UninstallAppUseCase(
     () => store.clear(),
-    () => Promise.all(['media', 'cetait-ici', 'tracks'].map((dir) =>
+    () => Promise.all(['media', 'cetait-ici', 'tracks', 'themes'].map((dir) =>
         fs.promises.rm(path.join(app.getPath('userData'), dir), {recursive: true, force: true})
     )),
     process.platform,
@@ -162,6 +179,11 @@ module.exports = {
     listStepByWorkflowUseCase,
 
     createSessionUseCase,
+
+    listThemeUseCase,
+    saveThemeUseCase,
+    deleteThemeUseCase,
+    getThemeUseCase,
 
     listTagUseCase,
     createTagUseCase,

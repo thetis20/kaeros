@@ -29,6 +29,9 @@ describe('Sidebar', () => {
 
         fireEvent.click(screen.getByRole('button', {name: /C'était ici/}));
         expect(onNavigate).toHaveBeenCalledWith('cetait-ici');
+
+        fireEvent.click(screen.getByRole('button', {name: /Thèmes/}));
+        expect(onNavigate).toHaveBeenCalledWith('themes');
     });
 
     it('shows the session pastille only when a session is running', () => {
@@ -202,6 +205,15 @@ describe('Sidebar', () => {
             renderSidebar();
             fireEvent.click(importItem());
             expect(await screen.findByText('Importé : 1 musique créée, 1 mise à jour, 3 MP3 introuvables')).toBeTruthy();
+        });
+
+        it('lists imported themes', async () => {
+            window.electronAPI.dataImport.mockResolvedValue({ok: true, imported: {
+                themes: {created: 2, updated: 1, invalid: 0},
+            }});
+            renderSidebar();
+            fireEvent.click(importItem());
+            expect(await screen.findByText('Importé : 2 thèmes créés, 1 thème mis à jour')).toBeTruthy();
         });
 
         it('shows nothing when the import is canceled', async () => {

@@ -21,6 +21,7 @@ class ListWorkflowUseCase {
             workflowData.id,
             workflowData.name,
             workflowData.color,
+            workflowData.themeId,
             workflowData.createdAt,
             workflowData.updatedAt
         ));

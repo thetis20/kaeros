@@ -20,6 +20,7 @@ function MediaErrorDialog({issues, onClose}) {
 
     const steps = issues.filter((issue) => issue.kind === 'step');
     const audios = issues.filter((issue) => issue.kind === 'audio');
+    const themes = issues.filter((issue) => issue.kind === 'theme');
 
     function renderGroup(titleKey, entries) {
         if (entries.length === 0) return null;
@@ -44,6 +45,7 @@ function MediaErrorDialog({issues, onClose}) {
                 <p>{t('mediaCheck.dialog.message')}</p>
                 {renderGroup('mediaCheck.dialog.steps', steps)}
                 {renderGroup('mediaCheck.dialog.audios', audios)}
+                {renderGroup('mediaCheck.dialog.themes', themes)}
                 <div className="confirm-dialog-actions">
                     <button type="button" className="btn btn-accent" ref={closeButtonRef} onClick={onClose}>
                         {t('mediaCheck.dialog.close')}

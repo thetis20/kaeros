@@ -9,6 +9,7 @@ const events = [
     'step-onchange',
     'session-onchange',
     'tag-onchange',
+    'theme-onchange',
     'historical-data-onchange'
 ]
 
@@ -72,6 +73,23 @@ contextBridge.exposeInMainWorld('electronAPI', {
     trackChange: (changes) => ipcRenderer.send('track-change', changes),
     tagFetch: () => ipcRenderer.send('tag-fetch'),
     tagCreate: (value) => ipcRenderer.send('tag-create', value),
+    themeFetch: () => ipcRenderer.send('theme-fetch'),
+    themeSave: (value) => {
+        if (value.imageBackgroundFile !== undefined) {
+            if (value.imageBackgroundFile) {
+                value.imageBackground = webUtils.getPathForFile(value.imageBackgroundFile)
+            }
+            delete value.imageBackgroundFile
+        }
+        if (value.dubbingBackgroundFile !== undefined) {
+            if (value.dubbingBackgroundFile) {
+                value.dubbingBackground = webUtils.getPathForFile(value.dubbingBackgroundFile)
+            }
+            delete value.dubbingBackgroundFile
+        }
+        ipcRenderer.send('theme-save', value)
+    },
+    themeRemove: (id) => ipcRenderer.send('theme-remove', id),
     mediaCheckWorkflow: (workflowId) => ipcRenderer.invoke('media-check-workflow', workflowId),
     mediaCheckPaths: (items) => ipcRenderer.invoke('media-check-paths', items),
     dataExportOptions: () => ipcRenderer.invoke('data-export-options'),

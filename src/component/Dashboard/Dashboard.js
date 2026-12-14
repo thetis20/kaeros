@@ -5,6 +5,7 @@ import Sidebar from '../Sidebar/Sidebar';
 import RegieScreen from '../Screen/RegieScreen';
 import MusiqueScreen from '../Screen/MusiqueScreen';
 import CetaitIciScreen from '../Screen/CetaitIciScreen';
+import ThemeScreen from '../Screen/ThemeScreen';
 import WorkflowDashboard from './WorkflowDashboard';
 import SessionCreationScreen from '../Screen/SessionCreationScreen';
 import useSession from '../Hook/useSession';
@@ -85,6 +86,7 @@ function Dashboard() {
                 )}
                 {screen === 'musique' && <MusiqueScreen guardRef={guardRef}/>}
                 {screen === 'cetait-ici' && <CetaitIciScreen guardRef={guardRef}/>}
+                {screen === 'themes' && <ThemeScreen guardRef={guardRef}/>}
                 {screen === 'sessions' && (
                     <WorkflowDashboard
                         onCreateNew={createNew}

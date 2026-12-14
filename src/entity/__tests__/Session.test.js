@@ -27,6 +27,12 @@ describe('Session', () => {
         }).track).toBeInstanceOf(BattleRoyalTrack);
     });
 
+    it('keeps the theme and defaults it to null', () => {
+        const theme = {id: 't1', name: 'Noel', imageBackground: '/a.png', dubbingBackground: null};
+        expect(new Session({track: null, steps: [], theme}).theme).toEqual(theme);
+        expect(new Session({track: null, steps: []}).theme).toBeNull();
+    });
+
     it('leaves track untouched when absent', () => {
         expect(new Session({steps: []}).track).toBeUndefined();
     });

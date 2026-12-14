@@ -24,13 +24,15 @@ class ImportWorkflowUseCase {
      * @param {{execute: Function}} createStepUseCase
      * @param {{execute: Function}} deleteWorkflowUseCase
      * @param {(workflowId: string) => string} getMediaDir destination directory for the media of a workflow
+     * @param {{getAll: Function, create: Function, delete: Function}} [themeRepository]
      */
-    constructor(zipReader, createWorkflowUseCase, createStepUseCase, deleteWorkflowUseCase, getMediaDir) {
+    constructor(zipReader, createWorkflowUseCase, createStepUseCase, deleteWorkflowUseCase, getMediaDir, themeRepository) {
         this.zipReader = zipReader;
         this.createWorkflowUseCase = createWorkflowUseCase;
         this.createStepUseCase = createStepUseCase;
         this.deleteWorkflowUseCase = deleteWorkflowUseCase;
         this.getMediaDir = getMediaDir;
+        this.themeRepository = themeRepository;
         this.validStepUseCase = new ValidStepUseCase();
     }
 
@@ -60,6 +62,7 @@ class ImportWorkflowUseCase {
         const workflowId = randomUUID();
         const mediaDir = this.getMediaDir(workflowId);
         let workflowCreated = false;
+        let createdThemeId = null;
 
         try {
             const manifest = await this._readManifest(tmpDir);
@@ -70,12 +73,29 @@ class ImportWorkflowUseCase {
                 steps.push(await this._buildStep(data, tmpDir, mediaDir, copies));
             }
 
+            const themeData = await this._buildTheme(manifest.workflow.theme, tmpDir, mediaDir, copies);
+
             for (const {from, to} of copies) {
                 await fs.mkdir(path.dirname(to), {recursive: true});
                 await fs.copyFile(from, to);
             }
 
+            let themeId = null;
+            if (themeData && this.themeRepository) {
+                const existing = (await this.themeRepository.getAll())
+                    .find((theme) => this._sameName(theme.name, themeData.name));
+                if (existing) {
+                    themeId = existing.id;
+                } else {
+                    themeId = randomUUID();
+                    const now = new Date();
+                    await this.themeRepository.create({id: themeId, ...themeData, createdAt: now, updatedAt: now});
+                    createdThemeId = themeId;
+                }
+            }
+
             const workflow = new Workflow(workflowId, manifest.workflow.name, manifest.workflow.color);
+            workflow.themeId = themeId;
             try {
                 await this.createWorkflowUseCase.execute(workflow);
             } catch (err) {
@@ -91,6 +111,9 @@ class ImportWorkflowUseCase {
         } catch (err) {
             if (workflowCreated) {
                 await this.deleteWorkflowUseCase.execute(workflowId).catch(() => {});
+            }
+            if (createdThemeId) {
+                await this.themeRepository.delete(createdThemeId).catch(() => {});
             }
             await fs.rm(mediaDir, {recursive: true, force: true}).catch(() => {});
             return {ok: false, error: err instanceof ImportError ? err.code : 'invalid'};
@@ -115,6 +138,25 @@ class ImportWorkflowUseCase {
             throw new ImportError('invalid');
         }
         return manifest;
+    }
+
+    _sameName(a, b) {
+        return String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+    }
+
+    async _buildTheme(data, tmpDir, mediaDir, copies) {
+        if (data === undefined || data === null) {
+            return null;
+        }
+        if (typeof data !== 'object' || typeof data.name !== 'string' || data.name.trim() === '') {
+            throw new ImportError('invalid');
+        }
+        const stage = async (src) => (src ? this._stageMedia(src, tmpDir, mediaDir, copies) : null);
+        return {
+            name: data.name.trim(),
+            imageBackground: await stage(data.imageBackground),
+            dubbingBackground: await stage(data.dubbingBackground),
+        };
     }
 
     async _buildStep(data, tmpDir, mediaDir, copies) {

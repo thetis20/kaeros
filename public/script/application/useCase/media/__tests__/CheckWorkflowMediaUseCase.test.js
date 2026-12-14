@@ -72,4 +72,52 @@ describe('CheckWorkflowMediaUseCase', () => {
 
         expect(result).toBe(expected);
     });
+
+    describe('theme backgrounds', () => {
+        const setup = (workflow, theme) => {
+            const checkMediaFilesUseCase = {execute: jest.fn().mockResolvedValue([])};
+            const useCase = new CheckWorkflowMediaUseCase(
+                {execute: jest.fn().mockResolvedValue([])},
+                {execute: jest.fn().mockResolvedValue([])},
+                checkMediaFilesUseCase,
+                {execute: jest.fn().mockResolvedValue([workflow])},
+                {getById: jest.fn().mockResolvedValue(theme)}
+            );
+            return {useCase, checkMediaFilesUseCase};
+        };
+
+        it('adds one theme item per defined background', async () => {
+            const {useCase, checkMediaFilesUseCase} = setup(
+                {id: 'wf1', themeId: 't1'},
+                {id: 't1', name: 'Noel', imageBackground: '/i.png', dubbingBackground: ''}
+            );
+
+            await useCase.execute('wf1');
+
+            expect(checkMediaFilesUseCase.execute).toHaveBeenCalledWith([
+                {id: 'theme:t1:imageBackground', kind: 'theme', themeId: 't1', role: 'imageBackground', name: 'Noel', src: '/i.png', type: 'image'},
+            ]);
+        });
+
+        it('adds both backgrounds when both are set', async () => {
+            const {useCase, checkMediaFilesUseCase} = setup(
+                {id: 'wf1', themeId: 't1'},
+                {id: 't1', name: 'Noel', imageBackground: '/i.png', dubbingBackground: '/d.png'}
+            );
+
+            await useCase.execute('wf1');
+
+            expect(checkMediaFilesUseCase.execute.mock.calls[0][0].map((i) => i.role)).toEqual(['imageBackground', 'dubbingBackground']);
+        });
+
+        it('adds nothing without themeId or when the theme is gone', async () => {
+            const a = setup({id: 'wf1', themeId: null}, null);
+            await a.useCase.execute('wf1');
+            expect(a.checkMediaFilesUseCase.execute).toHaveBeenCalledWith([]);
+
+            const b = setup({id: 'wf1', themeId: 'gone'}, null);
+            await b.useCase.execute('wf1');
+            expect(b.checkMediaFilesUseCase.execute).toHaveBeenCalledWith([]);
+        });
+    });
 });

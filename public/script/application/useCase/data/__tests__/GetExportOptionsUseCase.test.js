@@ -20,12 +20,13 @@ describe('GetExportOptionsUseCase', () => {
         const useCase = new GetExportOptionsUseCase(
             {execute: async () => [{kind: 'musique'}, {kind: 'musique'}, {kind: 'bruitage'}]},
             {execute: async () => [{id: 'w1', name: 'Show', color: '#fff'}]},
-            dataDir
+            dataDir,
+            {execute: async () => [{id: 'th1'}, {id: 'th2'}]}
         );
 
         expect(await useCase.execute()).toEqual({
             meteo: true, evenements: false, films: false, hits: true,
-            musiques: 2, bruitages: 1,
+            musiques: 2, bruitages: 1, themes: 2,
             sessions: [{id: 'w1', name: 'Show'}],
         });
     });
@@ -34,7 +35,7 @@ describe('GetExportOptionsUseCase', () => {
         const useCase = new GetExportOptionsUseCase({execute: async () => []}, {execute: async () => []}, path.join(dataDir, 'missing'));
 
         expect(await useCase.execute()).toEqual({
-            meteo: false, evenements: false, films: false, hits: false, musiques: 0, bruitages: 0, sessions: [],
+            meteo: false, evenements: false, films: false, hits: false, musiques: 0, bruitages: 0, themes: 0, sessions: [],
         });
     });
 });

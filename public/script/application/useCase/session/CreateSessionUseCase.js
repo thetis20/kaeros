@@ -5,11 +5,14 @@ const { v4: uuidv4 } = require('uuid');
 class CreateSessionUseCase {
     /**
      * @param {StepRepository} stepRepository 
+     * @param {GetThemeUseCase} getThemeUseCase
      */
     constructor(
-        stepRepository
+        stepRepository,
+        getThemeUseCase
     ) {
         this.stepRepository = stepRepository;
+        this.getThemeUseCase = getThemeUseCase;
     }
 
     /**
@@ -18,7 +21,15 @@ class CreateSessionUseCase {
      */
     async execute(workflow) {
         const steps = await this.stepRepository.getByWorkflowId(workflow.id);
-        return new Session(uuidv4(), workflow, steps)
+        const theme = await this.getThemeUseCase.execute(workflow.themeId);
+        const session = new Session(uuidv4(), workflow, steps);
+        session.theme = theme ? {
+            id: theme.id,
+            name: theme.name,
+            imageBackground: theme.imageBackground,
+            dubbingBackground: theme.dubbingBackground
+        } : null;
+        return session;
     }
 }
 

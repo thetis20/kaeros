@@ -16,6 +16,9 @@ const {
     createSessionUseCase,
     listTagUseCase,
     createTagUseCase,
+    listThemeUseCase,
+    saveThemeUseCase,
+    deleteThemeUseCase,
     checkMediaFilesUseCase,
     checkWorkflowMediaUseCase,
     getExportOptionsUseCase,
@@ -50,6 +53,9 @@ class MainWindow {
         this.sessionStop = this.sessionStop.bind(this)
         this.tagFetch = this.tagFetch.bind(this)
         this.tagCreate = this.tagCreate.bind(this)
+        this.themeFetch = this.themeFetch.bind(this)
+        this.themeSave = this.themeSave.bind(this)
+        this.themeRemove = this.themeRemove.bind(this)
     }
 
     open() {
@@ -89,6 +95,9 @@ class MainWindow {
             ipcMain.removeListener('session-stop', this.sessionStop)
             ipcMain.removeListener('tag-fetch', this.tagFetch)
             ipcMain.removeListener('tag-create', this.tagCreate)
+            ipcMain.removeListener('theme-fetch', this.themeFetch)
+            ipcMain.removeListener('theme-save', this.themeSave)
+            ipcMain.removeListener('theme-remove', this.themeRemove)
             ipcMain.removeHandler('media-check-workflow')
             ipcMain.removeHandler('media-check-paths')
             ipcMain.removeHandler('data-export-options')
@@ -120,6 +129,9 @@ class MainWindow {
         ipcMain.addListener('session-stop', this.sessionStop)
         ipcMain.addListener('tag-fetch', this.tagFetch)
         ipcMain.addListener('tag-create', this.tagCreate)
+        ipcMain.addListener('theme-fetch', this.themeFetch)
+        ipcMain.addListener('theme-save', this.themeSave)
+        ipcMain.addListener('theme-remove', this.themeRemove)
         ipcMain.handle('media-check-workflow', (event, workflowId) => checkWorkflowMediaUseCase.execute(workflowId))
         ipcMain.handle('media-check-paths', (event, items) => checkMediaFilesUseCase.execute(items))
         ipcMain.handle('historical-day-fetch', (event, date) => getHistoricalDayUseCase.execute(date))
@@ -182,6 +194,9 @@ class MainWindow {
         if (imported.sessions) {
             send('workflow-onchange', await listWorkflowUseCase.execute());
         }
+        if (imported.sessions || imported.themes) {
+            send('theme-onchange', await listThemeUseCase.execute());
+        }
         if (imported.tracks) {
             send('track-onchange', await listTrackUseCase.execute());
             send('tag-onchange', await listTagUseCase.execute());
@@ -204,7 +219,7 @@ class MainWindow {
     async workflowSave(event, value) {
         let workflow = value;
         if (undefined === workflow.createdAt) {
-            workflow = new Workflow(workflow.id, workflow.name, workflow.color);
+            workflow = new Workflow(workflow.id, workflow.name, workflow.color, workflow.themeId);
             await createWorkflowUseCase.execute(workflow);
         } else {
             await updateWorkflowUseCase.execute(workflow);
@@ -245,6 +260,20 @@ class MainWindow {
     async tagCreate(event, value) {
         await createTagUseCase.execute(value);
         this.window.webContents.send('tag-onchange', await listTagUseCase.execute());
+    }
+
+    async themeFetch() {
+        this.window.webContents.send('theme-onchange', await listThemeUseCase.execute());
+    }
+
+    async themeSave(event, value) {
+        await saveThemeUseCase.execute(value);
+        this.window.webContents.send('theme-onchange', await listThemeUseCase.execute());
+    }
+
+    async themeRemove(event, id) {
+        await deleteThemeUseCase.execute(id);
+        this.window.webContents.send('theme-onchange', await listThemeUseCase.execute());
     }
 
     async stepFetch(event, workflowId) {

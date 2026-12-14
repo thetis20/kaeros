@@ -25,8 +25,12 @@ jest.mock('../../infrastructure/useCase.js', () => ({
     saveHistoricalEntryUseCase: {execute: jest.fn()},
     listTrackUseCase: {execute: jest.fn()},
     listTagUseCase: {execute: jest.fn()},
+    listThemeUseCase: {execute: jest.fn()},
+    saveThemeUseCase: {execute: jest.fn()},
+    deleteThemeUseCase: {execute: jest.fn()},
+    createWorkflowUseCase: {execute: jest.fn()},
+    updateWorkflowUseCase: {execute: jest.fn()},
 }));
-jest.mock('../../application/entity/Workflow.js', () => ({}));
 jest.mock('../../application/entity/step/StepFactory.js', () => ({}));
 jest.mock('../SessionWindow.js', () => jest.fn());
 
@@ -193,6 +197,7 @@ describe('MainWindow data export/import IPC channels', () => {
         const imported = {meteo: {debut: 'a', fin: 'b'}, tracks: {created: 1, updated: 0, missing: 0, invalid: 0}, sessions: 1};
         useCases.importDataUseCase.execute.mockResolvedValue({ok: true, imported});
         useCases.listWorkflowUseCase.execute.mockResolvedValue(['w']);
+        useCases.listThemeUseCase.execute.mockResolvedValue(['th']);
         useCases.listTrackUseCase.execute.mockResolvedValue(['t']);
         useCases.listTagUseCase.execute.mockResolvedValue(['g']);
         const manifest = {format: 'kaeros-cetait-ici', version: 1};
@@ -209,9 +214,21 @@ describe('MainWindow data export/import IPC channels', () => {
         expect(result).toEqual({ok: true, imported});
         const send = mw.window.webContents.send;
         expect(send).toHaveBeenCalledWith('workflow-onchange', ['w']);
+        expect(send).toHaveBeenCalledWith('theme-onchange', ['th']);
         expect(send).toHaveBeenCalledWith('track-onchange', ['t']);
         expect(send).toHaveBeenCalledWith('tag-onchange', ['g']);
         expect(send).toHaveBeenCalledWith('historical-data-onchange', manifest);
+    });
+
+    it('data-import notifies themes when only themes were imported', async () => {
+        dialog.showOpenDialog.mockResolvedValue({canceled: false, filePaths: ['/tmp/in.zip']});
+        useCases.importDataUseCase.execute.mockResolvedValue({ok: true, imported: {themes: {created: 1, updated: 0, invalid: 0}}});
+        useCases.listThemeUseCase.execute.mockResolvedValue(['th']);
+        const {mw, handler} = handlerFor('data-import');
+
+        await handler({});
+
+        expect(mw.window.webContents.send.mock.calls).toEqual([['theme-onchange', ['th']]]);
     });
 
     it('data-import only notifies the areas that were imported', async () => {
@@ -440,5 +457,100 @@ describe('MainWindow historical-entries IPC channels', () => {
 
         expect(ipcMain.removeHandler).toHaveBeenCalledWith('historical-entries-fetch');
         expect(ipcMain.removeHandler).toHaveBeenCalledWith('historical-entries-save');
+    });
+});
+
+
+describe('MainWindow theme IPC channels', () => {
+    let useCases;
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        useCases = require('../../infrastructure/useCase.js');
+    });
+
+    function windowedMainWindow() {
+        const mw = new MainWindow();
+        mw.window = {webContents: {send: jest.fn()}};
+        return mw;
+    }
+
+    it('registers the theme channels on initHandle()', () => {
+        const mw = new MainWindow();
+
+        mw.initHandle();
+
+        expect(ipcMain.addListener).toHaveBeenCalledWith('theme-fetch', mw.themeFetch);
+        expect(ipcMain.addListener).toHaveBeenCalledWith('theme-save', mw.themeSave);
+        expect(ipcMain.addListener).toHaveBeenCalledWith('theme-remove', mw.themeRemove);
+    });
+
+    it('removes the theme listeners when the window is closed', () => {
+        const {BrowserWindow} = require('electron');
+        let closedCallback;
+        BrowserWindow.mockImplementation(() => ({
+            on: jest.fn((event, cb) => {
+                if (event === 'closed') closedCallback = cb;
+            }),
+            loadURL: jest.fn(),
+            webContents: {send: jest.fn()},
+        }));
+        const mw = new MainWindow();
+
+        mw.open();
+        closedCallback();
+
+        expect(ipcMain.removeListener).toHaveBeenCalledWith('theme-fetch', mw.themeFetch);
+        expect(ipcMain.removeListener).toHaveBeenCalledWith('theme-save', mw.themeSave);
+        expect(ipcMain.removeListener).toHaveBeenCalledWith('theme-remove', mw.themeRemove);
+    });
+
+    it('theme-fetch broadcasts the full list', async () => {
+        useCases.listThemeUseCase.execute.mockResolvedValue(['th']);
+        const mw = windowedMainWindow();
+
+        await mw.themeFetch();
+
+        expect(mw.window.webContents.send).toHaveBeenCalledWith('theme-onchange', ['th']);
+    });
+
+    it('theme-save saves then broadcasts the list', async () => {
+        useCases.listThemeUseCase.execute.mockResolvedValue(['th']);
+        const mw = windowedMainWindow();
+        const theme = {name: 'Noel'};
+
+        await mw.themeSave({}, theme);
+
+        expect(useCases.saveThemeUseCase.execute).toHaveBeenCalledWith(theme);
+        expect(mw.window.webContents.send).toHaveBeenCalledWith('theme-onchange', ['th']);
+    });
+
+    it('theme-remove deletes then broadcasts the list', async () => {
+        useCases.listThemeUseCase.execute.mockResolvedValue([]);
+        const mw = windowedMainWindow();
+
+        await mw.themeRemove({}, 'th1');
+
+        expect(useCases.deleteThemeUseCase.execute).toHaveBeenCalledWith('th1');
+        expect(mw.window.webContents.send).toHaveBeenCalledWith('theme-onchange', []);
+    });
+
+    it('workflowSave keeps themeId on creation', async () => {
+        useCases.listWorkflowUseCase.execute.mockResolvedValue([]);
+        const mw = windowedMainWindow();
+
+        await mw.workflowSave({}, {id: 'w1', name: 'S', color: '#fff', themeId: 'th1'});
+
+        expect(useCases.createWorkflowUseCase.execute).toHaveBeenCalledWith(expect.objectContaining({id: 'w1', themeId: 'th1'}));
+    });
+
+    it('workflowSave keeps themeId on update', async () => {
+        useCases.listWorkflowUseCase.execute.mockResolvedValue([]);
+        const mw = windowedMainWindow();
+        const workflow = {id: 'w1', name: 'S', color: '#fff', themeId: 'th1', createdAt: new Date()};
+
+        await mw.workflowSave({}, workflow);
+
+        expect(useCases.updateWorkflowUseCase.execute).toHaveBeenCalledWith(expect.objectContaining({themeId: 'th1'}));
     });
 });

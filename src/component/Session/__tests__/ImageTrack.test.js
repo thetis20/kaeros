@@ -2,20 +2,32 @@ import {render, screen} from '@testing-library/react';
 import ImageTrack from '../ImageTrack';
 
 describe('Session ImageTrack', () => {
-    it('sets the background image on the container', () => {
+    it('renders the default background behind the picture', () => {
         const {container} = render(<ImageTrack track={{name: 'Slide', src: '/tmp/slide.png'}}/>);
-        const root = container.firstChild;
-        expect(root.style.backgroundImage).toContain('image/presentation-dubbing.png');
-        expect(root.style.backgroundSize).toBe('cover');
-        expect(root.style.backgroundPosition).toBe('center');
-        expect(root.style.backgroundRepeat).toBe('no-repeat');
+        const background = container.querySelector('img[alt=""]');
+        expect(background.getAttribute('src')).toBe('image/image-background.png');
+        expect(container.firstChild.style.backgroundColor).toBe('black');
+        expect(screen.getByAltText('Slide')).toBeInTheDocument();
     });
 
-    it('drops the background image when background is false', () => {
-        const {container} = render(<ImageTrack track={{name: 'Slide', src: '/tmp/slide.png', background: false}}/>);
-        const root = container.firstChild;
-        expect(root.style.backgroundImage).toBe('');
-        expect(root.style.backgroundColor).toBe('black');
+    it('renders the theme background when provided', () => {
+        const theme = {imageBackground: '/themes/noel image.png'};
+        const {container} = render(<ImageTrack track={{name: 'Slide', src: '/tmp/slide.png'}} theme={theme}/>);
+        const background = container.querySelector('img[alt=""]');
+        expect(background.getAttribute('src')).toBe('file:///themes/noel%20image.png');
+    });
+
+    it('falls back to the default when the theme has no image background', () => {
+        const theme = {imageBackground: null, dubbingBackground: '/themes/d.png'};
+        const {container} = render(<ImageTrack track={{name: 'Slide', src: '/tmp/slide.png'}} theme={theme}/>);
+        expect(container.querySelector('img[alt=""]').getAttribute('src')).toBe('image/image-background.png');
+    });
+
+    it('renders no background image when background is false', () => {
+        const {container} = render(<ImageTrack track={{name: 'Slide', src: '/tmp/slide.png', background: false}}
+                                               theme={{imageBackground: '/themes/noel.png'}}/>);
+        expect(container.querySelector('img[alt=""]')).toBeNull();
+        expect(container.firstChild.style.backgroundColor).toBe('black');
     });
 
     it('sizes the image at 100% by default', () => {

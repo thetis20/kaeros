@@ -194,7 +194,7 @@ describe('ImportDataUseCase', () => {
                     {id: 'new', kind: 'bruitage', name: 'Boom', tags: ['Bruitage', 'boom'], startOffsetMs: 10, file: 'tracks/files/new.wav'},
                     {id: 'old', kind: 'musique', name: 'A — B', tags: ['Musique'], startOffsetMs: 0, artiste: 'A', titre: 'B', file: 'tracks/files/old.mp3'},
                     {id: 'gone', kind: 'musique', name: 'G', tags: ['Musique'], startOffsetMs: 0, file: 'tracks/files/gone.mp3'},
-                    {id: 'bad', kind: 'musique', name: 'Bad', tags: [], startOffsetMs: 0, file: 'tracks/files/bad.mp3'},
+                    {id: 'bad', kind: 'musique', name: 'Bad', tags: 'nope', startOffsetMs: 0, file: 'tracks/files/bad.mp3'},
                     {id: '../evil', kind: 'musique', name: 'E', tags: ['Musique'], file: 'tracks/files/evil.mp3'},
                 ],
                 'tracks/files/new.wav': 'wav',
@@ -207,14 +207,35 @@ describe('ImportDataUseCase', () => {
             expect(result).toEqual({ok: true, imported: {tracks: {created: 1, updated: 1, missing: 1, invalid: 2}}});
             const created = ctx.deps.trackRepository.create.mock.calls[0][0];
             expect(created).toMatchObject({id: 'new', kind: 'bruitage', src: path.join(tracksDir, 'new.wav'), startOffsetMs: 10});
-            expect(created.tags).toHaveLength(2);
+            expect(created.tags).toHaveLength(1);
             const updated = ctx.deps.trackRepository.update.mock.calls[0][1];
-            expect(updated).toMatchObject({id: 'old', name: 'A — B', src: path.join(tracksDir, 'old.mp3'), tags: ['tag-m'], artiste: 'A'});
+            expect(updated).toMatchObject({id: 'old', name: 'A — B', src: path.join(tracksDir, 'old.mp3'), tags: [], artiste: 'A'});
             expect(updated.createdAt).toEqual(existing.createdAt);
             expect(await fs.readFile(path.join(tracksDir, 'new.wav'), 'utf8')).toBe('wav');
             expect(await fs.readFile(path.join(tracksDir, 'old.mp3'), 'utf8')).toBe('mp3');
-            expect(ctx.tags.map((t) => t.name).sort()).toEqual(['Bruitage', 'Musique', 'boom'].sort());
+            expect(ctx.tags.map((t) => t.name).sort()).toEqual(['Musique', 'boom'].sort());
             expect(ctx.deps.historicalDayRepository.reset).not.toHaveBeenCalled();
+        });
+
+        it('ignores the legacy Musique and Bruitage tag names whatever their case', async () => {
+            const ctx = build({
+                'manifest.json': exportManifest({musiques: {count: 1}}),
+                'tracks/tracks.json': [
+                    {id: 'a', kind: 'musique', name: 'A', tags: [' MUSIQUE ', 'bruitage', 'Jazz'], startOffsetMs: 0, file: 'tracks/files/a.mp3'},
+                    {id: 'b', kind: 'bruitage', name: 'B', tags: ['Bruitage'], startOffsetMs: 0, file: 'tracks/files/b.wav'},
+                    {id: 'c', kind: 'bruitage', name: 'C', tags: ['Bruitage', '  '], startOffsetMs: 0, file: 'tracks/files/c.wav'},
+                ],
+                'tracks/files/a.mp3': 'a',
+                'tracks/files/b.wav': 'b',
+                'tracks/files/c.wav': 'c',
+            });
+
+            const result = await ctx.useCase.execute('/e.zip');
+
+            expect(result).toEqual({ok: true, imported: {tracks: {created: 2, updated: 0, missing: 0, invalid: 1}}});
+            expect(ctx.tags.map((t) => t.name)).toEqual(['Jazz']);
+            expect(ctx.tracks.find((t) => t.id === 'a').tags).toEqual([ctx.tags[0].id]);
+            expect(ctx.tracks.find((t) => t.id === 'b').tags).toEqual([]);
         });
 
         it('imports each session directory in order', async () => {

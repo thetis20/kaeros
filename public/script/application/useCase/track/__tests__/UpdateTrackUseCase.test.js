@@ -32,7 +32,7 @@ describe('UpdateTrackUseCase', () => {
         const repository = fakeRepository();
         const updateTrackUseCase = new UpdateTrackUseCase(repository);
 
-        await expect(updateTrackUseCase.execute('t1', {id: 't1', name: 'Track One', tags: []})).rejects.toThrow('Invalid track tags');
+        await expect(updateTrackUseCase.execute('t1', {id: 't1', name: 'Track One', tags: 'nope'})).rejects.toThrow('Invalid track tags');
         expect(repository.updated).toEqual([]);
     });
 });

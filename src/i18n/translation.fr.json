@@ -16,6 +16,7 @@
     "regie": "Régie",
     "library": "Bibliothèque",
     "musique": "Musique",
+    "bruitages": "Bruitages",
     "cetaitIci": "C'était ici",
     "themes": "Thèmes",
     "sessions": "Sessions",
@@ -439,16 +440,12 @@
       "submit": "Enregistrer",
       "error": {
         "name": "Le nom est obligatoire.",
-        "tags": "Veuillez sélectionner au moins un tag.",
         "src": "Un fichier audio est obligatoire.",
         "startOffset": "Le point de départ doit être une durée positive (millisecondes entières).",
         "annee": "L’année doit être un entier entre 1900 et 2100.",
         "semainesN1": "Le nombre de semaines doit être un entier supérieur ou égal à 1.",
         "datePremiereN1": "La date doit être au format AAAA-MM-JJ."
       },
-      "kind": "Type",
-      "kindMusique": "Musique",
-      "kindBruitage": "Bruitage",
       "artiste": "Artiste",
       "titre": "Titre",
       "annee": "Année",
@@ -458,10 +455,13 @@
     "edit": "Modifier",
     "remove": "Supprimer",
     "empty": "Aucun morceau dans cette catégorie.",
-    "tabMusiques": "Musiques",
-    "tabBruitages": "Bruitages",
     "semainesN1Short_one": "{{count}} sem. n°1",
     "semainesN1Short_other": "{{count}} sem. n°1"
+  },
+  "bruitage": {
+    "title": "Bruitages",
+    "formTitle": "Ajouter un bruitage",
+    "empty": "Aucun bruitage dans cette catégorie."
   },
   "track": {
     "tag": {

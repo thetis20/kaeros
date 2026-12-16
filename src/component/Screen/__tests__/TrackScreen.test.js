@@ -1,14 +1,14 @@
 import '../../../lib/i18n';
 import {act, render, screen, fireEvent, waitFor, within} from '@testing-library/react';
-import MusiqueScreen from '../MusiqueScreen';
+import TrackScreen from '../TrackScreen';
 
 const TAGS = [
-    {id: 'tag1', name: 'Musique', color: '#4C6EFF'},
-    {id: 'tag2', name: 'Bruitage', color: '#F76707'},
+    {id: 'tag1', name: 'Rock', color: '#4C6EFF'},
+    {id: 'tag2', name: 'Jazz', color: '#F76707'},
     {id: 'tag3', name: 'Disco', color: '#AE3EC9'},
 ];
 
-describe('MusiqueScreen', () => {
+describe('TrackScreen', () => {
     beforeEach(() => {
         window.electronAPI = {
             trackFetch: jest.fn(),
@@ -44,17 +44,17 @@ describe('MusiqueScreen', () => {
     }
 
     it('shows validation errors and does not save when the add form is submitted empty', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
 
         expect(screen.getByText('Le nom est obligatoire.')).toBeTruthy();
-        expect(screen.getByText('Veuillez sélectionner au moins un tag.')).toBeTruthy();
+        expect(screen.queryByText('Veuillez sélectionner au moins un tag.')).toBeNull();
         expect(screen.getByText('Un fichier audio est obligatoire.')).toBeTruthy();
         expect(window.electronAPI.trackSave).not.toHaveBeenCalled();
     });
 
     it('shows a validation error and does not save when the start offset is negative', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         seedTags(TAGS);
         fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
         selectTag('Disco');
@@ -68,7 +68,7 @@ describe('MusiqueScreen', () => {
     });
 
     it('saves a new track with the entered start offset in milliseconds', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         seedTags(TAGS);
         fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
         selectTag('Disco');
@@ -83,7 +83,7 @@ describe('MusiqueScreen', () => {
     });
 
     it('saves the start offset as milliseconds when entered in minutes and seconds', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         seedTags(TAGS);
         fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
         selectTag('Disco');
@@ -99,7 +99,7 @@ describe('MusiqueScreen', () => {
     });
 
     it('displays an existing start offset split into minutes, seconds and milliseconds', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         seedTracks([
             {id: 't1', name: 'Générique', src: '/tmp/t1.mp3', tags: ['tag1'], startOffsetMs: 250},
         ]);
@@ -111,12 +111,12 @@ describe('MusiqueScreen', () => {
     });
 
     it('does not show the test-playback button when no audio source is selected yet', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         expect(screen.queryByRole('button', {name: 'Tester'})).toBeNull();
     });
 
     it('seeks the preview player to the entered offset and plays it when Tester is clicked', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         global.URL.createObjectURL = jest.fn(() => 'blob:mock-url');
         global.URL.revokeObjectURL = jest.fn();
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
@@ -134,7 +134,7 @@ describe('MusiqueScreen', () => {
     });
 
     it('does not leave the play() promise unhandled when playback is interrupted by a pause', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         global.URL.createObjectURL = jest.fn(() => 'blob:mock-url');
         global.URL.revokeObjectURL = jest.fn();
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
@@ -151,7 +151,7 @@ describe('MusiqueScreen', () => {
     });
 
     it('does not stack a second play() when Tester is clicked again before metadata has loaded', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         global.URL.createObjectURL = jest.fn(() => 'blob:mock-url');
         global.URL.revokeObjectURL = jest.fn();
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
@@ -168,7 +168,7 @@ describe('MusiqueScreen', () => {
     });
 
     it('saves a new track with the entered name, selected tags and picked file', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         seedTags(TAGS);
         fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
         selectTag('Disco');
@@ -185,11 +185,11 @@ describe('MusiqueScreen', () => {
     });
 
     it('allows selecting several tags on the same track', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         seedTags(TAGS);
         fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
         selectTag('Disco');
-        selectTag('Bruitage');
+        selectTag('Jazz');
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
         fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
         fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
@@ -200,7 +200,7 @@ describe('MusiqueScreen', () => {
     });
 
     it('fills the empty name field with the picked file name (without extension)', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         const file = new File(['sound'], 'Générique 1.mp3', {type: 'audio/mpeg'});
         fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
 
@@ -208,7 +208,7 @@ describe('MusiqueScreen', () => {
     });
 
     it('does not overwrite an already-entered name when a file is picked', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Mon titre'}});
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
         fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
@@ -217,7 +217,7 @@ describe('MusiqueScreen', () => {
     });
 
     it('filters the track list by tag when a tab is clicked', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         seedTags(TAGS);
         seedTracks([
             {id: 't1', name: 'Générique', src: '/tmp/t1.mp3', tags: ['tag1']},
@@ -227,14 +227,51 @@ describe('MusiqueScreen', () => {
         expect(screen.getByText('Générique')).toBeTruthy();
         expect(screen.getByText('Applaudissements')).toBeTruthy();
 
-        fireEvent.click(screen.getByRole('button', {name: 'Bruitage'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Jazz'}));
 
         expect(screen.queryByText('Générique')).toBeNull();
         expect(screen.getByText('Applaudissements')).toBeTruthy();
     });
 
+    it('offers only the tags used by the tracks of the page, in the tags order', () => {
+        render(<TrackScreen kind="musique"/>);
+        seedTags(TAGS);
+        seedTracks([
+            {id: 't1', kind: 'musique', name: 'Chanson', src: '/a.mp3', tags: ['tag3']},
+            {id: 't2', kind: 'bruitage', name: 'Applaudissements', src: '/b.mp3', tags: ['tag2']},
+        ]);
+        const filter = within(screen.getByRole('group', {name: 'tag-filter'}));
+
+        expect(filter.getAllByRole('button').map((b) => b.textContent)).toEqual(['Tous', 'Disco']);
+    });
+
+    it('hides the tag filter bar when no track carries a tag', () => {
+        render(<TrackScreen kind="musique"/>);
+        seedTags(TAGS);
+        seedTracks([{id: 't1', kind: 'musique', name: 'Chanson', src: '/a.mp3', tags: []}]);
+
+        expect(screen.queryByRole('group', {name: 'tag-filter'})).toBeNull();
+        expect(screen.getByText('Chanson')).toBeTruthy();
+    });
+
+    it('falls back to all tracks when the active tag is no longer used', () => {
+        render(<TrackScreen kind="musique"/>);
+        seedTags(TAGS);
+        seedTracks([
+            {id: 't1', kind: 'musique', name: 'Chanson', src: '/a.mp3', tags: ['tag1']},
+            {id: 't2', kind: 'musique', name: 'Autre', src: '/b.mp3', tags: ['tag2']},
+        ]);
+        fireEvent.click(screen.getByRole('button', {name: 'Jazz'}));
+        expect(screen.queryByText('Chanson')).toBeNull();
+
+        seedTracks([{id: 't1', kind: 'musique', name: 'Chanson', src: '/a.mp3', tags: ['tag1']}]);
+
+        expect(screen.getByText('Chanson')).toBeTruthy();
+        expect(screen.getByRole('button', {name: 'Tous'})).toHaveClass('is-active');
+    });
+
     it('populates the form for editing and calls trackSave with the existing id on submit', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         seedTags(TAGS);
         seedTracks([
             {id: 't1', name: 'Générique', src: '/tmp/t1.mp3', tags: ['tag1'], createdAt: '2024-01-01', updatedAt: '2024-01-01'},
@@ -255,7 +292,7 @@ describe('MusiqueScreen', () => {
     });
 
     it('removes a track when its delete button is clicked', () => {
-        render(<MusiqueScreen/>);
+        render(<TrackScreen kind="musique"/>);
         seedTracks([
             {id: 't1', name: 'Générique', src: '/tmp/t1.mp3', tags: ['tag1']},
         ]);
@@ -268,7 +305,7 @@ describe('MusiqueScreen', () => {
     describe('navigation guard', () => {
         it('is dirty after typing, and clean again after edit(track)', () => {
             const guardRef = {current: null};
-            render(<MusiqueScreen guardRef={guardRef}/>);
+            render(<TrackScreen kind="musique" guardRef={guardRef}/>);
             expect(guardRef.current.isDirty()).toBe(false);
 
             fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
@@ -281,7 +318,7 @@ describe('MusiqueScreen', () => {
 
         it('is clean after a successful submit and save() returns false when invalid', () => {
             const guardRef = {current: null};
-            render(<MusiqueScreen guardRef={guardRef}/>);
+            render(<TrackScreen kind="musique" guardRef={guardRef}/>);
             seedTags(TAGS);
 
             fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
@@ -313,53 +350,86 @@ describe('MusiqueScreen', () => {
             return pickFile();
         }
 
-        it('shows the music fields by default and hides them for a bruitage', () => {
-            render(<MusiqueScreen/>);
+        it('shows the music fields on the musique page and not on the bruitages page', () => {
+            const {unmount} = render(<TrackScreen kind="musique"/>);
             expect(screen.getByLabelText('Artiste')).toBeTruthy();
             expect(screen.getByLabelText('1re semaine n°1')).toBeTruthy();
+            expect(screen.queryByRole('radio')).toBeNull();
+            unmount();
 
-            fireEvent.click(screen.getByRole('radio', {name: 'Bruitage'}));
+            render(<TrackScreen kind="bruitage"/>);
 
             expect(screen.queryByLabelText('Artiste')).toBeNull();
             expect(screen.queryByLabelText('Semaines n°1')).toBeNull();
+            expect(screen.queryByRole('radio')).toBeNull();
         });
 
-        it('filters the list by kind with the kind tabs', () => {
-            render(<MusiqueScreen/>);
-            seedTracks([
+        it('lists only the tracks of its own kind, tracks without kind counting as musique', () => {
+            const tracks = [
                 {id: 't1', kind: 'musique', name: 'Chanson', src: '/a.mp3', tags: ['tag1']},
                 {id: 't2', kind: 'bruitage', name: 'Applaudissements', src: '/b.mp3', tags: ['tag1']},
-            ]);
+                {id: 't3', name: 'Ancienne', src: '/c.mp3', tags: ['tag1']},
+            ];
+            const {unmount} = render(<TrackScreen kind="musique"/>);
+            seedTracks(tracks);
             expect(screen.getByText('Chanson')).toBeTruthy();
+            expect(screen.getByText('Ancienne')).toBeTruthy();
             expect(screen.queryByText('Applaudissements')).toBeNull();
+            unmount();
 
-            fireEvent.click(screen.getByRole('button', {name: 'Bruitages'}));
+            render(<TrackScreen kind="bruitage"/>);
+            seedTracks(tracks);
 
             expect(screen.queryByText('Chanson')).toBeNull();
+            expect(screen.queryByText('Ancienne')).toBeNull();
             expect(screen.getByText('Applaudissements')).toBeTruthy();
         });
 
-        it('defaults a new form to the active tab kind and keeps it after saving', () => {
-            render(<MusiqueScreen/>);
+        it('uses the titles and empty message of its kind', () => {
+            const {unmount} = render(<TrackScreen kind="musique"/>);
+            expect(screen.getByText('Ajouter un morceau')).toBeTruthy();
+            expect(screen.getByText('Aucun morceau dans cette catégorie.')).toBeTruthy();
+            unmount();
+
+            render(<TrackScreen kind="bruitage"/>);
+
+            expect(screen.getByText('Ajouter un bruitage')).toBeTruthy();
+            expect(screen.getByText('Aucun bruitage dans cette catégorie.')).toBeTruthy();
+        });
+
+        it('saves with the kind of the page, without the music fields, and keeps it after saving', () => {
+            render(<TrackScreen kind="bruitage"/>);
             seedTags(TAGS);
-            fireEvent.click(screen.getByRole('button', {name: 'Bruitages'}));
-            fireEvent.click(screen.getByRole('radio', {name: 'Bruitage'}));
             fillBasics('Applaudissements');
             fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+            fillBasics('Rires');
+            fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
 
-            expect(window.electronAPI.trackSave).toHaveBeenCalledWith(expect.objectContaining({kind: 'bruitage'}));
-            expect(screen.getByRole('radio', {name: 'Bruitage'}).checked).toBe(true);
+            expect(window.electronAPI.trackSave).toHaveBeenCalledTimes(2);
+            window.electronAPI.trackSave.mock.calls.forEach(([payload]) => {
+                expect(payload.kind).toBe('bruitage');
+                ['artiste', 'titre', 'annee', 'datePremiereN1', 'semainesN1'].forEach((field) => expect(payload).not.toHaveProperty(field));
+            });
+        });
+
+        it('saves a track without any tag', () => {
+            render(<TrackScreen kind="bruitage"/>);
+            fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Sans tag'}});
+            pickFile();
+            fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+
+            expect(window.electronAPI.trackSave).toHaveBeenCalledWith(expect.objectContaining({kind: 'bruitage', tags: []}));
         });
 
         it('renders the track label with artiste, titre, year and weeks', () => {
-            render(<MusiqueScreen/>);
+            render(<TrackScreen kind="musique"/>);
             seedTracks([{id: 't1', kind: 'musique', name: 'x', artiste: 'Goldman', titre: 'Je te donne', annee: 1985, semainesN1: 3, src: '/a.mp3', tags: ['tag1']}]);
 
             expect(screen.getByText('Goldman — Je te donne · 1985 · 3 sem. n°1')).toBeTruthy();
         });
 
         it('saves kind and music fields for a musique', () => {
-            render(<MusiqueScreen/>);
+            render(<TrackScreen kind="musique"/>);
             seedTags(TAGS);
             fillBasics();
             fireEvent.change(screen.getByLabelText('Artiste'), {target: {value: 'Goldman'}});
@@ -374,21 +444,8 @@ describe('MusiqueScreen', () => {
             }));
         });
 
-        it('drops the music fields when saving a bruitage', () => {
-            render(<MusiqueScreen/>);
-            seedTags(TAGS);
-            fireEvent.change(screen.getByLabelText('Artiste'), {target: {value: 'Goldman'}});
-            fireEvent.click(screen.getByRole('radio', {name: 'Bruitage'}));
-            fillBasics();
-            fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
-
-            const payload = window.electronAPI.trackSave.mock.calls[0][0];
-            expect(payload.kind).toBe('bruitage');
-            ['artiste', 'titre', 'annee', 'datePremiereN1', 'semainesN1'].forEach((field) => expect(payload).not.toHaveProperty(field));
-        });
-
         it('shows validation errors for invalid music fields', () => {
-            render(<MusiqueScreen/>);
+            render(<TrackScreen kind="musique"/>);
             seedTags(TAGS);
             fillBasics();
             fireEvent.change(screen.getByLabelText('Année'), {target: {value: '1800'}});
@@ -401,7 +458,7 @@ describe('MusiqueScreen', () => {
         });
 
         it('prefills an empty name with "Artiste — Titre" on blur', () => {
-            render(<MusiqueScreen/>);
+            render(<TrackScreen kind="musique"/>);
             fireEvent.change(screen.getByLabelText('Artiste'), {target: {value: 'Goldman'}});
             fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'Je te donne'}});
             fireEvent.blur(screen.getByLabelText('Titre'));
@@ -410,7 +467,7 @@ describe('MusiqueScreen', () => {
         });
 
         it('does not overwrite an existing name on blur', () => {
-            render(<MusiqueScreen/>);
+            render(<TrackScreen kind="musique"/>);
             fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Mon nom'}});
             fireEvent.change(screen.getByLabelText('Artiste'), {target: {value: 'Goldman'}});
             fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'Je te donne'}});
@@ -420,7 +477,7 @@ describe('MusiqueScreen', () => {
         });
 
         it('no longer offers a CSV import button', () => {
-            render(<MusiqueScreen/>);
+            render(<TrackScreen kind="musique"/>);
             expect(screen.queryByRole('button', {name: 'Importer un CSV'})).toBeNull();
         });
     });

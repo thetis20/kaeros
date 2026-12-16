@@ -122,6 +122,7 @@ describe('RegieScreen', () => {
         act(() => {
             document.dispatchEvent(new CustomEvent('tag-onchange', {detail: [{id: 'tag1', name: 'Disco', color: '#AE3EC9'}]}));
         });
+        seedTracks([{id: 't1', kind: 'musique', name: 'Générique', src: '/tmp/t1.mp3', tags: ['tag1']}]);
         fireEvent.click(screen.getByRole('button', {name: 'Disco'}));
 
         openTab('Session');

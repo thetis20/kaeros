@@ -1,8 +1,5 @@
 const path = require('path');
-const {v4: uuidv4} = require('uuid');
 const Audio = require("../../entity/Audio");
-const Tag = require("../../entity/Tag");
-const TAG_COLOR_PALETTE = require("../../entity/tagColorPalette");
 const ValidTrackUseCase = require("./ValidTrackUseCase");
 
 const REQUIRED_COLUMNS = ['uuid', 'artiste', 'titre', 'fichier_mp3'];
@@ -51,12 +48,10 @@ class ImportTracksCsvUseCase {
 
     /**
      * @param {TrackRepository} trackRepository
-     * @param {TagRepository} tagRepository
      * @param {typeof import('fs')} fs
      */
-    constructor(trackRepository, tagRepository, fs = require('fs')) {
+    constructor(trackRepository, fs = require('fs')) {
         this.trackRepository = trackRepository;
-        this.tagRepository = tagRepository;
         this.fs = fs;
         this.validTrackUseCase = new ValidTrackUseCase();
     }
@@ -84,7 +79,6 @@ class ImportTracksCsvUseCase {
 
         const existingTracks = await this.trackRepository.getAll();
         const existingById = new Map(existingTracks.map(t => [t.id, t]));
-        let musiqueTagId = null;
 
         const result = {ok: true, created: 0, updated: 0, missing: 0, invalid: 0};
 
@@ -113,8 +107,7 @@ class ImportTracksCsvUseCase {
             if (existing) {
                 track = {...existing, ...fields, src, name, updatedAt: new Date()};
             } else {
-                if (musiqueTagId === null) musiqueTagId = await this.ensureMusiqueTag();
-                track = new Audio(id, name, src, [musiqueTagId], 0, undefined, undefined, {});
+                track = new Audio(id, name, src, [], 0, undefined, undefined, {});
                 Object.assign(track, fields);
             }
 
@@ -139,15 +132,6 @@ class ImportTracksCsvUseCase {
         return result;
     }
 
-    async ensureMusiqueTag() {
-        const tags = await this.tagRepository.getAll();
-        const found = tags.find(tag => tag.name === 'Musique');
-        if (found) return found.id;
-
-        const tag = new Tag(uuidv4(), 'Musique', TAG_COLOR_PALETTE[0]);
-        await this.tagRepository.create(tag);
-        return tag.id;
-    }
 }
 
 module.exports = ImportTracksCsvUseCase;

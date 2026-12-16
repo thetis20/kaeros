@@ -11,6 +11,7 @@ const SESSION_FORMAT = 'kaeros-session';
 const VERSION = 1;
 const MANIFEST_FILE = 'manifest.json';
 const TRACK_OPTIONAL_FIELDS = ['artiste', 'titre', 'annee', 'datePremiereN1', 'semainesN1'];
+const LEGACY_TAG_KEYS = ['musique', 'bruitage'];
 const SAFE_ID = /^[A-Za-z0-9_-]+$/;
 const SAFE_EXTENSION = /^\.[A-Za-z0-9]{1,10}$/;
 
@@ -355,6 +356,7 @@ class ImportDataUseCase {
                 throw new Error('Invalid tag');
             }
             const key = name.trim().toLowerCase();
+            if (LEGACY_TAG_KEYS.includes(key)) continue;
             if (!cache.has(key)) {
                 cache.set(key, (await this.createTagUseCase.execute({name})).id);
             }

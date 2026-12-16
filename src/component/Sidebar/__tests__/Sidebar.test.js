@@ -24,6 +24,9 @@ describe('Sidebar', () => {
         fireEvent.click(screen.getByRole('button', {name: /Musique/}));
         expect(onNavigate).toHaveBeenCalledWith('musique');
 
+        fireEvent.click(screen.getByRole('button', {name: /Bruitages/}));
+        expect(onNavigate).toHaveBeenCalledWith('bruitages');
+
         fireEvent.click(screen.getByRole('button', {name: /Sessions/}));
         expect(onNavigate).toHaveBeenCalledWith('sessions');
 
@@ -32,6 +35,15 @@ describe('Sidebar', () => {
 
         fireEvent.click(screen.getByRole('button', {name: /Thèmes/}));
         expect(onNavigate).toHaveBeenCalledWith('themes');
+    });
+
+    it('highlights Bruitages only on its own screen and lists it right under Musique', () => {
+        render(<Sidebar screen="bruitages" onNavigate={() => {}} sessionRunning={false} musicPlaying={false}/>);
+
+        const bruitages = screen.getByRole('button', {name: /Bruitages/});
+        expect(bruitages).toHaveClass('active');
+        expect(screen.getByRole('button', {name: /Musique/})).not.toHaveClass('active');
+        expect(screen.getByRole('button', {name: /Musique/}).nextElementSibling).toBe(bruitages);
     });
 
     it('shows the session pastille only when a session is running', () => {

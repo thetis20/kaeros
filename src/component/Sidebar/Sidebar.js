@@ -1,6 +1,6 @@
 import {useState, useEffect, useRef} from 'react';
 import {useTranslation} from 'react-i18next';
-import {IconBroadcast, IconList, IconMusic, IconDeviceTv, IconSettings, IconCalendarEvent, IconPalette} from '@tabler/icons-react';
+import {IconBroadcast, IconList, IconMusic, IconVolume, IconDeviceTv, IconSettings, IconCalendarEvent, IconPalette} from '@tabler/icons-react';
 import ExportDialog from '../Settings/ExportDialog';
 
 function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
@@ -148,6 +148,14 @@ function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
             >
                 <IconMusic/>
                 <span>{t('nav.musique')}</span>
+            </button>
+            <button
+                type="button"
+                className={`nav-item nav-subitem ${screen === 'bruitages' ? 'active' : ''}`}
+                onClick={() => onNavigate('bruitages')}
+            >
+                <IconVolume/>
+                <span>{t('nav.bruitages')}</span>
             </button>
             <button
                 type="button"

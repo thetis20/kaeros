@@ -17,8 +17,11 @@ describe('ValidTrackUseCase', () => {
         expect(() => validTrackUseCase.execute({tags: ['tag1']})).toThrow('Invalid track name');
     });
 
-    it('rejects an empty, missing or non-array tags value', () => {
-        expect(() => validTrackUseCase.execute({name: 'Track One', tags: []})).toThrow('Invalid track tags');
+    it('accepts an empty tags array', () => {
+        expect(() => validTrackUseCase.execute({name: 'Track One', tags: []})).not.toThrow();
+    });
+
+    it('rejects a missing or non-array tags value', () => {
         expect(() => validTrackUseCase.execute({name: 'Track One'})).toThrow('Invalid track tags');
         expect(() => validTrackUseCase.execute({name: 'Track One', tags: 'tag1'})).toThrow('Invalid track tags');
     });

@@ -41,9 +41,9 @@ describe('kaeros-export round trip with real zip adapters', () => {
         await fs.writeFile(wav, Buffer.from([9, 8, 7]));
         await fs.writeFile(img, Buffer.from([0, 255]));
 
-        const srcTags = [{id: 'tm', name: 'Musique'}, {id: 'tb', name: 'Bruitage'}];
+        const srcTags = [{id: 'tm', name: 'Musique'}, {id: 'tb', name: 'Bruitage'}, {id: 'tj', name: 'Jazz'}];
         const srcTracks = [
-            new Audio('m1', 'A — B', mp3, ['tm'], 50, undefined, undefined, {kind: 'musique', artiste: 'A', titre: 'B', annee: 1999}),
+            new Audio('m1', 'A — B', mp3, ['tm', 'tj'], 50, undefined, undefined, {kind: 'musique', artiste: 'A', titre: 'B', annee: 1999}),
             new Audio('b1', 'Boom', wav, ['tb'], 0, undefined, undefined, {kind: 'bruitage'}),
             new Audio('m2', 'Ghost', path.join(base, 'ghost.mp3'), ['tm'], 0, undefined, undefined, {kind: 'musique', artiste: 'G', titre: 'H'}),
         ];
@@ -110,7 +110,9 @@ describe('kaeros-export round trip with real zip adapters', () => {
         const song = tracks.find((t) => t.id === 'm1');
         expect(song).toMatchObject({name: 'A — B', kind: 'musique', startOffsetMs: 50, artiste: 'A', titre: 'B', annee: 1999});
         expect(await fs.readFile(song.src)).toEqual(Buffer.from([1, 2, 3]));
-        expect(tags.map((t) => t.name).sort()).toEqual(['Bruitage', 'Musique']);
+        expect(tags.map((t) => t.name)).toEqual(['Jazz']);
+        expect(song.tags).toEqual([tags[0].id]);
+        expect(tracks.find((t) => t.id === 'b1').tags).toEqual([]);
         expect(createdSteps.map((s) => s.name)).toEqual(['Cover']);
         expect(await fs.readFile(createdSteps[0].src)).toEqual(Buffer.from([0, 255]));
     });

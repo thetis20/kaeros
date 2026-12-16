@@ -75,7 +75,7 @@ const listTrackUseCase = new ListTrackUseCase(trackStoreRespository, tagStoreRes
 const createTrackUseCase = new CreateTrackUseCase(trackStoreRespository);
 const updateTrackUseCase = new UpdateTrackUseCase(trackStoreRespository);
 const deleteTrackUseCase = new DeleteTrackUseCase(trackStoreRespository, cleanTagUseCase);
-const importTracksCsvUseCase = new ImportTracksCsvUseCase(trackStoreRespository, tagStoreRespository, fs);
+const importTracksCsvUseCase = new ImportTracksCsvUseCase(trackStoreRespository, fs);
 
 const createWorkflowUseCase = new CreateWorkflowUseCase(workflowStoreRespository);
 const updateWorkflowUseCase = new UpdateWorkflowUseCase(workflowStoreRespository);

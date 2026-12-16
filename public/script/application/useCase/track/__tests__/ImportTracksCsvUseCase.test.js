@@ -4,7 +4,7 @@ const ImportTracksCsvUseCase = require('../ImportTracksCsvUseCase');
 const HEADER = 'uuid,annee,artiste,titre,date_premiere_n1,semaines_n1,source_url,fichier_mp3';
 const CSV_PATH = path.resolve('/data/hits.csv');
 
-function setup({files = {}, tracks = [], tags = []} = {}) {
+function setup({files = {}, tracks = []} = {}) {
     const fs = {
         readFileSync: jest.fn(() => {
             if (files[CSV_PATH] === undefined) throw new Error('ENOENT');
@@ -18,20 +18,14 @@ function setup({files = {}, tracks = [], tags = []} = {}) {
         create: async t => { trackRepository.tracks.push(t); },
         update: async (id, t) => { trackRepository.tracks = trackRepository.tracks.map(x => x.id === id ? t : x); },
     };
-    const tagRepository = {
-        tags: [...tags],
-        getAll: async () => tagRepository.tags,
-        create: async t => { tagRepository.tags.push(t); },
-    };
-    return {fs, trackRepository, tagRepository, useCase: new ImportTracksCsvUseCase(trackRepository, tagRepository, fs)};
+    return {fs, trackRepository, useCase: new ImportTracksCsvUseCase(trackRepository, fs)};
 }
 
 const csv = (...lines) => [HEADER, ...lines].join('\n');
 
 describe('ImportTracksCsvUseCase', () => {
-    it('creates tracks with the Musique tag and parses quoted fields', async () => {
+    it('creates tracks without tags and parses quoted fields', async () => {
         const {useCase, trackRepository} = setup({
-            tags: [{id: 'mus', name: 'Musique'}],
             files: {[CSV_PATH]: csv('u1,1965,"Artist, The","Say ""hi""",1965-08-07,14,http://x,mp3/u1.mp3')},
         });
 
@@ -42,7 +36,7 @@ describe('ImportTracksCsvUseCase', () => {
             id: 'u1',
             name: 'Artist, The — Say "hi"',
             src: path.resolve('/data/mp3/u1.mp3'),
-            tags: ['mus'],
+            tags: [],
             kind: 'musique',
             artiste: 'Artist, The',
             titre: 'Say "hi"',
@@ -53,21 +47,8 @@ describe('ImportTracksCsvUseCase', () => {
         });
     });
 
-    it('creates the Musique tag when absent', async () => {
-        const {useCase, tagRepository, trackRepository} = setup({
-            files: {[CSV_PATH]: csv('u1,1965,A,B,1965-08-07,1,,mp3/u1.mp3')},
-        });
-
-        await useCase.execute(CSV_PATH);
-
-        expect(tagRepository.tags).toHaveLength(1);
-        expect(tagRepository.tags[0].name).toBe('Musique');
-        expect(trackRepository.tracks[0].tags).toEqual([tagRepository.tags[0].id]);
-    });
-
     it('handles CRLF, BOM and a trailing empty line', async () => {
         const {useCase} = setup({
-            tags: [{id: 'mus', name: 'Musique'}],
             files: {[CSV_PATH]: '﻿' + HEADER + '\r\nu1,1965,A,B,1965-08-07,1,,mp3/u1.mp3\r\nu2,1966,C,D,1966-01-01,2,,mp3/u2.mp3\r\n\r\n'},
         });
 
@@ -93,7 +74,6 @@ describe('ImportTracksCsvUseCase', () => {
 
     it('counts rows whose mp3 is missing', async () => {
         const {useCase, trackRepository, fs} = setup({
-            tags: [{id: 'mus', name: 'Musique'}],
             files: {[CSV_PATH]: csv('u1,1965,A,B,1965-08-07,1,,mp3/u1.mp3')},
         });
         fs.existsSync.mockReturnValue(false);
@@ -116,7 +96,6 @@ describe('ImportTracksCsvUseCase', () => {
 
     it('skips and counts invalid rows', async () => {
         const {useCase, trackRepository} = setup({
-            tags: [{id: 'mus', name: 'Musique'}],
             files: {[CSV_PATH]: csv(
                 'u1,1500,A,B,1965-08-07,1,,mp3/u1.mp3',
                 'u2,1965,A,B,bad-date,1,,mp3/u2.mp3',

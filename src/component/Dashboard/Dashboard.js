@@ -3,7 +3,7 @@ import {useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import Sidebar from '../Sidebar/Sidebar';
 import RegieScreen from '../Screen/RegieScreen';
-import MusiqueScreen from '../Screen/MusiqueScreen';
+import TrackScreen from '../Screen/TrackScreen';
 import CetaitIciScreen from '../Screen/CetaitIciScreen';
 import ThemeScreen from '../Screen/ThemeScreen';
 import WorkflowDashboard from './WorkflowDashboard';
@@ -91,7 +91,8 @@ function Dashboard() {
                         onCancel={() => setPendingScreen(null)}
                     />
                 )}
-                {screen === 'musique' && <MusiqueScreen guardRef={guardRef}/>}
+                {screen === 'musique' && <TrackScreen key="musique" kind="musique" guardRef={guardRef}/>}
+                {screen === 'bruitages' && <TrackScreen key="bruitages" kind="bruitage" guardRef={guardRef}/>}
                 {screen === 'cetait-ici' && <CetaitIciScreen guardRef={guardRef}/>}
                 {screen === 'themes' && <ThemeScreen guardRef={guardRef}/>}
                 {screen === 'sessions' && (

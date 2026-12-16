@@ -13,7 +13,7 @@ class ValidTrackUseCase {
             throw new Error('Invalid track name');
         }
 
-        if (!Array.isArray(track.tags) || track.tags.length === 0) {
+        if (!Array.isArray(track.tags)) {
             throw new Error('Invalid track tags');
         }
 

@@ -50,6 +50,19 @@ const migrations = {
             return {...rest, tags: matchedTag ? [matchedTag.id] : []};
         }));
     },
+    '0.11.0': store => {
+        const tags = store.get('tags') || [];
+        const removedIds = new Set(tags.filter(t => FIXED_TAG_NAMES.includes(t.name)).map(t => t.id));
+        const bruitageIds = new Set(tags.filter(t => t.name === 'Bruitage').map(t => t.id));
+
+        const tracks = store.get('tracks') || [];
+        store.set('tracks', tracks.map(track => {
+            const trackTags = Array.isArray(track.tags) ? track.tags : [];
+            const kind = track.kind || (trackTags.some(id => bruitageIds.has(id)) ? 'bruitage' : 'musique');
+            return {...track, kind, tags: trackTags.filter(id => !removedIds.has(id))};
+        }));
+        store.set('tags', tags.filter(t => !removedIds.has(t.id)));
+    },
 };
 
 module.exports = migrations;

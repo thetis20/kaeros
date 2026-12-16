@@ -7,9 +7,9 @@ const mockGuard = {dirty: false, saveResult: true, save: jest.fn()};
 jest.mock('../../Screen/RegieScreen', () => function FakeRegieScreen() { return <div>regie-stub</div>; });
 jest.mock('../WorkflowDashboard', () => function FakeWorkflowDashboard() { return <div>sessions-stub</div>; });
 jest.mock('../../Screen/SessionCreationScreen', () => function FakeSessionCreationScreen() { return <div>creation-stub</div>; });
-jest.mock('../../Screen/MusiqueScreen', () => function FakeMusiqueScreen({guardRef}) {
+jest.mock('../../Screen/TrackScreen', () => function FakeTrackScreen({kind, guardRef}) {
     guardRef.current = {isDirty: () => mockGuard.dirty, save: mockGuard.save};
-    return <div>musique-stub</div>;
+    return <div>{kind}-stub</div>;
 });
 
 describe('Dashboard - unsaved changes guard', () => {
@@ -31,6 +31,20 @@ describe('Dashboard - unsaved changes guard', () => {
 
         expect(screen.getByText('regie-stub')).toBeTruthy();
         expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('opens the dialog when leaving Musique for Bruitages with unsaved changes', () => {
+        mockGuard.dirty = true;
+        render(<Dashboard/>);
+        fireEvent.click(screen.getByRole('button', {name: /Musique/}));
+        fireEvent.click(screen.getByRole('button', {name: /Bruitages/}));
+
+        expect(screen.getByRole('dialog')).toBeTruthy();
+        expect(screen.getByText('musique-stub')).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Continuer sans enregistrer'}));
+
+        expect(screen.getByText('bruitage-stub')).toBeTruthy();
     });
 
     it('opens the dialog instead of navigating when the screen is dirty', () => {

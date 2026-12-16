@@ -150,3 +150,60 @@ describe('migrations 0.3.0 (tag string -> tags[] + seed Tag store)', () => {
         expect(migrated.get('tracks')).toEqual([{id: 't1', name: 'Track One', src: '/tmp/t1.mp3', tags: ['some-tag-id']}]);
     });
 });
+
+describe('migrations 0.11.0 (remove the Musique and Bruitage tags)', () => {
+    let legacyPath;
+
+    afterEach(() => {
+        if (legacyPath && fs.existsSync(legacyPath)) fs.unlinkSync(legacyPath);
+    });
+
+    const legacyStore = suffix => {
+        const name = 'test-migration-0110-' + suffix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+        const cwd = os.tmpdir();
+        const legacy = new Store({name, cwd, projectVersion: '0.10.0', migrations});
+        legacyPath = legacy.path;
+        return {legacy, name, cwd};
+    };
+
+    it('sets the missing kind from the Bruitage tag before removing both tags, keeping other tags and fields', () => {
+        const {legacy, name, cwd} = legacyStore('kind');
+        legacy.set('tags', [
+            {id: 'tm', name: 'Musique', color: '#4C6EFF'},
+            {id: 'tb', name: 'Bruitage', color: '#F76707'},
+            {id: 'tj', name: 'Jazz', color: '#000'},
+        ]);
+        legacy.set('tracks', [
+            {id: 'a', name: 'A', src: '/a.mp3', tags: ['tm'], startOffsetMs: 5},
+            {id: 'b', name: 'B', src: '/b.wav', tags: ['tb', 'tj']},
+            {id: 'c', name: 'C', src: '/c.mp3', tags: ['tm', 'tj'], kind: 'bruitage'},
+            {id: 'd', name: 'D', src: '/d.mp3', tags: ['tj']},
+        ]);
+
+        const migrated = new Store({name, cwd, projectVersion: '0.11.0', migrations});
+
+        expect(migrated.get('tags')).toEqual([{id: 'tj', name: 'Jazz', color: '#000'}]);
+        expect(migrated.get('tracks')).toEqual([
+            {id: 'a', name: 'A', src: '/a.mp3', tags: [], startOffsetMs: 5, kind: 'musique'},
+            {id: 'b', name: 'B', src: '/b.wav', tags: ['tj'], kind: 'bruitage'},
+            {id: 'c', name: 'C', src: '/c.mp3', tags: ['tj'], kind: 'bruitage'},
+            {id: 'd', name: 'D', src: '/d.mp3', tags: ['tj'], kind: 'musique'},
+        ]);
+    });
+
+    it('tolerates missing tracks and tags keys and tracks without a tags array', () => {
+        const {legacy, name, cwd} = legacyStore('missing');
+        legacy.set('tracks', [{id: 'a', name: 'A', src: '/a.mp3'}]);
+
+        const migrated = new Store({name, cwd, projectVersion: '0.11.0', migrations});
+
+        expect(migrated.get('tags')).toEqual([]);
+        expect(migrated.get('tracks')).toEqual([{id: 'a', name: 'A', src: '/a.mp3', tags: [], kind: 'musique'}]);
+
+        const second = legacyStore('empty');
+        const migratedEmpty = new Store({name: second.name, cwd: second.cwd, projectVersion: '0.11.0', migrations});
+        expect(migratedEmpty.get('tracks')).toEqual([]);
+        expect(migratedEmpty.get('tags')).toEqual([]);
+        fs.unlinkSync(migratedEmpty.path);
+    });
+});

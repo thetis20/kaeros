@@ -57,6 +57,54 @@ describe('RegieTrackPicker', () => {
         expect(within(row).getByText('Disco')).toBeTruthy();
     });
 
+    describe('used tags', () => {
+        const mixed = [
+            {id: 'm1', kind: 'musique', name: 'Chanson', src: '/a.mp3', tags: ['tag3'], datePremiereN1: '1985-04-20'},
+            {id: 'm2', kind: 'musique', name: 'Récente', src: '/b.mp3', tags: ['tag1'], datePremiereN1: '2000-01-01'},
+            {id: 'b1', kind: 'bruitage', name: 'Applaudissements', src: '/d.mp3', tags: ['tag2']},
+        ];
+        const barLabels = () => within(screen.getByRole('group', {name: 'tag-filter'})).getAllByRole('button').map((b) => b.textContent);
+
+        it('offers only the tags used by the tracks of the tab, in the tags order', () => {
+            const {unmount} = render(<RegieTrackPicker tracks={mixed} tags={tags} playingIds={[]} onStart={() => {}}/>);
+            expect(barLabels()).toEqual(['Tous', 'Musique', 'Disco']);
+            unmount();
+
+            render(<RegieTrackPicker kind="bruitage" tracks={mixed} tags={tags} playingIds={[]} onStart={() => {}}/>);
+
+            expect(barLabels()).toEqual(['Tous', 'Bruitage']);
+        });
+
+        it('takes the date filter into account when computing the used tags', () => {
+            const {rerender} = render(<RegieTrackPicker tracks={mixed} tags={tags} playingIds={[]} onStart={() => {}} releasedBefore="1990-01-01"/>);
+            expect(barLabels()).toEqual(['Tous', 'Disco']);
+
+            fireEvent.click(screen.getByRole('button', {name: 'Tout afficher'}));
+            expect(barLabels()).toEqual(['Tous', 'Musique', 'Disco']);
+
+            rerender(<RegieTrackPicker tracks={mixed} tags={tags} playingIds={[]} onStart={() => {}} releasedBefore="1995-01-01"/>);
+            expect(barLabels()).toEqual(['Tous', 'Disco']);
+        });
+
+        it('falls back to "Tous" when the active tag is no longer used', () => {
+            const {rerender} = render(<RegieTrackPicker tracks={mixed} tags={tags} playingIds={[]} onStart={() => {}}/>);
+            fireEvent.click(screen.getByRole('button', {name: 'Disco'}));
+            expect(screen.queryByText('Récente')).toBeNull();
+
+            rerender(<RegieTrackPicker tracks={[mixed[1]]} tags={tags} playingIds={[]} onStart={() => {}}/>);
+
+            expect(screen.getByText('Récente')).toBeTruthy();
+            expect(screen.getByRole('button', {name: 'Tous'})).toHaveClass('is-active');
+        });
+
+        it('hides the tag filter bar when no listed track carries a tag', () => {
+            render(<RegieTrackPicker tracks={[{id: 'x', kind: 'musique', name: 'Nue', src: '/x.mp3', tags: []}]} tags={tags} playingIds={[]} onStart={() => {}}/>);
+
+            expect(screen.queryByRole('group', {name: 'tag-filter'})).toBeNull();
+            expect(screen.getByText('Nue')).toBeTruthy();
+        });
+    });
+
     describe('kinds', () => {
         const mixed = [
             {id: 'm1', kind: 'musique', name: 'Chanson', artiste: 'Goldman', titre: 'Je te donne', annee: 1985, src: '/a.mp3', tags: ['tag1'], datePremiereN1: '1985-04-20'},
@@ -80,8 +128,10 @@ describe('RegieTrackPicker', () => {
 
         it('combines kind and tag filters', () => {
             render_();
-            fireEvent.click(screen.getByRole('button', {name: 'Bruitage'}));
+            fireEvent.click(screen.getByRole('button', {name: 'Musique'}));
             expect(screen.queryByText('Applaudissements')).toBeNull();
+            expect(screen.queryByText('Sans date')).toBeTruthy();
+            expect(screen.queryByRole('button', {name: 'Bruitage'})).toBeNull();
         });
 
         it('hides later and undated musiques when releasedBefore is set', () => {

@@ -3,7 +3,7 @@ import {render, screen, fireEvent, act} from '@testing-library/react';
 import Dashboard from '../Dashboard';
 
 jest.mock('../../Screen/RegieScreen', () => function FakeRegieScreen() { return <div>regie-stub</div>; });
-jest.mock('../../Screen/MusiqueScreen', () => function FakeMusiqueScreen() { return <div>musique-stub</div>; });
+jest.mock('../../Screen/TrackScreen', () => function FakeTrackScreen({kind}) { return <div>{kind}-stub</div>; });
 jest.mock('../WorkflowDashboard', () => function FakeWorkflowDashboard({onCreateNew, onEditWorkflow}) {
     return (
         <div>
@@ -38,6 +38,15 @@ describe('Dashboard', () => {
         fireEvent.click(screen.getByRole('button', {name: /Musique/}));
 
         expect(screen.getByText('musique-stub')).toBeTruthy();
+        expect(screen.queryByText('regie-stub')).toBeNull();
+    });
+
+    it('switches to the Bruitages screen when its nav item is clicked', () => {
+        render(<Dashboard/>);
+        fireEvent.click(screen.getByRole('button', {name: /Bruitages/}));
+
+        expect(screen.getByText('bruitage-stub')).toBeTruthy();
+        expect(screen.queryByText('musique-stub')).toBeNull();
         expect(screen.queryByText('regie-stub')).toBeNull();
     });
 

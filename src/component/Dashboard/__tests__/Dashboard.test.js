@@ -81,6 +81,30 @@ describe('Dashboard', () => {
         expect(screen.getByText('Track One')).toBeTruthy();
     });
 
+    it('places the "Audio en cours" card between the Régie title and the screen content', () => {
+        render(<Dashboard/>);
+        const title = screen.getByText('Régie', {selector: '.screen-title'});
+        const card = screen.getByText('Audio en cours').closest('.card');
+        const content = screen.getByText('regie-stub');
+
+        expect(title.compareDocumentPosition(card)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(card.compareDocumentPosition(content)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('drops the Régie title on other screens without remounting the audio element', () => {
+        const {container} = render(<Dashboard/>);
+        act(() => {
+            document.dispatchEvent(new CustomEvent('audio-play', {detail: {id: 'a1', name: 'Track One', src: '/tmp/track1.mp3'}}));
+        });
+        const audio = container.querySelector('audio');
+        expect(audio).not.toBeNull();
+
+        fireEvent.click(screen.getByRole('button', {name: /Musique/}));
+
+        expect(screen.queryByText('Régie', {selector: '.screen-title'})).toBeNull();
+        expect(container.querySelector('audio')).toBe(audio);
+    });
+
     it('hides the "Audio en cours" card chrome when nothing is playing, without unmounting AudioController', () => {
         render(<Dashboard/>);
 

@@ -1,7 +1,6 @@
 import 'react';
 import {useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {IconChevronDown, IconChevronUp} from '@tabler/icons-react';
 import useWorkflows from '../Hook/useWorkflows';
 import useSession from '../Hook/useSession';
 import useAudios from '../Hook/useAudios';
@@ -14,6 +13,8 @@ import SessionController from '../Controller/SessionController';
 import RegieLiveController from './RegieLiveController';
 import RegieTrackPicker from '../Track/RegieTrackPicker';
 import RegieCetaitIci from '../CetaitIci/RegieCetaitIci';
+
+const TABS = ['music', 'soundEffect', 'session', 'cetaitIci'];
 
 function RegieSessionCard({workflow, onPlay, checking}) {
     const {t} = useTranslation();
@@ -42,62 +43,63 @@ function RegieScreen({onPlay, checking}) {
     const audios = useAudios();
     const tracks = useTracks();
     const tags = useTags();
-    const [collapsed, setCollapsed] = useState(false);
+    const [activeTab, setActiveTab] = useState(session ? 'session' : 'music');
     const [cetaitIciDate, setCetaitIciDate] = useState(() => moment().format('YYYY-MM-DD'));
     const historicalDay = useHistoricalDay(cetaitIciDate);
     const historicalStatus = useHistoricalDataStatus();
 
-    function toggleCollapsed() {
-        setCollapsed((current) => !current);
-    }
+    const playingIds = audios.map((audio) => audio.id);
 
     function startTrack(track) {
         document.dispatchEvent(new CustomEvent('audio-play', {detail: track}));
     }
 
     return (
-        <div className="content">
-            <p className="screen-title">{t('regie.title')}</p>
-
-            <div className="card" style={{marginBottom: 16}}>
-                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                    <p style={{fontSize: 12, color: 'var(--text-secondary)', margin: 0}}>{t('regie.session.label')}</p>
+        <div className="content" style={{paddingTop: 12}}>
+            <div className="panel-tabs" role="group" aria-label="regie-tabs">
+                {TABS.map((tab) => (
                     <button
+                        key={tab}
                         type="button"
-                        className="btn btn-icon"
-                        aria-label={collapsed ? t('regie.session.expand') : t('regie.session.collapse')}
-                        onClick={toggleCollapsed}
-                    >
-                        {collapsed ? <IconChevronDown/> : <IconChevronUp/>}
-                    </button>
-                </div>
-                {!collapsed && (
-                    <div style={{marginTop: 12}}>
-                        {session ? (
-                            <div className="two-col">
-                                <div>
-                                    <SessionController/>
-                                </div>
-                                <div className="card">
-                                    <RegieLiveController/>
-                                </div>
-                            </div>
-                        ) : (
-                            <>
-                                <p className="screen-sub" style={{margin: '0 0 12px'}}>{t('regie.empty.title')}</p>
-                                <div className="grid grid-cards">
-                                    {workflows.map((workflow) => (
-                                        <RegieSessionCard key={workflow.id} workflow={workflow} onPlay={onPlay} checking={checking}/>
-                                    ))}
-                                </div>
-                            </>
-                        )}
+                        className={`panel-tab ${activeTab === tab ? 'is-active' : ''}`}
+                        aria-pressed={activeTab === tab}
+                        onClick={() => setActiveTab(tab)}
+                    >{t(`regie.tabs.${tab}`)}</button>
+                ))}
+            </div>
+
+            {/* Panels stay mounted: SessionController owns the keyboard shortcuts, which must work from every tab. */}
+            <div className="tab-panel" hidden={activeTab !== 'music'}>
+                <RegieTrackPicker tracks={tracks} tags={tags} playingIds={playingIds} onStart={startTrack} releasedBefore={cetaitIciDate !== moment().format('YYYY-MM-DD') ? cetaitIciDate : null}/>
+            </div>
+
+            <div className="tab-panel" hidden={activeTab !== 'soundEffect'}>
+                <RegieTrackPicker kind="bruitage" tracks={tracks} tags={tags} playingIds={playingIds} onStart={startTrack}/>
+            </div>
+
+            <div className="tab-panel" hidden={activeTab !== 'session'}>
+                {session ? (
+                    <div className="two-col">
+                        <div>
+                            <SessionController/>
+                        </div>
+                        <div className="card">
+                            <RegieLiveController/>
+                        </div>
                     </div>
+                ) : (
+                    <>
+                        <p className="screen-sub" style={{margin: '0 0 12px'}}>{t('regie.empty.title')}</p>
+                        <div className="grid grid-cards">
+                            {workflows.map((workflow) => (
+                                <RegieSessionCard key={workflow.id} workflow={workflow} onPlay={onPlay} checking={checking}/>
+                            ))}
+                        </div>
+                    </>
                 )}
             </div>
 
-            <div className="card" style={{marginBottom: 16}}>
-                <p style={{fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 8px'}}>{t('regie.cetaitIci.title')}</p>
+            <div className="tab-panel" hidden={activeTab !== 'cetaitIci'}>
                 <RegieCetaitIci
                     date={cetaitIciDate}
                     onDateChange={setCetaitIciDate}
@@ -106,14 +108,9 @@ function RegieScreen({onPlay, checking}) {
                     error={historicalDay.error}
                     status={historicalStatus}
                     tracks={tracks}
-                    playingIds={audios.map((audio) => audio.id)}
+                    playingIds={playingIds}
                     onPlayTrack={startTrack}
                 />
-            </div>
-
-            <div className="card">
-                <p style={{fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 8px'}}>{t('regie.music.title')}</p>
-                <RegieTrackPicker tracks={tracks} tags={tags} playingIds={audios.map((audio) => audio.id)} onStart={startTrack} releasedBefore={cetaitIciDate !== moment().format('YYYY-MM-DD') ? cetaitIciDate : null}/>
             </div>
         </div>
     );

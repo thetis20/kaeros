@@ -66,12 +66,13 @@ describe('RegieTrackPicker', () => {
         ];
         const render_ = (props = {}) => render(<RegieTrackPicker tracks={mixed} tags={tags} playingIds={[]} onStart={() => {}} {...props}/>);
 
-        it('shows musiques by default and bruitages on the other tab, rendering the label', () => {
-            render_();
+        it('shows only the tracks of the given kind, musiques by default, rendering the label', () => {
+            const {unmount} = render_();
             expect(screen.getByText('Goldman — Je te donne · 1985')).toBeTruthy();
             expect(screen.queryByText('Applaudissements')).toBeNull();
 
-            fireEvent.click(screen.getByRole('button', {name: 'Bruitages'}));
+            unmount();
+            render_({kind: 'bruitage'});
 
             expect(screen.getByText('Applaudissements')).toBeTruthy();
             expect(screen.queryByText('Récente')).toBeNull();
@@ -83,16 +84,20 @@ describe('RegieTrackPicker', () => {
             expect(screen.queryByText('Applaudissements')).toBeNull();
         });
 
-        it('hides later and undated musiques when releasedBefore is set, but not bruitages', () => {
+        it('hides later and undated musiques when releasedBefore is set', () => {
             render_({releasedBefore: '1990-01-01'});
 
             expect(screen.getByText('Goldman — Je te donne · 1985')).toBeTruthy();
             expect(screen.queryByText('Récente')).toBeNull();
             expect(screen.queryByText('Sans date')).toBeNull();
             expect(screen.getByText('Musiques sorties avant le 1 janvier 1990')).toBeTruthy();
+        });
 
-            fireEvent.click(screen.getByRole('button', {name: 'Bruitages'}));
+        it('ignores releasedBefore for bruitages', () => {
+            render_({kind: 'bruitage', releasedBefore: '1990-01-01'});
+
             expect(screen.getByText('Applaudissements')).toBeTruthy();
+            expect(screen.queryByText(/Musiques sorties avant/)).toBeNull();
         });
 
         it('lists the musiques closest to releasedBefore first', () => {

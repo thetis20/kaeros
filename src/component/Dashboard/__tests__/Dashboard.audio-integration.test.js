@@ -20,7 +20,7 @@ describe('Dashboard audio integration (unmocked)', () => {
         });
     }
 
-    it('starts a track from RegieScreen\'s "Démarrer une musique" card, reflects it in "Audio en cours", and keeps it playing after navigating to another screen', () => {
+    it('starts a track from RegieScreen\'s Musique tab, reflects it in "Audio en cours", and keeps it playing after navigating to another screen', () => {
         render(<Dashboard/>);
         seedTracks([{id: 't1', name: 'Générique', src: '/tmp/t1.mp3', tags: ['tag1']}]);
 

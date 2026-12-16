@@ -29,12 +29,17 @@ describe('RegieScreen', () => {
         });
     }
 
+    function openTab(name) {
+        fireEvent.click(screen.getByRole('button', {name}));
+    }
+
     it('shows the empty state with one card per workflow when no session is running', () => {
         render(<RegieScreen onPlay={() => {}} checking={false}/>);
         seedWorkflows([
             {id: 'wf-1', name: 'Remise des diplômes'},
             {id: 'wf-2', name: 'Gala annuel'},
         ]);
+        openTab('Session');
 
         expect(screen.getByText('Remise des diplômes')).toBeTruthy();
         expect(screen.getByText('Gala annuel')).toBeTruthy();
@@ -47,6 +52,7 @@ describe('RegieScreen', () => {
         render(<RegieScreen onPlay={onPlay} checking={false}/>);
         const workflow = {id: 'wf-1', name: 'Remise des diplômes'};
         seedWorkflows([workflow]);
+        openTab('Session');
 
         fireEvent.click(screen.getByRole('button', {name: 'Démarrer'}));
 
@@ -57,6 +63,7 @@ describe('RegieScreen', () => {
     it('disables the play button and shows the checking label while media is being checked', () => {
         render(<RegieScreen onPlay={() => {}} checking={true}/>);
         seedWorkflows([{id: 'wf-1', name: 'Remise des diplômes'}]);
+        openTab('Session');
 
         expect(screen.getByRole('button', {name: 'Vérification des médias…'})).toBeDisabled();
     });
@@ -73,21 +80,69 @@ describe('RegieScreen', () => {
         expect(screen.getByText('Step 1')).toBeTruthy();
     });
 
-    it('collapses and expands the session card content while keeping the header visible', () => {
+    it('opens on Musique when no session is running and shows one panel at a time', () => {
         render(<RegieScreen/>);
         seedWorkflows([{id: 'wf-1', name: 'Remise des diplômes'}]);
+        seedTracks([{id: 't1', name: 'Générique', src: '/tmp/t1.mp3', tags: []}]);
 
-        expect(screen.getByText('Session')).toBeTruthy();
-        expect(screen.getByText('Remise des diplômes')).toBeTruthy();
+        expect(screen.getByRole('button', {name: 'Musique'})).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByText('Générique')).toBeVisible();
+        expect(screen.getByText('Remise des diplômes')).not.toBeVisible();
+        expect(screen.getByLabelText('Date')).not.toBeVisible();
 
-        fireEvent.click(screen.getByRole('button', {name: 'Réduire la session'}));
+        openTab('Session');
+        expect(screen.getByText('Générique')).not.toBeVisible();
+        expect(screen.getByText('Remise des diplômes')).toBeVisible();
+        expect(screen.getByLabelText('Date')).not.toBeVisible();
 
-        expect(screen.getByText('Session')).toBeTruthy();
-        expect(screen.queryByText('Remise des diplômes')).toBeNull();
+        openTab("C'était ici");
+        expect(screen.getByText('Générique')).not.toBeVisible();
+        expect(screen.getByText('Remise des diplômes')).not.toBeVisible();
+        expect(screen.getByLabelText('Date')).toBeVisible();
+    });
 
-        fireEvent.click(screen.getByRole('button', {name: 'Afficher la session'}));
+    it('opens on Session when a session is running and keeps its keyboard shortcuts on other tabs', () => {
+        window.session = {
+            track: {type: 'time', paused: true, status: 'STATUS_RUNNING', count: 1, impro: 5},
+            steps: [{id: 's1', name: 'Step 1', type: 'time'}, {id: 's2', name: 'Step 2', type: 'time'}],
+            index: 0,
+        };
+        render(<RegieScreen/>);
+        expect(screen.getByText('Step 1')).toBeVisible();
 
-        expect(screen.getByText('Remise des diplômes')).toBeTruthy();
+        openTab('Musique');
+        expect(screen.getByText('Step 1')).not.toBeVisible();
+        fireEvent.keyDown(document, {key: 'ArrowRight'});
+
+        expect(window.electronAPI.sessionNext).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the music filter when switching tabs', () => {
+        render(<RegieScreen/>);
+        act(() => {
+            document.dispatchEvent(new CustomEvent('tag-onchange', {detail: [{id: 'tag1', name: 'Disco', color: '#AE3EC9'}]}));
+        });
+        fireEvent.click(screen.getByRole('button', {name: 'Disco'}));
+
+        openTab('Session');
+        openTab('Musique');
+
+        expect(screen.getByRole('button', {name: 'Disco'})).toHaveClass('is-active');
+    });
+
+    it('splits musiques and bruitages between their own tabs', () => {
+        render(<RegieScreen/>);
+        seedTracks([
+            {id: 't1', kind: 'musique', name: 'Générique', src: '/tmp/t1.mp3', tags: []},
+            {id: 't2', kind: 'bruitage', name: 'Applaudissements', src: '/tmp/t2.mp3', tags: []},
+        ]);
+        expect(screen.getByText('Générique')).toBeVisible();
+        expect(screen.getByText('Applaudissements')).not.toBeVisible();
+
+        openTab('Bruitage');
+
+        expect(screen.getByText('Générique')).not.toBeVisible();
+        expect(screen.getByText('Applaudissements')).toBeVisible();
     });
 
     it('renders RegieLiveController alongside the step list once a session is running', () => {
@@ -102,12 +157,11 @@ describe('RegieScreen', () => {
         expect(screen.getByText('Impro 1 / 5')).toBeTruthy();
     });
 
-    it('shows the "Démarrer une musique" card with tracks from useTracks', () => {
+    it('fills the Musique tab with tracks from useTracks', () => {
         render(<RegieScreen/>);
         seedWorkflows([]);
         seedTracks([{id: 't1', name: 'Générique', src: '/tmp/t1.mp3', tags: ['tag1']}]);
 
-        expect(screen.getByText('Démarrer une musique')).toBeTruthy();
         expect(screen.getByText('Générique')).toBeTruthy();
     });
 

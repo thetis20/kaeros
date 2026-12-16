@@ -302,10 +302,11 @@
     "empty": {
       "title": "Aucune session en cours. Choisis une session à démarrer."
     },
-    "session": {
-      "label": "Session",
-      "collapse": "Réduire la session",
-      "expand": "Afficher la session"
+    "tabs": {
+      "music": "Musique",
+      "soundEffect": "Bruitage",
+      "session": "Session",
+      "cetaitIci": "C'était ici"
     },
     "controller": {
       "imagePreview": "Aperçu image plein écran",
@@ -339,11 +340,7 @@
     "audios": {
       "title": "Audio en cours"
     },
-    "music": {
-      "title": "Démarrer une musique"
-    },
     "cetaitIci": {
-      "title": "C'était ici",
       "date": "Date",
       "weather": "Météo à Angers",
       "noWeather": "Pas de données météo",

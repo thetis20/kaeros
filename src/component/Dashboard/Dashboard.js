@@ -62,6 +62,10 @@ function Dashboard() {
         setPendingScreen(null);
     }
 
+    const audioCardStyle = screen === 'regie'
+        ? {margin: '12px 36px 4px', maxWidth: 908}
+        : {margin: '1em', padding: '1em'};
+
     return (
         <div className="app height-full" style={{height: '100vh'}}>
             <Sidebar
@@ -71,7 +75,10 @@ function Dashboard() {
                 musicPlaying={audios.length > 0}
             />
             <main style={{maxHeight: '100%', overflowY: 'auto', flex: 1}}>
-                <div className="card" style={{padding: '1em', margin: '1em', display: audios.length ? undefined : 'none'}}>
+                {screen === 'regie' && (
+                    <p className="screen-title" style={{margin: 0, padding: '28px 36px 0'}}>{t('regie.title')}</p>
+                )}
+                <div className="card" style={{...audioCardStyle, display: audios.length ? undefined : 'none'}}>
                     <p style={{fontWeight: 500, margin: '0 0 .75em'}}>{t('regie.audios.title')}</p>
                     <AudioController/>
                 </div>

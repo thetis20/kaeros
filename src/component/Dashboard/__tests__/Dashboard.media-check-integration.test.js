@@ -38,6 +38,7 @@ describe('Dashboard media check integration (real RegieScreen and WorkflowDashbo
         ]);
         render(<Dashboard/>);
         seedWorkflows([workflow]);
+        fireEvent.click(screen.getByRole('button', {name: 'Session'}));
 
         fireEvent.click(screen.getByRole('button', {name: 'Démarrer'}));
 
@@ -68,6 +69,7 @@ describe('Dashboard media check integration (real RegieScreen and WorkflowDashbo
         checkWorkflowMedia.mockResolvedValue([{id: 'e1', kind: 'step', name: 'Etape 1', src: '/ok.mp4', code: 'ok'}]);
         render(<Dashboard/>);
         seedWorkflows([workflow]);
+        fireEvent.click(screen.getByRole('button', {name: 'Session'}));
 
         fireEvent.click(screen.getByRole('button', {name: 'Démarrer'}));
 
@@ -93,6 +95,7 @@ describe('Dashboard media check integration (real RegieScreen and WorkflowDashbo
         checkWorkflowMedia.mockRejectedValue(new Error('disk unavailable'));
         render(<Dashboard/>);
         seedWorkflows([workflow]);
+        fireEvent.click(screen.getByRole('button', {name: 'Session'}));
 
         fireEvent.click(screen.getByRole('button', {name: 'Démarrer'}));
 
@@ -107,6 +110,7 @@ describe('Dashboard media check integration (real RegieScreen and WorkflowDashbo
         }));
         render(<Dashboard/>);
         seedWorkflows([workflow]);
+        fireEvent.click(screen.getByRole('button', {name: 'Session'}));
 
         fireEvent.click(screen.getByRole('button', {name: 'Démarrer'}));
 
@@ -123,6 +127,7 @@ describe('Dashboard media check integration (real RegieScreen and WorkflowDashbo
         ]);
         render(<Dashboard/>);
         seedWorkflows([workflow]);
+        fireEvent.click(screen.getByRole('button', {name: 'Session'}));
         fireEvent.click(screen.getByRole('button', {name: 'Démarrer'}));
         await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy());
 
@@ -137,6 +142,7 @@ describe('Dashboard media check integration (real RegieScreen and WorkflowDashbo
         ]);
         render(<Dashboard/>);
         seedWorkflows([workflow]);
+        fireEvent.click(screen.getByRole('button', {name: 'Session'}));
         fireEvent.click(screen.getByRole('button', {name: 'Démarrer'}));
         await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy());
 

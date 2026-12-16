@@ -4,26 +4,23 @@ import moment from 'moment';
 import 'moment/locale/fr';
 import { trackLabel } from '../../lib/trackLabel';
 
-function RegieTrackPicker({ tracks, tags, playingIds, onStart, releasedBefore = null }) {
+function RegieTrackPicker({ tracks, tags, playingIds, onStart, kind = 'musique', releasedBefore = null }) {
     const { t } = useTranslation();
     const [activeTag, setActiveTag] = useState('all');
-
-    const [activeKind, setActiveKind] = useState('musique');
     const [showAll, setShowAll] = useState(false);
 
     useEffect(() => {
         setShowAll(false);
     }, [releasedBefore]);
 
-    const dateFilter = releasedBefore && !showAll ? releasedBefore : null;
+    const dateFilter = kind === 'musique' && releasedBefore && !showAll ? releasedBefore : null;
     const matching = tracks.filter((track) => {
-        const kind = track.kind ?? 'musique';
-        if (kind !== activeKind) return false;
+        if ((track.kind ?? 'musique') !== kind) return false;
         if (activeTag !== 'all' && !track.tags.includes(activeTag)) return false;
-        if (dateFilter && kind === 'musique') return Boolean(track.datePremiereN1) && track.datePremiereN1 <= dateFilter;
+        if (dateFilter) return Boolean(track.datePremiereN1) && track.datePremiereN1 <= dateFilter;
         return true;
     });
-    const filtered = dateFilter && activeKind === 'musique'
+    const filtered = dateFilter
         ? [...matching].sort((a, b) => b.datePremiereN1.localeCompare(a.datePremiereN1))
         : matching;
 
@@ -33,10 +30,6 @@ function RegieTrackPicker({ tracks, tags, playingIds, onStart, releasedBefore = 
 
     return (
         <div>
-            <div className="tabs" role="group" aria-label="kind-filter">
-                <button type="button" className={`btn btn-sm ${activeKind === 'musique' ? 'is-active' : ''}`} onClick={() => setActiveKind('musique')}>{t('musique.tabMusiques')}</button>
-                <button type="button" className={`btn btn-sm ${activeKind === 'bruitage' ? 'is-active' : ''}`} onClick={() => setActiveKind('bruitage')}>{t('musique.tabBruitages')}</button>
-            </div>
             <div className="tabs" role="group" aria-label="tag-filter">
                 <button
                     type="button"

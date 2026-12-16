@@ -309,6 +309,14 @@
       "session": "Session",
       "cetaitIci": "C'était ici"
     },
+    "cue": {
+      "output": "Pré-écoute",
+      "choose": "Choisir une sortie…",
+      "live": "Live : {{label}}",
+      "start": "Pré-écouter",
+      "stop": "Arrêter la pré-écoute",
+      "error": "Pré-écoute impossible sur cette sortie. Rien n'a été envoyé au public."
+    },
     "controller": {
       "imagePreview": "Aperçu image plein écran",
       "dubbingPreview": "Lecture vidéo (muet)",

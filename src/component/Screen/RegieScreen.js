@@ -8,10 +8,13 @@ import useTracks from '../Hook/useTracks';
 import useTags from '../Hook/useTags';
 import useHistoricalDay from '../Hook/useHistoricalDay';
 import useHistoricalDataStatus from '../Hook/useHistoricalDataStatus';
+import useAudioOutputs from '../Hook/useAudioOutputs';
+import useCuePreview from '../Hook/useCuePreview';
 import moment from 'moment';
 import SessionController from '../Controller/SessionController';
 import RegieLiveController from './RegieLiveController';
 import RegieTrackPicker from '../Track/RegieTrackPicker';
+import CueOutputBar from '../Track/CueOutputBar';
 import RegieCetaitIci from '../CetaitIci/RegieCetaitIci';
 
 const TABS = ['music', 'soundEffect', 'session', 'cetaitIci'];
@@ -47,12 +50,37 @@ function RegieScreen({onPlay, checking}) {
     const [cetaitIciDate, setCetaitIciDate] = useState(() => moment().format('YYYY-MM-DD'));
     const historicalDay = useHistoricalDay(cetaitIciDate);
     const historicalStatus = useHistoricalDataStatus();
+    const {outputs, defaultLabel, selectedId, select, refresh} = useAudioOutputs();
+    const cue = useCuePreview({outputs, selectedId, refresh});
 
     const playingIds = audios.map((audio) => audio.id);
 
     function startTrack(track) {
+        if (cue.previewId === track.id) cue.stop();
         document.dispatchEvent(new CustomEvent('audio-play', {detail: track}));
     }
+
+    function togglePreview(track) {
+        // Remembering an auto-selected output matters: if macOS later makes it the
+        // default, the preview must not move to the audience speakers.
+        select(selectedId);
+        cue.toggle(track);
+    }
+
+    const cueProps = {
+        previewId: cue.previewId,
+        onTogglePreview: selectedId === null ? undefined : togglePreview,
+    };
+
+    const cueBar = (
+        <CueOutputBar
+            outputs={outputs}
+            selectedId={selectedId}
+            defaultLabel={defaultLabel}
+            error={cue.error}
+            onSelect={select}
+        />
+    );
 
     return (
         <div className="content" style={{paddingTop: 12}}>
@@ -70,11 +98,13 @@ function RegieScreen({onPlay, checking}) {
 
             {/* Panels stay mounted: SessionController owns the keyboard shortcuts, which must work from every tab. */}
             <div className="tab-panel" hidden={activeTab !== 'music'}>
-                <RegieTrackPicker tracks={tracks} tags={tags} playingIds={playingIds} onStart={startTrack} releasedBefore={cetaitIciDate !== moment().format('YYYY-MM-DD') ? cetaitIciDate : null}/>
+                {activeTab === 'music' && cueBar}
+                <RegieTrackPicker tracks={tracks} tags={tags} playingIds={playingIds} onStart={startTrack} releasedBefore={cetaitIciDate !== moment().format('YYYY-MM-DD') ? cetaitIciDate : null} {...cueProps}/>
             </div>
 
             <div className="tab-panel" hidden={activeTab !== 'soundEffect'}>
-                <RegieTrackPicker kind="bruitage" tracks={tracks} tags={tags} playingIds={playingIds} onStart={startTrack}/>
+                {activeTab === 'soundEffect' && cueBar}
+                <RegieTrackPicker kind="bruitage" tracks={tracks} tags={tags} playingIds={playingIds} onStart={startTrack} {...cueProps}/>
             </div>
 
             <div className="tab-panel" hidden={activeTab !== 'session'}>
@@ -100,6 +130,7 @@ function RegieScreen({onPlay, checking}) {
             </div>
 
             <div className="tab-panel" hidden={activeTab !== 'cetaitIci'}>
+                {activeTab === 'cetaitIci' && cueBar}
                 <RegieCetaitIci
                     date={cetaitIciDate}
                     onDateChange={setCetaitIciDate}
@@ -110,6 +141,7 @@ function RegieScreen({onPlay, checking}) {
                     tracks={tracks}
                     playingIds={playingIds}
                     onPlayTrack={startTrack}
+                    {...cueProps}
                 />
             </div>
         </div>

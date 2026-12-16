@@ -4,8 +4,9 @@ import moment from 'moment';
 import 'moment/locale/fr';
 import { trackLabel } from '../../lib/trackLabel';
 import { usedTags } from '../../lib/usedTags';
+import CueButton from './CueButton';
 
-function RegieTrackPicker({ tracks, tags, playingIds, onStart, kind = 'musique', releasedBefore = null }) {
+function RegieTrackPicker({ tracks, tags, playingIds, onStart, kind = 'musique', releasedBefore = null, previewId = null, onTogglePreview }) {
     const { t } = useTranslation();
     const [activeTag, setActiveTag] = useState('all');
     const [showAll, setShowAll] = useState(false);
@@ -68,6 +69,7 @@ function RegieTrackPicker({ tracks, tags, playingIds, onStart, kind = 'musique',
                                 const tag = resolveTag(tagId);
                                 return tag ? <span key={tagId} className="pill" style={{ background: `${tag.color}22`, color: tag.color }}>{tag.name}</span> : null;
                             })}
+                            <CueButton track={track} previewId={previewId} onToggle={onTogglePreview}/>
                             <button
                                 type="button"
                                 className="btn btn-sm"

@@ -244,4 +244,24 @@ describe('RegieCetaitIci listen buttons', () => {
         setup({tracks: [goldman], playingIds: ['t1'], onPlayTrack: jest.fn()});
         expect(screen.getByRole('button', {name: 'En cours'})).toBeDisabled();
     });
+
+    it('puts the cue button before the live button, only for matching tracks', () => {
+        const onTogglePreview = jest.fn();
+        const onPlayTrack = jest.fn();
+        setup({tracks: [goldman], onTogglePreview, onPlayTrack});
+
+        const cue = screen.getByRole('button', {name: 'Pré-écouter'});
+        const live = screen.getByRole('button', {name: '▶ Écouter'});
+        expect(cue.compareDocumentPosition(live) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getAllByRole('button', {name: 'Pré-écouter'})).toHaveLength(1);
+
+        fireEvent.click(cue);
+        expect(onTogglePreview).toHaveBeenCalledWith(goldman);
+        expect(onPlayTrack).not.toHaveBeenCalled();
+    });
+
+    it('shows no cue button without onTogglePreview', () => {
+        setup({tracks: [goldman]});
+        expect(screen.queryByRole('button', {name: 'Pré-écouter'})).toBeNull();
+    });
 });

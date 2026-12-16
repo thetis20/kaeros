@@ -199,6 +199,18 @@ body {
 .btn:hover { background: var(--surface-1); }
 .btn:active { transform: scale(0.98); }
 
+.cue-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  min-width: 0;
+}
+.cue-bar select { min-width: 0; max-width: 240px; text-overflow: ellipsis; }
+.cue-bar-live { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cue-bar-error { color: var(--danger-dark); }
+
 .btn-icon { width: 32px; height: 32px; padding: 0; justify-content: center; }
 .btn-sm { height: 28px; font-size: 12px; padding: 0 10px; }
 

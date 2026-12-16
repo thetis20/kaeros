@@ -182,4 +182,30 @@ describe('RegieTrackPicker', () => {
             expect(screen.queryByRole('button', {name: 'Tout afficher'})).toBeNull();
         });
     });
+
+    describe('pre-listening', () => {
+        it('shows no cue button without onTogglePreview', () => {
+            render(<RegieTrackPicker tracks={tracks} tags={tags} playingIds={[]} onStart={() => {}}/>);
+            expect(screen.queryByRole('button', {name: 'Pré-écouter'})).toBeNull();
+        });
+
+        it('calls onTogglePreview without starting the track, even when it plays live', () => {
+            const onStart = jest.fn();
+            const onTogglePreview = jest.fn();
+            render(<RegieTrackPicker tracks={tracks} tags={tags} playingIds={['t1']} onStart={onStart} onTogglePreview={onTogglePreview}/>);
+            const row = screen.getByText('Générique').closest('.step-row');
+            fireEvent.click(within(row).getByRole('button', {name: 'Pré-écouter'}));
+
+            expect(onTogglePreview).toHaveBeenCalledWith(tracks[0]);
+            expect(onStart).not.toHaveBeenCalled();
+        });
+
+        it('shows the stop label and pressed state only on the previewed track', () => {
+            render(<RegieTrackPicker tracks={tracks} tags={tags} playingIds={[]} onStart={() => {}} previewId="t2" onTogglePreview={() => {}}/>);
+            const row = screen.getByText('Applaudissements').closest('.step-row');
+
+            expect(within(row).getByRole('button', {name: 'Arrêter la pré-écoute'})).toHaveAttribute('aria-pressed', 'true');
+            expect(screen.getAllByRole('button', {name: 'Pré-écouter'})).toHaveLength(2);
+        });
+    });
 });

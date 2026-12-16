@@ -3,6 +3,7 @@ import moment from 'moment';
 import 'moment/locale/fr';
 import { MIN_DATE } from '../Hook/useHistoricalDay';
 import { findTrackForHit } from '../../lib/trackMatch';
+import CueButton from '../Track/CueButton';
 
 function todayLocal() {
     return moment().format('YYYY-MM-DD');
@@ -16,7 +17,7 @@ function year(value) {
     return value ? String(value).slice(0, 4) : '—';
 }
 
-function RegieCetaitIci({ date, onDateChange, data, loading, error, status, tracks = [], playingIds = [], onPlayTrack }) {
+function RegieCetaitIci({ date, onDateChange, data, loading, error, status, tracks = [], playingIds = [], onPlayTrack, previewId = null, onTogglePreview }) {
     const { t } = useTranslation();
 
     function listenButton(hit) {
@@ -24,13 +25,18 @@ function RegieCetaitIci({ date, onDateChange, data, loading, error, status, trac
         if (!track) return null;
         const playing = playingIds.includes(track.id);
         return (
-            <button
-                type="button"
-                className="btn btn-sm"
-                style={{ marginLeft: 6 }}
-                disabled={playing}
-                onClick={() => onPlayTrack?.(track)}
-            >{playing ? t('regie.cetaitIci.enCours') : t('regie.cetaitIci.ecouter')}</button>
+            <>
+                <span style={{ marginLeft: 6 }}>
+                    <CueButton track={track} previewId={previewId} onToggle={onTogglePreview}/>
+                </span>
+                <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ marginLeft: 6 }}
+                    disabled={playing}
+                    onClick={() => onPlayTrack?.(track)}
+                >{playing ? t('regie.cetaitIci.enCours') : t('regie.cetaitIci.ecouter')}</button>
+            </>
         );
     }
 

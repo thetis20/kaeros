@@ -339,7 +339,13 @@
       }
     },
     "audios": {
-      "title": "Audio en cours"
+      "title": "Audio en cours",
+      "pause": "Pause",
+      "resume": "Reprendre",
+      "loop": "Lire en boucle",
+      "fade": "Fondu 5 s",
+      "cancelFade": "Annuler le fondu",
+      "volume": "Volume"
     },
     "cetaitIci": {
       "date": "Date",

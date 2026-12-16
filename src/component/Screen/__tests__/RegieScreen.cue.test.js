@@ -28,7 +28,6 @@ describe('RegieScreen private preview', () => {
             tagFetch: jest.fn(),
             historicalDayFetch: jest.fn(() => Promise.resolve({
                 meteo: null,
-                jours: [],
                 radio: {actuel: {artiste: 'ABBA', titre: 'Waterloo', semaines: 2}, precedents: []},
             })),
             historicalDataStatus: jest.fn(() => Promise.resolve({imported: true, manifest: {musique: {debut: '1970', fin: '2020'}}})),
@@ -98,7 +97,7 @@ describe('RegieScreen private preview', () => {
         expect(screen.getAllByRole('button', {name: 'Pré-écouter'})).toHaveLength(2);
         openTab('Bruitage');
         expect(screen.getAllByRole('button', {name: 'Pré-écouter'})).toHaveLength(1);
-        openTab("C'était ici");
+        openTab('À cette date');
         expect(screen.getAllByRole('button', {name: 'Pré-écouter'})).toHaveLength(1);
         openTab('Session');
         expect(screen.queryByLabelText('Pré-écoute')).toBeNull();

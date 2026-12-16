@@ -1,4 +1,5 @@
-const {assertHistoricalDate, shiftDate, localToday} = require('./assertHistoricalDate.js');
+const {assertHistoricalDate} = require('./assertHistoricalDate.js');
+
 const CURRENT_MAX_DAYS = 14;
 const PREVIOUS_MAX_DAYS = 92;
 const MAX_PREVIOUS = 2;
@@ -16,25 +17,12 @@ class GetHistoricalDayUseCase {
 
     /**
      * @param {string} date YYYY-MM-DD
-     * @param {number} daysBefore
-     * @param {number} filmDays
      */
-    execute(date, daysBefore = 3, filmDays = 7) {
-        this.assertValid(date);
-        const jours = [];
-        for (let offset = 0; offset <= daysBefore; offset++) {
-            const jourDate = this.shift(date, -offset);
-            jours.push({
-                date: jourDate,
-                offset,
-                evenements: this.historicalDayRepository.findEvents(jourDate),
-            });
-        }
+    execute(date) {
+        assertHistoricalDate(date, this.now());
         return {
             date,
             meteo: this.historicalDayRepository.findWeather(date),
-            jours,
-            cinema: this.findCinema(date, filmDays),
             radio: this.findRadio(date),
         };
     }
@@ -85,29 +73,6 @@ class GetHistoricalDayUseCase {
 
     daysBetween(from, to) {
         return Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
-    }
-
-    findCinema(date, filmDays) {
-        const cinema = [];
-        for (let offset = 0; offset < filmDays; offset++) {
-            const filmDate = this.shift(date, -offset);
-            for (const {score, titre, realisateurs} of this.historicalDayRepository.findFilms(filmDate)) {
-                cinema.push({date: filmDate, titre, realisateurs, score});
-            }
-        }
-        return cinema.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.score - a.score));
-    }
-
-    assertValid(date) {
-        assertHistoricalDate(date, this.now());
-    }
-
-    today() {
-        return localToday(this.now());
-    }
-
-    shift(date, days) {
-        return shiftDate(date, days);
     }
 }
 

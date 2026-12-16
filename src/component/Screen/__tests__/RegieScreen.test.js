@@ -88,14 +88,14 @@ describe('RegieScreen', () => {
         expect(screen.getByRole('button', {name: 'Musique'})).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getByText('Générique')).toBeVisible();
         expect(screen.getByText('Remise des diplômes')).not.toBeVisible();
-        expect(screen.getByLabelText('Date')).not.toBeVisible();
+        expect(screen.queryByLabelText('Date')).toBeNull();
 
         openTab('Session');
         expect(screen.getByText('Générique')).not.toBeVisible();
         expect(screen.getByText('Remise des diplômes')).toBeVisible();
-        expect(screen.getByLabelText('Date')).not.toBeVisible();
+        expect(screen.queryByLabelText('Date')).toBeNull();
 
-        openTab("C'était ici");
+        openTab('À cette date');
         expect(screen.getByText('Générique')).not.toBeVisible();
         expect(screen.getByText('Remise des diplômes')).not.toBeVisible();
         expect(screen.getByLabelText('Date')).toBeVisible();
@@ -174,5 +174,59 @@ describe('RegieScreen', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Démarrer'}));
 
         expect(screen.getByRole('button', {name: 'En cours'})).toBeDisabled();
+    });
+});
+
+describe('RegieScreen À cette date tab', () => {
+    beforeEach(() => {
+        window.electronAPI = {
+            workflowFetch: jest.fn(), sessionPlay: jest.fn(), trackFetch: jest.fn(), trackChange: jest.fn(), tagFetch: jest.fn(),
+            historicalDayFetch: jest.fn().mockResolvedValue({date: '1991-12-01', meteo: null, radio: null}),
+            datedEventsForDate: jest.fn().mockResolvedValue({date: '1991-12-01', enCours: [], bientot: [], avant: []}),
+        };
+        delete window.session;
+    });
+
+    it('keeps the date across tabs, limits the Musique tab to it and fetches weather and radio once', async () => {
+        render(<RegieScreen/>);
+        act(() => {
+            document.dispatchEvent(new CustomEvent('track-onchange', {detail: [
+                {id: 't1', kind: 'musique', name: 'Ancien', datePremiereN1: '1985-04-20', src: '/tmp/t1.mp3', tags: []},
+                {id: 't2', kind: 'musique', name: 'Récent', datePremiereN1: '2010-05-01', src: '/tmp/t2.mp3', tags: []},
+            ]}));
+        });
+        expect(screen.getByText('Récent')).toBeVisible();
+
+        fireEvent.click(screen.getByRole('button', {name: 'À cette date'}));
+        fireEvent.change(screen.getByLabelText('Date'), {target: {value: '1991-12-01'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Musique'}));
+        expect(screen.getByText('Ancien')).toBeVisible();
+        expect(screen.queryByText('Récent')).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', {name: 'À cette date'}));
+
+        expect(screen.getByLabelText('Date')).toHaveValue('1991-12-01');
+        expect(await screen.findByText('Dimanche 1 décembre 1991')).toBeVisible();
+        expect(await screen.findByText('Aucun événement à cette date')).toBeVisible();
+        expect(window.electronAPI.datedEventsForDate).toHaveBeenCalledWith('1991-12-01');
+        expect(window.electronAPI.historicalDayFetch.mock.calls.filter(([date]) => date === '1991-12-01')).toHaveLength(1);
+    });
+
+    it('keeps the chosen tag when leaving the tab and coming back', async () => {
+        const event = {description: '', heureDebut: null, fin: null, heureFin: null, debut: '1991-12-01', jours: 0};
+        window.electronAPI.datedEventsForDate.mockResolvedValue({
+            enCours: [{...event, id: 'a', titre: 'Finale', tags: ['Sport']}, {...event, id: 'b', titre: 'Scrutin', tags: ['Politique']}],
+            bientot: [], avant: [],
+        });
+        render(<RegieScreen/>);
+        fireEvent.click(screen.getByRole('button', {name: 'À cette date'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Sport'}));
+        expect(screen.queryByText('Scrutin')).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Musique'}));
+        fireEvent.click(screen.getByRole('button', {name: 'À cette date'}));
+
+        expect(screen.getByText('Finale')).toBeVisible();
+        expect(screen.queryByText('Scrutin')).toBeNull();
     });
 });

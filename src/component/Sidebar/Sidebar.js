@@ -1,6 +1,6 @@
 import {useState, useEffect, useRef} from 'react';
 import {useTranslation} from 'react-i18next';
-import {IconBroadcast, IconList, IconMusic, IconVolume, IconDeviceTv, IconSettings, IconCalendarEvent, IconPalette} from '@tabler/icons-react';
+import {IconBroadcast, IconList, IconMusic, IconVolume, IconDeviceTv, IconSettings, IconCalendarEvent, IconPalette, IconCloud, IconRadio} from '@tabler/icons-react';
 import ExportDialog from '../Settings/ExportDialog';
 
 function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
@@ -48,7 +48,11 @@ function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
                 parts.push(t(`settings.importSuccess.${key}`, {debut: year(imported[key].debut), fin: year(imported[key].fin)}));
             }
         });
-        const {tracks, themes, sessions} = imported;
+        const {tracks, themes, sessions, evenementsDates} = imported;
+        if (evenementsDates) {
+            parts.push(plural('evenementsDatesCreated', evenementsDates.created ?? 0));
+            parts.push(plural('evenementsDatesUpdated', evenementsDates.updated ?? 0));
+        }
         if (tracks) {
             parts.push(plural('created', tracks.created ?? 0));
             parts.push(plural('updated', tracks.updated ?? 0));
@@ -167,11 +171,27 @@ function Sidebar({screen, onNavigate, sessionRunning, musicPlaying}) {
             </button>
             <button
                 type="button"
-                className={`nav-item nav-subitem ${screen === 'cetait-ici' ? 'active' : ''}`}
-                onClick={() => onNavigate('cetait-ici')}
+                className={`nav-item nav-subitem ${screen === 'evenements' ? 'active' : ''}`}
+                onClick={() => onNavigate('evenements')}
             >
                 <IconCalendarEvent/>
-                <span>{t('nav.cetaitIci')}</span>
+                <span>{t('nav.evenements')}</span>
+            </button>
+            <button
+                type="button"
+                className={`nav-item nav-subitem ${screen === 'meteo' ? 'active' : ''}`}
+                onClick={() => onNavigate('meteo')}
+            >
+                <IconCloud/>
+                <span>{t('nav.meteo')}</span>
+            </button>
+            <button
+                type="button"
+                className={`nav-item nav-subitem ${screen === 'radio' ? 'active' : ''}`}
+                onClick={() => onNavigate('radio')}
+            >
+                <IconRadio/>
+                <span>{t('nav.radio')}</span>
             </button>
             <button
                 type="button"

@@ -24,7 +24,7 @@ describe('ExportDataUseCase', () => {
         await fs.rm(base, {recursive: true, force: true});
     });
 
-    const build = ({tracks = [], themes = [], build: buildSession = jest.fn(), write = jest.fn().mockResolvedValue(undefined)} = {}) => {
+    const build = ({tracks = [], themes = [], datedEvents = [], build: buildSession = jest.fn(), write = jest.fn().mockResolvedValue(undefined)} = {}) => {
         const zipWriter = {write};
         const useCase = new ExportDataUseCase(
             {build: buildSession},
@@ -33,7 +33,8 @@ describe('ExportDataUseCase', () => {
             zipWriter,
             dataDir,
             () => '1.2.3',
-            {execute: async () => themes}
+            {execute: async () => themes},
+            {getAll: () => datedEvents}
         );
         return {useCase, write, buildSession};
     };
@@ -55,6 +56,24 @@ describe('ExportDataUseCase', () => {
             contents: {meteo: {debut: '1970-01-01', fin: '1970-01-02'}, hits: {debut: '1980-01-01', fin: '1981-01-01'}},
         });
         expect(manifestOf(write).contents.films).toBeUndefined();
+    });
+
+    it('exports the dated events with their count', async () => {
+        const datedEvents = [{id: 'a', titre: 'JO'}, {id: 'b', titre: 'Bourse'}];
+        const {useCase, write} = build({datedEvents});
+
+        const result = await useCase.execute({items: ['evenementsDates']}, '/o.zip');
+
+        expect(result.ok).toBe(true);
+        const {entries} = write.mock.calls[0][1];
+        const dated = entries.find((e) => e.name === 'evenements-dates/evenements-dates.json');
+        expect(JSON.parse(dated.content)).toEqual({version: 1, evenements: datedEvents});
+        expect(manifestOf(write).contents.evenementsDates).toEqual({count: 2});
+    });
+
+    it('exports nothing for dated events when there is none or they are not selected', async () => {
+        expect(await build().useCase.execute({items: ['evenementsDates']}, '/o.zip')).toEqual({ok: false, error: 'empty'});
+        expect(await build({datedEvents: [{id: 'a'}]}).useCase.execute({items: []}, '/o.zip')).toEqual({ok: false, error: 'empty'});
     });
 
     it('exports tracks by kind with tag names and skips missing files', async () => {

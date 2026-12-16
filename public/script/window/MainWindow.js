@@ -28,7 +28,12 @@ const {
     getHistoricalDayUseCase,
     getHistoricalDataStatusUseCase,
     getHistoricalEntriesUseCase,
-    saveHistoricalEntryUseCase
+    saveHistoricalEntryUseCase,
+    listHistoricalEntriesUseCase,
+    getEventsForDateUseCase,
+    listDatedEventsUseCase,
+    saveDatedEventUseCase,
+    deleteDatedEventUseCase
 } = require('../infrastructure/useCase.js');
 const Workflow = require('../application/entity/Workflow.js');
 const StepFactory = require('../application/entity/step/StepFactory.js');
@@ -108,6 +113,11 @@ class MainWindow {
             ipcMain.removeHandler('historical-data-status')
             ipcMain.removeHandler('historical-entries-fetch')
             ipcMain.removeHandler('historical-entries-save')
+            ipcMain.removeHandler('historical-entries-list')
+            ipcMain.removeHandler('dated-events-for-date')
+            ipcMain.removeHandler('dated-events-list')
+            ipcMain.removeHandler('dated-events-save')
+            ipcMain.removeHandler('dated-events-remove')
         });
 
         this.initHandle()
@@ -140,6 +150,19 @@ class MainWindow {
             const manifest = saveHistoricalEntryUseCase.execute(payload);
             this.window?.webContents.send('historical-data-onchange', manifest);
             return manifest;
+        })
+        ipcMain.handle('historical-entries-list', (event, params) => listHistoricalEntriesUseCase.execute(params))
+        ipcMain.handle('dated-events-for-date', (event, date) => getEventsForDateUseCase.execute(date))
+        ipcMain.handle('dated-events-list', (event, params) => listDatedEventsUseCase.execute(params))
+        ipcMain.handle('dated-events-save', (event, payload) => {
+            const saved = saveDatedEventUseCase.execute(payload);
+            this.window?.webContents.send('dated-events-onchange');
+            return saved;
+        })
+        ipcMain.handle('dated-events-remove', (event, id) => {
+            const removed = deleteDatedEventUseCase.execute(id);
+            this.window?.webContents.send('dated-events-onchange');
+            return removed;
         })
         ipcMain.handle('data-export-options', () => getExportOptionsUseCase.execute())
         ipcMain.handle('data-export', async (event, selection) => {
@@ -203,6 +226,9 @@ class MainWindow {
         }
         if (['meteo', 'evenements', 'films', 'hits'].some((key) => imported[key])) {
             send('historical-data-onchange', getHistoricalDataStatusUseCase.execute().manifest);
+        }
+        if (imported.evenementsDates) {
+            send('dated-events-onchange');
         }
     }
 

@@ -30,33 +30,6 @@ describe('JsonHistoricalDayRepository', () => {
         expect(new JsonHistoricalDayRepository(fixtures).findWeather('2000-01-01')).toBeNull();
     });
 
-    it('finds events as score/texte objects in file order', () => {
-        const repository = new JsonHistoricalDayRepository(fixtures);
-
-        expect(repository.findEvents('1970-01-02')).toEqual([
-            {score: 9, texte: 'Premier'},
-            {score: 3, texte: 'Second'},
-        ]);
-        expect(repository.findEvents('2000-01-01')).toEqual([]);
-    });
-
-    it('finds films as score/titre/realisateurs objects', () => {
-        const repository = new JsonHistoricalDayRepository(fixtures);
-
-        expect(repository.findFilms('1970-01-02')).toEqual([
-            {score: 8, titre: 'Premier film', realisateurs: 'Jean Dupont, Anne Martin'},
-            {score: 4, titre: 'Second film', realisateurs: ''},
-        ]);
-        expect(repository.findFilms('2000-01-01')).toEqual([]);
-    });
-
-    it('returns no films when films.json is absent, without warning', () => {
-        const repository = new JsonHistoricalDayRepository(path.join(os.tmpdir(), 'kaeros-no-such-dir'));
-
-        expect(repository.findFilms('1970-01-02')).toEqual([]);
-        expect(console.warn).not.toHaveBeenCalled();
-    });
-
     it('finds the weekly number ones sorted by date', () => {
         expect(new JsonHistoricalDayRepository(fixtures).findNumerosUn()).toEqual([
             {date: '1969-12-27', artiste: 'Artiste A', titre: 'Titre A'},
@@ -77,7 +50,6 @@ describe('JsonHistoricalDayRepository', () => {
 
         expect(repository.findWeather('1970-01-02')).toBeNull();
         expect(repository.findWeather('1970-01-03')).toBeNull();
-        expect(repository.findEvents('1970-01-02')).toEqual([]);
         expect(console.warn).not.toHaveBeenCalled();
     });
 
@@ -168,23 +140,14 @@ describe('JsonHistoricalDayRepository writes', () => {
         expect(manifest.meteo).toEqual({ville: 'Angers', debut: '2000-01-02', fin: '2000-03-04', jours: 2});
     });
 
-    it('deletes the key for null and for an empty list', () => {
-        repository.writeEntry('evenements', '2000-01-01', [[5, 'A']]);
-        repository.writeEntry('evenements', '2000-01-02', [[5, 'B']]);
+    it('deletes the key for null', () => {
+        repository.writeEntry('meteo', '2000-01-01', [0, 1, 'A', null]);
 
-        repository.writeEntry('evenements', '2000-01-01', []);
-        const manifest = repository.writeEntry('evenements', '2000-01-02', null);
+        const manifest = repository.writeEntry('meteo', '2000-01-01', null);
 
-        expect(read('evenements.json')).toEqual({});
-        expect(repository.findEvents('2000-01-01')).toEqual([]);
-        expect(manifest.evenements).toEqual({debut: null, fin: null, jours: 0});
-    });
-
-    it('counts every film in the films section', () => {
-        repository.writeEntry('films', '2000-01-01', [[9, 'A', 'X'], [8, 'B', '']]);
-        const manifest = repository.writeEntry('films', '2000-01-02', [[7, 'C', 'Y']]);
-
-        expect(manifest.films).toEqual({debut: '2000-01-01', fin: '2000-01-02', jours: 2, films: 3});
+        expect(read('meteo-angers.json')).toEqual({});
+        expect(repository.findWeather('2000-01-01')).toBeNull();
+        expect(manifest.meteo).toEqual({debut: null, fin: null, jours: 0});
     });
 
     it('writes hits into musique.json under the musique section and refreshes numbers one', () => {
@@ -196,17 +159,15 @@ describe('JsonHistoricalDayRepository writes', () => {
         expect(repository.findNumerosUn()).toEqual([{date: '2000-01-03', artiste: 'Artiste', titre: 'Titre'}]);
     });
 
-    it('rejects an unknown category', () => {
-        expect(() => repository.writeEntry('nope', '2000-01-01', [1])).toThrow('Unknown category');
+    it.each(['nope', 'evenements', 'films'])('rejects the category %s', (category) => {
+        expect(() => repository.writeEntry(category, '2000-01-01', [1])).toThrow('Unknown category');
     });
 
-    it('findEntries gathers the day entries and the hit of the week', () => {
+    it('findEntries gathers the weather and the hit of the week', () => {
         const fixtureRepository = new JsonHistoricalDayRepository(fixtures);
 
         expect(fixtureRepository.findEntries('1970-01-02')).toEqual({
             meteo: {tmin: -1.5, tmax: 4, resume: 'Nuageux', precipitations: null},
-            evenements: [{score: 9, texte: 'Premier'}, {score: 3, texte: 'Second'}],
-            films: expect.any(Array),
             hit: {date: '1969-12-27', artiste: 'Artiste A', titre: 'Titre A'},
         });
         expect(fixtureRepository.findEntries('1970-01-12').hit).toEqual({date: '1970-01-10', artiste: 'Artiste B', titre: 'Titre B'});

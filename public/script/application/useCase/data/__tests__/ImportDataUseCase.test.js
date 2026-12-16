@@ -339,4 +339,116 @@ describe('ImportDataUseCase', () => {
             expect((await ctx.useCase.execute('/t.zip')).imported).toEqual({});
         });
     });
+
+    describe('dated events', () => {
+        const entry = (over = {}) => ({
+            id: 'evt-1', titre: 'JO 2024', description: '', debut: '2024-07-26', heureDebut: '20:00', fin: '2024-08-11', heureFin: null,
+            afficherDu: '2024-06-26', afficherAu: '2024-08-31', tags: ['Sport'], score: 9, ...over,
+        });
+        const datedFile = (evenements, over = {}) => ({'evenements-dates/evenements-dates.json': {version: 1, evenements, ...over}});
+        const buildDated = (files, stored = [], merge = {created: 0}) => {
+            let events = [...stored];
+            const datedEventRepository = {getAll: () => events, saveAll: jest.fn((next) => { events = [...next]; })};
+            const migrateHistoricalEventsUseCase = {merge: jest.fn(() => merge)};
+            const ctx = build(files, {deps: {datedEventRepository, migrateHistoricalEventsUseCase}});
+            return {...ctx, datedEventRepository, migrateHistoricalEventsUseCase, stored: () => events};
+        };
+
+        it('creates and updates by id, validates each entry and skips the invalid ones', async () => {
+            const ctx = buildDated({
+                'manifest.json': exportManifest({evenementsDates: {count: 5}}),
+                ...datedFile([
+                    entry(),
+                    entry({id: 'evt-2', titre: 'Mise à jour'}),
+                    entry({id: 'evt-3', debut: '2024-02-31'}),
+                    entry({id: 'evt-4', heureDebut: '25:00'}),
+                    entry({id: '../evil'}),
+                    {titre: 'sans id', debut: '2024-01-01'},
+                    'junk',
+                ]),
+            }, [entry({id: 'evt-2', titre: 'Ancien'}), entry({id: 'evt-9', titre: 'Intact'})]);
+
+            const result = await ctx.useCase.execute('/e.zip');
+
+            expect(result).toEqual({ok: true, imported: {evenementsDates: {created: 1, updated: 1}}});
+            expect(ctx.stored().map((e) => [e.id, e.titre])).toEqual([['evt-2', 'Mise à jour'], ['evt-9', 'Intact'], ['evt-1', 'JO 2024']]);
+            expect(ctx.migrateHistoricalEventsUseCase.merge).not.toHaveBeenCalled();
+        });
+
+        it('does not convert evenements and films from the same archive when it has dated events', async () => {
+            const ctx = buildDated({
+                'manifest.json': exportManifest({evenements: {debut: 'a', fin: 'b'}, evenementsDates: {count: 1}}),
+                'cetait-ici/evenements.json': {},
+                ...datedFile([entry()]),
+            });
+
+            const result = await ctx.useCase.execute('/e.zip');
+
+            expect(result.imported.evenementsDates).toEqual({created: 1, updated: 0});
+            expect(ctx.migrateHistoricalEventsUseCase.merge).not.toHaveBeenCalled();
+        });
+
+        it('merges the conversion of evenements or films when the archive has no dated events', async () => {
+            const ctx = buildDated({
+                'manifest.json': exportManifest({films: {debut: 'a', fin: 'b'}}),
+                'cetait-ici/films.json': {},
+            }, [], {created: 7});
+
+            const result = await ctx.useCase.execute('/e.zip');
+
+            expect(ctx.migrateHistoricalEventsUseCase.merge).toHaveBeenCalledTimes(1);
+            expect(result.imported.evenementsDates).toEqual({created: 7, updated: 0});
+        });
+
+        it('does not merge when the archive has neither evenements, films nor dated events', async () => {
+            const ctx = buildDated({
+                'manifest.json': exportManifest({meteo: {debut: 'a', fin: 'b'}}),
+                'cetait-ici/meteo-angers.json': {},
+            });
+
+            const result = await ctx.useCase.execute('/e.zip');
+
+            expect(ctx.migrateHistoricalEventsUseCase.merge).not.toHaveBeenCalled();
+            expect(result.imported.evenementsDates).toBeUndefined();
+        });
+
+        it('merges after a legacy archive and reports the created events', async () => {
+            const ctx = buildDated({'manifest.json': {format: 'kaeros-cetait-ici', version: 1}}, [], {created: 3});
+            ctx.deps.importHistoricalDataUseCase.execute.mockResolvedValue({ok: true, manifest: {evenements: {debut: 'c', fin: 'd'}}});
+
+            const result = await ctx.useCase.execute('/legacy.zip');
+
+            expect(result).toEqual({ok: true, imported: {evenements: {debut: 'c', fin: 'd'}, evenementsDates: {created: 3, updated: 0}}});
+        });
+
+        it('keeps the import successful when the conversion fails', async () => {
+            const ctx = buildDated({'manifest.json': {format: 'kaeros-cetait-ici', version: 1}});
+            ctx.migrateHistoricalEventsUseCase.merge.mockImplementation(() => {
+                throw new Error('unreadable');
+            });
+            ctx.deps.importHistoricalDataUseCase.execute.mockResolvedValue({ok: true, manifest: {evenements: {debut: 'c', fin: 'd'}}});
+            jest.spyOn(console, 'error').mockImplementation(() => {});
+
+            const result = await ctx.useCase.execute('/legacy.zip');
+
+            expect(result).toEqual({ok: true, imported: {evenements: {debut: 'c', fin: 'd'}}});
+            console.error.mockRestore();
+        });
+
+        it('rejects a dated events file with the wrong shape', async () => {
+            const ctx = buildDated({'manifest.json': exportManifest(), ...datedFile('nope')});
+            expect(await ctx.useCase.execute('/e.zip')).toEqual({ok: false, error: 'invalid'});
+
+            const wrongVersion = buildDated({'manifest.json': exportManifest(), ...datedFile([], {version: 2})});
+            expect(await wrongVersion.useCase.execute('/e.zip')).toEqual({ok: false, error: 'invalid'});
+        });
+
+        it('fails without overwriting when the dated events store refuses the write', async () => {
+            const ctx = buildDated({'manifest.json': exportManifest(), ...datedFile([entry()])});
+            ctx.datedEventRepository.saveAll.mockImplementation(() => {
+                throw new Error('unreadable');
+            });
+            expect(await ctx.useCase.execute('/e.zip')).toEqual({ok: false, error: 'generic'});
+        });
+    });
 });

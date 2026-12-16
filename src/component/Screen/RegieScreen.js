@@ -15,9 +15,10 @@ import SessionController from '../Controller/SessionController';
 import RegieLiveController from './RegieLiveController';
 import RegieTrackPicker from '../Track/RegieTrackPicker';
 import CueOutputBar from '../Track/CueOutputBar';
-import RegieCetaitIci from '../CetaitIci/RegieCetaitIci';
+import RegieACetteDate from '../ACetteDate/RegieACetteDate';
+import useDatedEvents from '../Hook/useDatedEvents';
 
-const TABS = ['music', 'soundEffect', 'session', 'cetaitIci'];
+const TABS = ['music', 'soundEffect', 'session', 'aCetteDate'];
 
 function RegieSessionCard({workflow, onPlay, checking}) {
     const {t} = useTranslation();
@@ -47,8 +48,10 @@ function RegieScreen({onPlay, checking}) {
     const tracks = useTracks();
     const tags = useTags();
     const [activeTab, setActiveTab] = useState(session ? 'session' : 'music');
-    const [cetaitIciDate, setCetaitIciDate] = useState(() => moment().format('YYYY-MM-DD'));
-    const historicalDay = useHistoricalDay(cetaitIciDate);
+    const [selectedDate, setSelectedDate] = useState(() => moment().format('YYYY-MM-DD'));
+    const [eventTag, setEventTag] = useState('all');
+    const historicalDay = useHistoricalDay(selectedDate);
+    const datedEvents = useDatedEvents(selectedDate);
     const historicalStatus = useHistoricalDataStatus();
     const {outputs, defaultLabel, selectedId, select, refresh} = useAudioOutputs();
     const cue = useCuePreview({outputs, selectedId, refresh});
@@ -99,7 +102,7 @@ function RegieScreen({onPlay, checking}) {
             {/* Panels stay mounted: SessionController owns the keyboard shortcuts, which must work from every tab. */}
             <div className="tab-panel" hidden={activeTab !== 'music'}>
                 {activeTab === 'music' && cueBar}
-                <RegieTrackPicker tracks={tracks} tags={tags} playingIds={playingIds} onStart={startTrack} releasedBefore={cetaitIciDate !== moment().format('YYYY-MM-DD') ? cetaitIciDate : null} {...cueProps}/>
+                <RegieTrackPicker tracks={tracks} tags={tags} playingIds={playingIds} onStart={startTrack} releasedBefore={selectedDate !== moment().format('YYYY-MM-DD') ? selectedDate : null} {...cueProps}/>
             </div>
 
             <div className="tab-panel" hidden={activeTab !== 'soundEffect'}>
@@ -129,20 +132,25 @@ function RegieScreen({onPlay, checking}) {
                 )}
             </div>
 
-            <div className="tab-panel" hidden={activeTab !== 'cetaitIci'}>
-                {activeTab === 'cetaitIci' && cueBar}
-                <RegieCetaitIci
-                    date={cetaitIciDate}
-                    onDateChange={setCetaitIciDate}
-                    data={historicalDay.data}
-                    loading={historicalDay.loading}
-                    error={historicalDay.error}
-                    status={historicalStatus}
-                    tracks={tracks}
-                    playingIds={playingIds}
-                    onPlayTrack={startTrack}
-                    {...cueProps}
-                />
+            <div className="tab-panel" hidden={activeTab !== 'aCetteDate'}>
+                {activeTab === 'aCetteDate' && cueBar}
+                {activeTab === 'aCetteDate' && (
+                    <RegieACetteDate
+                        date={selectedDate}
+                        onDateChange={setSelectedDate}
+                        data={historicalDay.data}
+                        loading={historicalDay.loading}
+                        error={historicalDay.error}
+                        events={datedEvents}
+                        status={historicalStatus}
+                        initialTag={eventTag}
+                        onTagChange={setEventTag}
+                        tracks={tracks}
+                        playingIds={playingIds}
+                        onPlayTrack={startTrack}
+                        {...cueProps}
+                    />
+                )}
             </div>
         </div>
     );

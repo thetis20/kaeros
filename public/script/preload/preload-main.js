@@ -10,7 +10,8 @@ const events = [
     'session-onchange',
     'tag-onchange',
     'theme-onchange',
-    'historical-data-onchange'
+    'historical-data-onchange',
+    'dated-events-onchange'
 ]
 
 
@@ -100,4 +101,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     historicalDayFetch: (date) => ipcRenderer.invoke('historical-day-fetch', date),
     historicalEntriesFetch: (date) => ipcRenderer.invoke('historical-entries-fetch', date),
     historicalEntriesSave: (payload) => ipcRenderer.invoke('historical-entries-save', payload),
+    historicalEntriesList: (params) => ipcRenderer.invoke('historical-entries-list', params),
+    datedEventsForDate: (date) => ipcRenderer.invoke('dated-events-for-date', date),
+    datedEventsList: (params) => ipcRenderer.invoke('dated-events-list', params),
+    datedEventSave: (event) => ipcRenderer.invoke('dated-events-save', event),
+    datedEventRemove: (id) => ipcRenderer.invoke('dated-events-remove', id),
 })

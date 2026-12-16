@@ -1,10 +1,18 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
 const MainWindow = require('./script/window/MainWindow')
+const {migrateHistoricalEventsUseCase} = require('./script/infrastructure/useCase.js')
 
 const mainWindow = new MainWindow()
 
 // Create window when Electron is ready
-app.whenReady().then(()=>mainWindow.open());
+app.whenReady().then(() => {
+  try {
+    migrateHistoricalEventsUseCase.execute();
+  } catch (error) {
+    console.error('Historical events migration failed:', error);
+  }
+  mainWindow.open();
+});
 
 // Quit when all windows are closed except on macOS
 app.on('window-all-closed', () => {

@@ -27,20 +27,13 @@ class JsonHistoricalDayRepository extends HistoricalDayRepository {
         return {tmin, tmax, resume, precipitations};
     }
 
-    findEvents(date) {
-        const entries = this.load('evenements.json')[date];
-        if (!Array.isArray(entries)) {
-            return [];
+    findAllWeather() {
+        if (!this.cache.weatherList) {
+            this.cache.weatherList = Object.entries(this.load('meteo-angers.json'))
+                .filter(([, entry]) => Array.isArray(entry))
+                .map(([date, [tmin, tmax, resume, precipitations = null]]) => ({date, tmin, tmax, resume, precipitations}));
         }
-        return entries.map(([score, texte]) => ({score, texte}));
-    }
-
-    findFilms(date) {
-        const entries = this.load('films.json')[date];
-        if (!Array.isArray(entries)) {
-            return [];
-        }
-        return entries.map(([score, titre, realisateurs]) => ({score, titre, realisateurs: realisateurs ?? ''}));
+        return this.cache.weatherList;
     }
 
     findNumerosUn() {
@@ -62,12 +55,7 @@ class JsonHistoricalDayRepository extends HistoricalDayRepository {
                 break;
             }
         }
-        return {
-            meteo: this.findWeather(date),
-            evenements: this.findEvents(date),
-            films: this.findFilms(date),
-            hit,
-        };
+        return {meteo: this.findWeather(date), hit};
     }
 
     writeEntry(category, date, value) {
@@ -76,7 +64,7 @@ class JsonHistoricalDayRepository extends HistoricalDayRepository {
             throw new Error(`Unknown category: ${category}`);
         }
         const data = {...this.load(fileName)};
-        if (value === null || value === undefined || (Array.isArray(value) && value.length === 0)) {
+        if (value === null || value === undefined) {
             delete data[date];
         } else {
             data[date] = value;
@@ -87,6 +75,7 @@ class JsonHistoricalDayRepository extends HistoricalDayRepository {
         this.writeJson(fileName, sorted);
         this.cache[fileName] = sorted;
         delete this.cache.numerosUn;
+        delete this.cache.weatherList;
 
         return this.updateManifest(category, sorted);
     }
@@ -99,9 +88,6 @@ class JsonHistoricalDayRepository extends HistoricalDayRepository {
         section.debut = keys[0] ?? null;
         section.fin = keys[keys.length - 1] ?? null;
         section[category === 'hits' ? 'semaines' : 'jours'] = keys.length;
-        if (category === 'films') {
-            section.films = Object.values(data).reduce((total, entries) => total + (Array.isArray(entries) ? entries.length : 0), 0);
-        }
         manifest[sectionName] = section;
         this.writeJson(MANIFEST_FILE, manifest);
         return manifest;

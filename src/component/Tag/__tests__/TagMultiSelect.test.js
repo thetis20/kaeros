@@ -82,4 +82,18 @@ describe('TagMultiSelect', () => {
 
         expect(onChange).toHaveBeenCalledWith(['tag4']);
     });
+
+    it('calls onCreate instead of electronAPI.tagCreate when provided', () => {
+        const onCreate = jest.fn();
+        render(<TagMultiSelect tags={tags} value={[]} onChange={() => {}} onCreate={onCreate}/>);
+        const input = screen.getByPlaceholderText('Rechercher ou créer un tag');
+
+        fireEvent.focus(input);
+        fireEvent.change(input, {target: {value: 'Rock'}});
+        fireEvent.mouseDown(screen.getByRole('button', {name: 'Créer « Rock »'}));
+
+        expect(onCreate).toHaveBeenCalledWith('Rock');
+        expect(window.electronAPI.tagCreate).not.toHaveBeenCalled();
+        expect(input.value).toBe('');
+    });
 });

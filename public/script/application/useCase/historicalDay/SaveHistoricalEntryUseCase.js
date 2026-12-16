@@ -14,8 +14,6 @@ class SaveHistoricalEntryUseCase {
         this.now = now;
         this.converters = {
             meteo: (value) => this.meteo(value),
-            evenements: (value) => this.evenements(value),
-            films: (value) => this.films(value),
             hits: (value) => this.hit(value),
         };
     }
@@ -57,35 +55,6 @@ class SaveHistoricalEntryUseCase {
         return [tmin, tmax, resume.trim(), precipitations];
     }
 
-    evenements(value) {
-        const list = this.list(value, 'evenements');
-        return list.map(({score = 0, texte} = {}) => {
-            if (!isNumber(score)) {
-                throw new Error('Invalid evenement score');
-            }
-            if (!isText(texte)) {
-                throw new Error('Invalid evenement texte');
-            }
-            return [score, texte.trim()];
-        });
-    }
-
-    films(value) {
-        const list = this.list(value, 'films');
-        return list.map(({score = 0, titre, realisateurs} = {}) => {
-            if (!isNumber(score)) {
-                throw new Error('Invalid film score');
-            }
-            if (!isText(titre)) {
-                throw new Error('Invalid film titre');
-            }
-            if (realisateurs !== undefined && realisateurs !== null && typeof realisateurs !== 'string') {
-                throw new Error('Invalid film realisateurs');
-            }
-            return [score, titre.trim(), (realisateurs ?? '').trim()];
-        });
-    }
-
     hit({artiste, titre}) {
         if (!isText(artiste)) {
             throw new Error('Invalid hit artiste');
@@ -94,13 +63,6 @@ class SaveHistoricalEntryUseCase {
             throw new Error('Invalid hit titre');
         }
         return [artiste.trim(), titre.trim()];
-    }
-
-    list(value, name) {
-        if (!Array.isArray(value)) {
-            throw new Error(`Invalid ${name}`);
-        }
-        return value;
     }
 }
 

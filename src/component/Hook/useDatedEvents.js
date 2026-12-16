@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { isFetchableDate } from './useHistoricalDay';
 
-function useHistoricalEntries(date) {
+function useDatedEvents(date) {
     const [data, setData] = useState(null)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState(null)
@@ -9,15 +9,15 @@ function useHistoricalEntries(date) {
 
     useEffect(() => {
         const refetch = () => setVersion((value) => value + 1)
-        document.addEventListener('historical-data-onchange', refetch)
-        return () => document.removeEventListener('historical-data-onchange', refetch)
+        document.addEventListener('dated-events-onchange', refetch)
+        return () => document.removeEventListener('dated-events-onchange', refetch)
     }, []);
 
     useEffect(() => {
         if (date && !isFetchableDate(date)) {
             return undefined
         }
-        if (!date || !window.electronAPI?.historicalEntriesFetch) {
+        if (!date || !window.electronAPI?.datedEventsForDate) {
             setData(null)
             setLoading(false)
             setError(null)
@@ -26,7 +26,7 @@ function useHistoricalEntries(date) {
         let stale = false
         setLoading(true)
         setError(null)
-        Promise.resolve(window.electronAPI.historicalEntriesFetch(date))
+        Promise.resolve(window.electronAPI.datedEventsForDate(date))
             .then((result) => {
                 if (stale) return
                 setData(result ?? null)
@@ -46,4 +46,4 @@ function useHistoricalEntries(date) {
     return {data, loading, error}
 }
 
-export default useHistoricalEntries;
+export default useDatedEvents;

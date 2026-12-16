@@ -4,7 +4,9 @@ import {useTranslation} from 'react-i18next';
 import Sidebar from '../Sidebar/Sidebar';
 import RegieScreen from '../Screen/RegieScreen';
 import TrackScreen from '../Screen/TrackScreen';
-import CetaitIciScreen from '../Screen/CetaitIciScreen';
+import EventScreen from '../Screen/EventScreen';
+import WeatherScreen from '../Screen/WeatherScreen';
+import RadioScreen from '../Screen/RadioScreen';
 import ThemeScreen from '../Screen/ThemeScreen';
 import WorkflowDashboard from './WorkflowDashboard';
 import SessionCreationScreen from '../Screen/SessionCreationScreen';
@@ -93,7 +95,9 @@ function Dashboard() {
                 )}
                 {screen === 'musique' && <TrackScreen key="musique" kind="musique" guardRef={guardRef}/>}
                 {screen === 'bruitages' && <TrackScreen key="bruitages" kind="bruitage" guardRef={guardRef}/>}
-                {screen === 'cetait-ici' && <CetaitIciScreen guardRef={guardRef}/>}
+                {screen === 'evenements' && <EventScreen guardRef={guardRef}/>}
+                {screen === 'meteo' && <WeatherScreen guardRef={guardRef}/>}
+                {screen === 'radio' && <RadioScreen guardRef={guardRef}/>}
                 {screen === 'themes' && <ThemeScreen guardRef={guardRef}/>}
                 {screen === 'sessions' && (
                     <WorkflowDashboard

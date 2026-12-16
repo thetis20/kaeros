@@ -9,7 +9,7 @@ describe('Sidebar', () => {
             dataImport: jest.fn(),
             dataExport: jest.fn(),
             dataExportOptions: jest.fn().mockResolvedValue({
-                meteo: true, evenements: false, films: false, hits: false, musiques: 0, bruitages: 0, sessions: [],
+                meteo: true, hits: false, musiques: 0, bruitages: 0, sessions: [],
             }),
         };
     });
@@ -30,8 +30,12 @@ describe('Sidebar', () => {
         fireEvent.click(screen.getByRole('button', {name: /Sessions/}));
         expect(onNavigate).toHaveBeenCalledWith('sessions');
 
-        fireEvent.click(screen.getByRole('button', {name: /C'était ici/}));
-        expect(onNavigate).toHaveBeenCalledWith('cetait-ici');
+        expect(screen.queryByRole('button', {name: /C'était ici/})).toBeNull();
+
+        [['Événements', 'evenements'], ['Météo', 'meteo'], ['Radio', 'radio']].forEach(([name, target]) => {
+            fireEvent.click(screen.getByRole('button', {name}));
+            expect(onNavigate).toHaveBeenLastCalledWith(target);
+        });
 
         fireEvent.click(screen.getByRole('button', {name: /Thèmes/}));
         expect(onNavigate).toHaveBeenCalledWith('themes');
@@ -199,6 +203,13 @@ describe('Sidebar', () => {
             renderSidebar();
             fireEvent.click(importItem());
             expect(await screen.findByText('Importé : météo 1965 – 2026, événements 1965 – 2026, films 1965 – 2026, hits 1965 – 2026, 150 musiques créées, 0 mises à jour, 2 sessions')).toBeTruthy();
+        });
+
+        it('counts the imported dated events', async () => {
+            window.electronAPI.dataImport.mockResolvedValue({ok: true, imported: {evenementsDates: {created: 1, updated: 3}}});
+            renderSidebar();
+            fireEvent.click(importItem());
+            expect(await screen.findByText('Importé : 1 événement daté créé, 3 événements datés mis à jour')).toBeTruthy();
         });
 
         it('only lists the parts present', async () => {

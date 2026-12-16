@@ -148,3 +148,44 @@ describe('preload-main historical entries', () => {
         expect(ipcRenderer.invoke).toHaveBeenCalledWith('historical-entries-save', payload);
     });
 });
+
+describe('preload-main dated events', () => {
+    beforeEach(() => {
+        jest.resetModules();
+        capturedApi = undefined;
+    });
+
+    it.each([
+        ['datedEventsForDate', 'dated-events-for-date', '2024-07-01'],
+        ['datedEventsList', 'dated-events-list', {query: 'jo', page: 2}],
+        ['datedEventSave', 'dated-events-save', {titre: 'JO', debut: '2024-07-26'}],
+        ['datedEventRemove', 'dated-events-remove', 'abc'],
+        ['historicalEntriesList', 'historical-entries-list', {category: 'meteo', year: 1991}],
+    ])('%s invokes %s with its argument', (method, channel, argument) => {
+        require('../preload-main.js');
+        const {ipcRenderer} = require('electron');
+
+        capturedApi[method](argument);
+
+        expect(ipcRenderer.invoke).toHaveBeenCalledWith(channel, argument);
+    });
+
+    it('forwards dated-events-onchange to the document', () => {
+        global.document = {dispatchEvent: jest.fn()};
+        global.CustomEvent = class {
+            constructor(type, init) {
+                this.type = type;
+                this.detail = init.detail;
+            }
+        };
+        require('../preload-main.js');
+        const {ipcRenderer} = require('electron');
+        const registered = ipcRenderer.on.mock.calls.find(([name]) => name === 'dated-events-onchange');
+
+        expect(registered).toBeDefined();
+        registered[1]({}, undefined);
+        expect(global.document.dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({type: 'dated-events-onchange'}));
+        delete global.document;
+        delete global.CustomEvent;
+    });
+});

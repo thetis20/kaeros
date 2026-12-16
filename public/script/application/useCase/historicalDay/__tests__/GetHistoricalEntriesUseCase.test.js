@@ -5,12 +5,12 @@ describe('GetHistoricalEntriesUseCase', () => {
     let useCase;
 
     beforeEach(() => {
-        repository = {findEntries: jest.fn().mockReturnValue({meteo: null, evenements: [], films: [], hit: null})};
+        repository = {findEntries: jest.fn().mockReturnValue({meteo: null, hit: null})};
         useCase = new GetHistoricalEntriesUseCase(repository, () => new Date(2026, 11, 10));
     });
 
     it('returns the date with the repository entries', () => {
-        expect(useCase.execute('2020-05-10')).toEqual({date: '2020-05-10', meteo: null, evenements: [], films: [], hit: null});
+        expect(useCase.execute('2020-05-10')).toEqual({date: '2020-05-10', meteo: null, hit: null});
         expect(repository.findEntries).toHaveBeenCalledWith('2020-05-10');
     });
 

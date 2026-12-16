@@ -23,6 +23,11 @@ jest.mock('../../infrastructure/useCase.js', () => ({
     getHistoricalDataStatusUseCase: {execute: jest.fn()},
     getHistoricalEntriesUseCase: {execute: jest.fn()},
     saveHistoricalEntryUseCase: {execute: jest.fn()},
+    listHistoricalEntriesUseCase: {execute: jest.fn()},
+    getEventsForDateUseCase: {execute: jest.fn()},
+    listDatedEventsUseCase: {execute: jest.fn()},
+    saveDatedEventUseCase: {execute: jest.fn()},
+    deleteDatedEventUseCase: {execute: jest.fn()},
     listTrackUseCase: {execute: jest.fn()},
     listTagUseCase: {execute: jest.fn()},
     listThemeUseCase: {execute: jest.fn()},
@@ -457,6 +462,98 @@ describe('MainWindow historical-entries IPC channels', () => {
 
         expect(ipcMain.removeHandler).toHaveBeenCalledWith('historical-entries-fetch');
         expect(ipcMain.removeHandler).toHaveBeenCalledWith('historical-entries-save');
+    });
+});
+
+
+describe('MainWindow dated events IPC channels', () => {
+    const useCases = require('../../infrastructure/useCase.js');
+    const {dialog} = require('electron');
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    const handlerFor = (channel) => {
+        const mw = new MainWindow();
+        mw.window = {webContents: {send: jest.fn()}};
+        mw.initHandle();
+        return {mw, handler: ipcMain.handle.mock.calls.find(([name]) => name === channel)[1]};
+    };
+
+    it('dated-events-for-date and dated-events-list delegate to their use cases', () => {
+        useCases.getEventsForDateUseCase.execute.mockReturnValue({date: '2024-07-01'});
+        useCases.listDatedEventsUseCase.execute.mockReturnValue({items: []});
+
+        expect(handlerFor('dated-events-for-date').handler({}, '2024-07-01')).toEqual({date: '2024-07-01'});
+        expect(useCases.getEventsForDateUseCase.execute).toHaveBeenCalledWith('2024-07-01');
+        expect(handlerFor('dated-events-list').handler({}, {page: 2})).toEqual({items: []});
+        expect(useCases.listDatedEventsUseCase.execute).toHaveBeenCalledWith({page: 2});
+    });
+
+    it('historical-entries-list delegates to the use case', () => {
+        useCases.listHistoricalEntriesUseCase.execute.mockReturnValue({items: []});
+
+        expect(handlerFor('historical-entries-list').handler({}, {category: 'meteo'})).toEqual({items: []});
+        expect(useCases.listHistoricalEntriesUseCase.execute).toHaveBeenCalledWith({category: 'meteo'});
+    });
+
+    it('dated-events-save saves, notifies and returns the saved event', () => {
+        const saved = {id: 'a'};
+        useCases.saveDatedEventUseCase.execute.mockReturnValue(saved);
+        const {mw, handler} = handlerFor('dated-events-save');
+
+        expect(handler({}, {titre: 'x'})).toBe(saved);
+        expect(useCases.saveDatedEventUseCase.execute).toHaveBeenCalledWith({titre: 'x'});
+        expect(mw.window.webContents.send).toHaveBeenCalledWith('dated-events-onchange');
+    });
+
+    it('dated-events-save does not notify when validation fails', () => {
+        useCases.saveDatedEventUseCase.execute.mockImplementation(() => {
+            throw new Error('Invalid titre');
+        });
+        const {mw, handler} = handlerFor('dated-events-save');
+
+        expect(() => handler({}, {})).toThrow('Invalid titre');
+        expect(mw.window.webContents.send).not.toHaveBeenCalled();
+    });
+
+    it('dated-events-remove deletes and notifies', () => {
+        useCases.deleteDatedEventUseCase.execute.mockReturnValue(true);
+        const {mw, handler} = handlerFor('dated-events-remove');
+
+        expect(handler({}, 'a')).toBe(true);
+        expect(useCases.deleteDatedEventUseCase.execute).toHaveBeenCalledWith('a');
+        expect(mw.window.webContents.send).toHaveBeenCalledWith('dated-events-onchange');
+    });
+
+    it('data-import notifies dated events when they were imported or merged', async () => {
+        dialog.showOpenDialog.mockResolvedValue({canceled: false, filePaths: ['/tmp/in.zip']});
+        useCases.importDataUseCase.execute.mockResolvedValue({ok: true, imported: {evenementsDates: {created: 2, updated: 0}}});
+        const {mw, handler} = handlerFor('data-import');
+
+        await handler({});
+
+        expect(mw.window.webContents.send.mock.calls).toEqual([['dated-events-onchange', undefined]]);
+    });
+
+    it('removes the handlers when the window is closed', () => {
+        const {BrowserWindow} = require('electron');
+        let closedCallback;
+        BrowserWindow.mockImplementation(() => ({
+            on: jest.fn((event, cb) => {
+                if (event === 'closed') closedCallback = cb;
+            }),
+            loadURL: jest.fn(),
+            webContents: {send: jest.fn()},
+        }));
+
+        new MainWindow().open();
+        closedCallback();
+
+        for (const channel of ['historical-entries-list', 'dated-events-for-date', 'dated-events-list', 'dated-events-save', 'dated-events-remove']) {
+            expect(ipcMain.removeHandler).toHaveBeenCalledWith(channel);
+        }
     });
 });
 

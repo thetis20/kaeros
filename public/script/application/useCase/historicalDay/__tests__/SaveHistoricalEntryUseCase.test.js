@@ -34,28 +34,7 @@ describe('SaveHistoricalEntryUseCase', () => {
         expect(repository.writeEntry).not.toHaveBeenCalled();
     });
 
-    it('converts events and films', () => {
-        save('evenements', [{score: 5, texte: ' Fait '}]);
-        save('films', [{score: 8, titre: 'Film', realisateurs: ' Moi '}, {score: 2, titre: 'Autre'}]);
-
-        expect(repository.writeEntry).toHaveBeenNthCalledWith(1, 'evenements', '2020-05-10', [[5, 'Fait']]);
-        expect(repository.writeEntry).toHaveBeenNthCalledWith(2, 'films', '2020-05-10', [[8, 'Film', 'Moi'], [2, 'Autre', '']]);
-    });
-
-    it('stores a zero score when none is given', () => {
-        save('evenements', [{texte: 'Fait'}]);
-        save('films', [{titre: 'Film'}]);
-
-        expect(repository.writeEntry).toHaveBeenNthCalledWith(1, 'evenements', '2020-05-10', [[0, 'Fait']]);
-        expect(repository.writeEntry).toHaveBeenNthCalledWith(2, 'films', '2020-05-10', [[0, 'Film', '']]);
-    });
-
     it.each([
-        ['evenements', 'x'],
-        ['evenements', [{score: '5', texte: 'a'}]],
-        ['evenements', [{score: 5, texte: ' '}]],
-        ['films', [{score: 5, titre: '', realisateurs: ''}]],
-        ['films', [{score: 5, titre: 'a', realisateurs: 3}]],
         ['hits', {artiste: 'a', titre: ''}],
         ['hits', {artiste: '', titre: 'a'}],
     ])('rejects invalid %s value %j', (category, value) => {
@@ -67,16 +46,17 @@ describe('SaveHistoricalEntryUseCase', () => {
         expect(repository.writeEntry).toHaveBeenCalledWith('hits', '2020-05-10', ['A', 'T']);
     });
 
-    it('passes null and empty lists as deletions', () => {
+    it('passes null as a deletion', () => {
         save('meteo', null);
-        save('films', []);
 
-        expect(repository.writeEntry).toHaveBeenNthCalledWith(1, 'meteo', '2020-05-10', null);
-        expect(repository.writeEntry).toHaveBeenNthCalledWith(2, 'films', '2020-05-10', []);
+        expect(repository.writeEntry).toHaveBeenCalledWith('meteo', '2020-05-10', null);
     });
 
-    it('rejects an unknown category and bad dates', () => {
-        expect(() => save('nope', null)).toThrow('Invalid category');
+    it.each(['nope', 'evenements', 'films'])('rejects the category %s', (category) => {
+        expect(() => save(category, null)).toThrow('Invalid category');
+    });
+
+    it('rejects bad dates', () => {
         expect(() => save('meteo', null, '2030-01-01')).toThrow('Date out of range');
         expect(() => save('meteo', null, 'x')).toThrow('Invalid date');
         expect(() => useCase.execute()).toThrow('Invalid date');

@@ -3,8 +3,6 @@ const path = require('path');
 
 const CETAIT_ICI_FILES = {
     meteo: 'meteo-angers.json',
-    evenements: 'evenements.json',
-    films: 'films.json',
     hits: 'musique.json',
 };
 
@@ -14,22 +12,26 @@ class GetExportOptionsUseCase {
      * @param {{execute: Function}} listWorkflowUseCase
      * @param {string} dataDir
      * @param {{execute: Function}} [listThemeUseCase]
+     * @param {{getAll: Function}} [datedEventRepository]
      */
-    constructor(listTrackUseCase, listWorkflowUseCase, dataDir, listThemeUseCase = {execute: async () => []}) {
+    constructor(listTrackUseCase, listWorkflowUseCase, dataDir, listThemeUseCase = {execute: async () => []}, datedEventRepository = {getAll: () => []}) {
         this.listTrackUseCase = listTrackUseCase;
         this.listWorkflowUseCase = listWorkflowUseCase;
         this.dataDir = dataDir;
         this.listThemeUseCase = listThemeUseCase;
+        this.datedEventRepository = datedEventRepository;
     }
 
     /**
-     * @returns {Promise<{meteo: boolean, evenements: boolean, films: boolean, hits: boolean, musiques: number, bruitages: number, themes: number, sessions: {id: string, name: string}[]}>}
+     * @returns {Promise<{meteo: boolean, hits: boolean, evenementsDates: number, musiques: number, bruitages: number, themes: number, sessions: {id: string, name: string}[]}>}
      */
     async execute() {
         const options = {};
         for (const [key, file] of Object.entries(CETAIT_ICI_FILES)) {
             options[key] = await this._exists(path.join(this.dataDir, file));
         }
+
+        options.evenementsDates = this.datedEventRepository.getAll().length;
 
         const tracks = await this.listTrackUseCase.execute();
         options.musiques = tracks.filter((track) => track.kind === 'musique').length;

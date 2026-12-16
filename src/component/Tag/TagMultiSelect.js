@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-function TagMultiSelect({ id, tags, value, onChange, className }) {
+function TagMultiSelect({ id, tags, value, onChange, className, onCreate }) {
     const { t } = useTranslation();
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState(false);
@@ -32,6 +32,11 @@ function TagMultiSelect({ id, tags, value, onChange, className }) {
     }
 
     function createTag() {
+        if (onCreate) {
+            onCreate(trimmedQuery);
+            setQuery('');
+            return;
+        }
         pendingCreateName.current = trimmedQuery;
         window.electronAPI.tagCreate({ name: trimmedQuery });
         setQuery('');

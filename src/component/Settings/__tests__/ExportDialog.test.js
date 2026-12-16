@@ -3,7 +3,7 @@ import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 import ExportDialog from '../ExportDialog';
 
 const FULL = {
-    meteo: true, evenements: true, films: false, hits: true, musiques: 12, bruitages: 0, themes: 3,
+    meteo: true, hits: true, evenementsDates: 40, musiques: 12, bruitages: 0, themes: 3,
     sessions: [{id: 's1', name: 'Gala'}, {id: 's2', name: 'Bal'}],
 };
 
@@ -36,6 +36,28 @@ describe('ExportDialog', () => {
         expect(screen.getByRole('checkbox', {name: /Thèmes \(3\)/})).toBeEnabled();
     });
 
+    it('shows the dated events count, right after Hits, and disables it when there is none', async () => {
+        await open();
+        const labels = screen.getAllByRole('checkbox').map((box) => box.closest('label').textContent);
+        const hits = labels.findIndex((label) => /^Hits/.test(label));
+        expect(labels[hits + 1]).toMatch(/^Événements \(40\)/);
+        expect(screen.getByRole('checkbox', {name: /Événements \(40\)/})).toBeEnabled();
+        expect(screen.getAllByRole('checkbox', {name: /Événements/})).toHaveLength(1);
+    });
+
+    it('disables dated events when there is none', async () => {
+        await open({...FULL, evenementsDates: 0});
+        expect(screen.getByRole('checkbox', {name: /Événements \(0\)/})).toBeDisabled();
+    });
+
+    it('sends the dated events key when checked', async () => {
+        window.electronAPI.dataExport.mockResolvedValue({ok: true, path: '/tmp/x.zip', missingTracks: 0});
+        await open();
+        fireEvent.click(screen.getByRole('checkbox', {name: /Événements/}));
+        fireEvent.click(exportButton());
+        await waitFor(() => expect(window.electronAPI.dataExport).toHaveBeenCalledWith({items: ['evenementsDates'], sessionIds: []}));
+    });
+
     it('disables themes when there is none', async () => {
         await open({...FULL, themes: 0});
         expect(screen.getByRole('checkbox', {name: /Thèmes \(0\)/})).toBeDisabled();
@@ -50,8 +72,8 @@ describe('ExportDialog', () => {
     });
 
     it('disables unavailable items', async () => {
-        await open();
-        expect(screen.getByRole('checkbox', {name: /Films/})).toBeDisabled();
+        await open({...FULL, hits: false});
+        expect(screen.getByRole('checkbox', {name: /Hits/})).toBeDisabled();
         expect(screen.getByRole('checkbox', {name: /Météo/})).toBeEnabled();
     });
 

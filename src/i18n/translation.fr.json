@@ -17,7 +17,9 @@
     "library": "Bibliothèque",
     "musique": "Musique",
     "bruitages": "Bruitages",
-    "cetaitIci": "C'était ici",
+    "evenements": "Événements",
+    "meteo": "Météo",
+    "radio": "Radio",
     "themes": "Thèmes",
     "sessions": "Sessions",
     "tag": {
@@ -41,6 +43,10 @@
       "evenements": "événements {{debut}} – {{fin}}",
       "films": "films {{debut}} – {{fin}}",
       "hits": "hits {{debut}} – {{fin}}",
+      "evenementsDatesCreated_one": "{{n}} événement daté créé",
+      "evenementsDatesCreated_other": "{{n}} événements datés créés",
+      "evenementsDatesUpdated_one": "{{n}} événement daté mis à jour",
+      "evenementsDatesUpdated_other": "{{n}} événements datés mis à jour",
       "created_one": "{{n}} musique créée",
       "created_other": "{{n}} musiques créées",
       "updated_one": "{{n}} mise à jour",
@@ -68,9 +74,8 @@
       "title": "Exporter des données",
       "message": "Choisissez ce que vous voulez inclure dans l'export.",
       "meteo": "Météo",
-      "evenements": "Événements",
-      "films": "Films",
       "hits": "Hits",
+      "evenementsDates": "Événements ({{count}})",
       "musiques": "Musiques ({{count}})",
       "bruitages": "Bruitages ({{count}})",
       "themes": "Thèmes ({{count}})",
@@ -307,7 +312,7 @@
       "music": "Musique",
       "soundEffect": "Bruitage",
       "session": "Session",
-      "cetaitIci": "C'était ici"
+      "aCetteDate": "À cette date"
     },
     "cue": {
       "output": "Pré-écoute",
@@ -355,71 +360,100 @@
       "cancelFade": "Annuler le fondu",
       "volume": "Volume"
     },
-    "cetaitIci": {
+    "aCetteDate": {
       "date": "Date",
-      "weather": "Météo à Angers",
-      "noWeather": "Pas de données météo",
-      "events": "Événements",
-      "noEvents": "Aucun événement",
-      "sameDay": "Ce jour-là",
-      "dayBefore": "La veille",
-      "daysBefore": "J-{{count}}",
+      "dayError": "Impossible de charger les données de ce jour",
+      "weather": {
+        "title": "Météo à Angers",
+        "empty": "Pas de données météo"
+      },
+      "radio": {
+        "title": "À la radio",
+        "empty": "Aucun classement",
+        "numeroUn": "N°1 des ventes",
+        "depuisSemaines_one": "depuis {{count}} semaine",
+        "depuisSemaines_other": "depuis {{count}} semaines",
+        "justeAvant": "Juste avant",
+        "listen": "▶ Écouter",
+        "playing": "En cours"
+      },
+      "filter": "Filtrer par tag",
+      "all": "Tous",
+      "enCours": "En ce moment",
+      "bientot": "Bientôt",
+      "avant": "Juste avant",
+      "inDays_one": "demain",
+      "inDays_other": "dans {{count}} jours",
+      "daysAgo_one": "hier",
+      "daysAgo_other": "il y a {{count}} jours",
+      "onDate": "le {{date}}",
+      "period": "du {{debut}} au {{fin}}",
+      "noEvents": "Aucun événement à cette date",
       "loading": "Chargement…",
-      "error": "Impossible de charger les données de ce jour",
-      "notImported": "Aucune donnée importée — Réglages › Importer les données « C'était ici »",
-      "coverage": "Météo {{debut}}–{{fin}} · Événements {{evtDebut}}–{{evtFin}}",
-      "coverageFilms": " · Films {{debut}}–{{fin}}",
-      "cinema": "Au cinéma cette semaine",
-      "noFilms": "Aucune grosse sortie",
-      "releasedOn": "sorti le {{date}}",
-      "coverageMusique": " · Tubes {{debut}}–{{fin}}",
-      "radio": "À la radio",
-      "numeroUn": "N°1 des ventes",
-      "depuisSemaines_one": "depuis {{count}} semaine",
-      "depuisSemaines_other": "depuis {{count}} semaines",
-      "justeAvant": "Juste avant",
-      "noRadio": "Aucun classement",
-      "ecouter": "▶ Écouter",
-      "enCours": "En cours"
+      "error": "Impossible de charger les événements de cette date"
     }
   },
-  "cetaitIciScreen": {
-    "title": "C'était ici",
-    "date": "Date",
-    "previousDay": "Jour précédent",
-    "nextDay": "Jour suivant",
+  "adminList": {
+    "search": "Rechercher",
+    "year": "Année",
+    "allYears": "Toutes",
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante",
+    "page": "Page {{page}} / {{pages}}",
+    "total_one": "{{count}} résultat",
+    "total_other": "{{count}} résultats",
     "loading": "Chargement…",
+    "loadError": "Impossible de charger la liste.",
+    "empty": "Aucun résultat.",
     "save": "Enregistrer",
     "add": "Ajouter",
     "edit": "Modifier",
     "remove": "Supprimer",
     "cancel": "Annuler",
     "saveError": "L'enregistrement a échoué.",
-    "meteo": {
-      "title": "Météo",
+    "removeError": "La suppression a échoué.",
+    "confirmTitle": "Confirmer la suppression"
+  },
+  "eventScreen": {
+    "title": "Événements",
+    "formAdd": "Ajouter un événement",
+    "formEdit": "Modifier l'événement",
+    "tag": "Tag",
+    "allTags": "Tous",
+    "confirm": "Supprimer cet événement ?",
+    "field": {
+      "titre": "Titre",
+      "description": "Description",
+      "debut": "Date",
+      "heureDebut": "Heure",
+      "fin": "Date de fin",
+      "heureFin": "Heure de fin",
+      "afficherDu": "Afficher à partir du",
+      "afficherAu": "Afficher jusqu'au",
+      "tags": "Tags"
+    },
+    "windowHint": "Laisser vide pour n'afficher l'événement que pendant ses propres dates.",
+    "error": {
+      "titre": "Le titre est obligatoire.",
+      "debut": "La date est obligatoire.",
+      "fin": "La fin doit être après le début.",
+      "heure": "L'heure doit être au format HH:MM.",
+      "heureFin": "L'heure de fin demande une date de fin.",
+      "afficherDu": "L'affichage doit commencer au plus tard le jour de l'événement.",
+      "afficherAu": "L'affichage doit finir au plus tôt à la fin de l'événement."
+    }
+  },
+  "weatherScreen": {
+    "title": "Météo",
+    "formAdd": "Ajouter une journée",
+    "formEdit": "Modifier la météo du {{date}}",
+    "date": "Date",
+    "confirm": "Supprimer la météo du {{date}} ?",
+    "field": {
       "tmin": "Température min (°C)",
       "tmax": "Température max (°C)",
       "resume": "Résumé",
       "precipitations": "Précipitations (mm)"
-    },
-    "evenements": {
-      "title": "Événements",
-      "texte": "Texte",
-      "empty": "Aucun événement ce jour."
-    },
-    "films": {
-      "title": "Films",
-      "titre": "Titre",
-      "realisateurs": "Réalisateurs",
-      "empty": "Aucun film ce jour."
-    },
-    "hit": {
-      "title": "N°1",
-      "semaine": "Semaine du {{date}}",
-      "artiste": "Artiste",
-      "titre": "Titre",
-      "empty": "Aucun n°1 pour cette semaine.",
-      "newWeek": "Nouvelle semaine à partir de cette date"
     },
     "error": {
       "tmin": "La température min doit être un nombre.",
@@ -427,16 +461,26 @@
       "range": "La température min doit être inférieure ou égale à la max.",
       "resume": "Le résumé est obligatoire.",
       "precipitations": "Les précipitations doivent être un nombre positif ou vide.",
-      "texte": "Le texte est obligatoire.",
-      "titre": "Le titre est obligatoire.",
-      "artiste": "L'artiste est obligatoire."
+      "date": "La date doit être comprise entre le 01/01/1965 et aujourd'hui.",
+      "exists": "Cette date a déjà une météo : modifiez-la dans la liste."
+    }
+  },
+  "radioScreen": {
+    "title": "Radio",
+    "formAdd": "Ajouter un n°1",
+    "formEdit": "Modifier le n°1 de la semaine du {{date}}",
+    "date": "Semaine à partir du",
+    "week": "Semaine du {{date}}",
+    "confirm": "Supprimer le n°1 de la semaine du {{date}} ?",
+    "field": {
+      "artiste": "Artiste",
+      "titre": "Titre"
     },
-    "confirm": {
-      "title": "Confirmer la suppression",
-      "meteo": "Supprimer la météo de ce jour ?",
-      "evenement": "Supprimer cet événement ?",
-      "film": "Supprimer ce film ?",
-      "hit": "Supprimer le n°1 de cette semaine ?"
+    "error": {
+      "artiste": "L'artiste est obligatoire.",
+      "titre": "Le titre est obligatoire.",
+      "date": "La date doit être comprise entre le 01/01/1965 et aujourd'hui.",
+      "exists": "Cette semaine a déjà un n°1 : modifiez-le dans la liste."
     }
   },
   "musique": {

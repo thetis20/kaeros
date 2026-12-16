@@ -3,6 +3,7 @@ const os = require('os');
 const path = require('path');
 const Audio = require('../../entity/Audio.js');
 const ValidTrackUseCase = require('../track/ValidTrackUseCase.js');
+const DatedEvent = require('../../entity/DatedEvent.js');
 const {CETAIT_ICI_FILES} = require('./GetExportOptionsUseCase.js');
 
 const EXPORT_FORMAT = 'kaeros-export';
@@ -10,8 +11,11 @@ const LEGACY_CETAIT_ICI_FORMAT = 'kaeros-cetait-ici';
 const SESSION_FORMAT = 'kaeros-session';
 const VERSION = 1;
 const MANIFEST_FILE = 'manifest.json';
+// Older archives hold events and films per day: they are copied, then converted to dated events.
+const IMPORTABLE_FILES = {...CETAIT_ICI_FILES, evenements: 'evenements.json', films: 'films.json'};
 const TRACK_OPTIONAL_FIELDS = ['artiste', 'titre', 'annee', 'datePremiereN1', 'semainesN1'];
 const LEGACY_TAG_KEYS = ['musique', 'bruitage'];
+const DATED_EVENTS_ENTRY = path.join('evenements-dates', 'evenements-dates.json');
 const SAFE_ID = /^[A-Za-z0-9_-]+$/;
 const SAFE_EXTENSION = /^\.[A-Za-z0-9]{1,10}$/;
 
@@ -36,6 +40,8 @@ class ImportDataUseCase {
      * @param {string} deps.tracksDir
      * @param {{getAll: Function, create: Function, update: Function}} deps.themeRepository
      * @param {string} deps.themesDir
+     * @param {{getAll: Function, saveAll: Function}} [deps.datedEventRepository]
+     * @param {{merge: Function}} [deps.migrateHistoricalEventsUseCase]
      */
     constructor({
         zipReader,
@@ -49,6 +55,8 @@ class ImportDataUseCase {
         tracksDir,
         themeRepository,
         themesDir,
+        datedEventRepository,
+        migrateHistoricalEventsUseCase,
     }) {
         this.zipReader = zipReader;
         this.importTracksCsvUseCase = importTracksCsvUseCase;
@@ -61,6 +69,8 @@ class ImportDataUseCase {
         this.tracksDir = tracksDir;
         this.themeRepository = themeRepository;
         this.themesDir = themesDir;
+        this.datedEventRepository = datedEventRepository;
+        this.migrateHistoricalEventsUseCase = migrateHistoricalEventsUseCase;
         this.validTrackUseCase = new ValidTrackUseCase();
     }
 
@@ -132,6 +142,7 @@ class ImportDataUseCase {
                 imported[key] = {debut: data.debut, fin: data.fin};
             }
         }
+        this._mergeMigratedEvents(imported);
         return {ok: true, imported};
     }
 
@@ -159,6 +170,13 @@ class ImportDataUseCase {
         const cetaitIci = await this._importCetaitIci(tmpDir, manifest);
         Object.assign(imported, cetaitIci);
 
+        const datedEvents = await this._importDatedEvents(tmpDir);
+        if (datedEvents) {
+            imported.evenementsDates = datedEvents;
+        } else if (cetaitIci.evenements || cetaitIci.films) {
+            this._mergeMigratedEvents(imported);
+        }
+
         const tracks = await this._importTracks(tmpDir);
         if (tracks) {
             imported.tracks = tracks;
@@ -183,7 +201,7 @@ class ImportDataUseCase {
     async _importCetaitIci(tmpDir, manifest) {
         const contents = this._isPlainObject(manifest.contents) ? manifest.contents : {};
         const present = [];
-        for (const [key, file] of Object.entries(CETAIT_ICI_FILES)) {
+        for (const [key, file] of Object.entries(IMPORTABLE_FILES)) {
             const source = path.join(tmpDir, 'cetait-ici', file);
             if (await this._exists(source)) {
                 if (!this._isPlainObject(await this._readJson(source))) {
@@ -218,6 +236,57 @@ class ImportDataUseCase {
 
         this.historicalDayRepository.reset();
         return imported;
+    }
+
+    _mergeMigratedEvents(imported) {
+        if (!this.migrateHistoricalEventsUseCase) {
+            return;
+        }
+        try {
+            const {created} = this.migrateHistoricalEventsUseCase.merge();
+            if (created > 0) {
+                imported.evenementsDates = {created, updated: 0};
+            }
+        } catch (err) {
+            console.error('Could not convert the imported events to dated events:', err);
+        }
+    }
+
+    async _importDatedEvents(tmpDir) {
+        const file = path.join(tmpDir, DATED_EVENTS_ENTRY);
+        if (!(await this._exists(file))) {
+            return null;
+        }
+        const data = await this._readJson(file);
+        if (!this._isPlainObject(data) || data.version !== VERSION || !Array.isArray(data.evenements)) {
+            throw new ImportError('invalid');
+        }
+
+        const events = [...this.datedEventRepository.getAll()];
+        const indexById = new Map(events.map((event, index) => [event.id, index]));
+        const previousIds = new Set(indexById.keys());
+        const createdIds = new Set();
+        const updatedIds = new Set();
+        for (const entry of data.evenements) {
+            if (!this._isPlainObject(entry) || typeof entry.id !== 'string' || !SAFE_ID.test(entry.id)) {
+                continue;
+            }
+            let event;
+            try {
+                event = {...DatedEvent.normalize(entry, {id: entry.id})};
+            } catch (err) {
+                continue;
+            }
+            if (indexById.has(entry.id)) {
+                events[indexById.get(entry.id)] = event;
+            } else {
+                indexById.set(entry.id, events.push(event) - 1);
+            }
+            (previousIds.has(entry.id) ? updatedIds : createdIds).add(entry.id);
+        }
+
+        this.datedEventRepository.saveAll(events);
+        return {created: createdIds.size, updated: updatedIds.size};
     }
 
     async _importTracks(tmpDir) {

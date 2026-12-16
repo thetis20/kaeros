@@ -47,6 +47,13 @@ const GetHistoricalEntriesUseCase = require('../application/useCase/historicalDa
 const SaveHistoricalEntryUseCase = require('../application/useCase/historicalDay/SaveHistoricalEntryUseCase.js');
 const GetHistoricalDataStatusUseCase = require('../application/useCase/historicalDay/GetHistoricalDataStatusUseCase.js');
 const ImportHistoricalDataUseCase = require('../application/useCase/historicalDay/ImportHistoricalDataUseCase.js');
+const ListHistoricalEntriesUseCase = require('../application/useCase/historicalDay/ListHistoricalEntriesUseCase.js');
+
+const GetEventsForDateUseCase = require('../application/useCase/datedEvent/GetEventsForDateUseCase.js');
+const ListDatedEventsUseCase = require('../application/useCase/datedEvent/ListDatedEventsUseCase.js');
+const SaveDatedEventUseCase = require('../application/useCase/datedEvent/SaveDatedEventUseCase.js');
+const DeleteDatedEventUseCase = require('../application/useCase/datedEvent/DeleteDatedEventUseCase.js');
+const MigrateHistoricalEventsUseCase = require('../application/useCase/datedEvent/MigrateHistoricalEventsUseCase.js');
 
 const store = require('./repository/store.js');
 
@@ -59,13 +66,16 @@ const StepStoreRespository = require('./repository/StepStoreRepository.js');
 const TagStoreRespository = require('./repository/TagStoreRepository.js');
 const ThemeStoreRespository = require('./repository/ThemeStoreRepository.js');
 const JsonHistoricalDayRepository = require('./repository/JsonHistoricalDayRepository.js');
+const JsonDatedEventRepository = require('./repository/JsonDatedEventRepository.js');
 
 const trackStoreRespository = new TrackStoreRespository();
 const workflowStoreRespository = new WorkflowStoreRespository();
 const stepStoreRespository = new StepStoreRespository();
 const tagStoreRespository = new TagStoreRespository();
 const themeStoreRespository = new ThemeStoreRespository();
-const jsonHistoricalDayRepository = new JsonHistoricalDayRepository(path.join(app.getPath('userData'), 'cetait-ici'));
+const cetaitIciDir = path.join(app.getPath('userData'), 'cetait-ici');
+const jsonHistoricalDayRepository = new JsonHistoricalDayRepository(cetaitIciDir);
+const jsonDatedEventRepository = new JsonDatedEventRepository(cetaitIciDir);
 
 const listTagUseCase = new ListTagUseCase(tagStoreRespository);
 const createTagUseCase = new CreateTagUseCase(tagStoreRespository);
@@ -120,10 +130,15 @@ const getHistoricalDataStatusUseCase = new GetHistoricalDataStatusUseCase(jsonHi
 const importHistoricalDataUseCase = new ImportHistoricalDataUseCase(
     new ExtractZipReader(),
     jsonHistoricalDayRepository,
-    path.join(app.getPath('userData'), 'cetait-ici')
+    cetaitIciDir
 );
-const cetaitIciDir = path.join(app.getPath('userData'), 'cetait-ici');
-const getExportOptionsUseCase = new GetExportOptionsUseCase(listTrackUseCase, listWorkflowUseCase, cetaitIciDir, listThemeUseCase);
+const listHistoricalEntriesUseCase = new ListHistoricalEntriesUseCase(jsonHistoricalDayRepository);
+const getEventsForDateUseCase = new GetEventsForDateUseCase(jsonDatedEventRepository);
+const listDatedEventsUseCase = new ListDatedEventsUseCase(jsonDatedEventRepository);
+const saveDatedEventUseCase = new SaveDatedEventUseCase(jsonDatedEventRepository);
+const deleteDatedEventUseCase = new DeleteDatedEventUseCase(jsonDatedEventRepository);
+const migrateHistoricalEventsUseCase = new MigrateHistoricalEventsUseCase(jsonDatedEventRepository, cetaitIciDir);
+const getExportOptionsUseCase = new GetExportOptionsUseCase(listTrackUseCase, listWorkflowUseCase, cetaitIciDir, listThemeUseCase, jsonDatedEventRepository);
 const exportDataUseCase = new ExportDataUseCase(
     exportWorkflowUseCase,
     listTrackUseCase,
@@ -131,7 +146,8 @@ const exportDataUseCase = new ExportDataUseCase(
     new ArchiverZipWriter(),
     cetaitIciDir,
     () => app.getVersion(),
-    listThemeUseCase
+    listThemeUseCase,
+    jsonDatedEventRepository
 );
 const importDataUseCase = new ImportDataUseCase({
     zipReader: new ExtractZipReader(),
@@ -145,6 +161,8 @@ const importDataUseCase = new ImportDataUseCase({
     tracksDir: path.join(app.getPath('userData'), 'tracks'),
     themeRepository: themeStoreRespository,
     themesDir: path.join(app.getPath('userData'), 'themes'),
+    datedEventRepository: jsonDatedEventRepository,
+    migrateHistoricalEventsUseCase,
 });
 const uninstallAppUseCase = new UninstallAppUseCase(
     () => store.clear(),
@@ -201,6 +219,13 @@ module.exports = {
     saveHistoricalEntryUseCase,
     getHistoricalDataStatusUseCase,
     importHistoricalDataUseCase,
+    listHistoricalEntriesUseCase,
+
+    getEventsForDateUseCase,
+    listDatedEventsUseCase,
+    saveDatedEventUseCase,
+    deleteDatedEventUseCase,
+    migrateHistoricalEventsUseCase,
 
     getExportOptionsUseCase,
     exportDataUseCase,

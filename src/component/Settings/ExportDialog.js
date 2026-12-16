@@ -3,8 +3,8 @@ import {useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import MediaErrorDialog from '../Screen/MediaErrorDialog';
 
-const ITEMS = ['meteo', 'evenements', 'films', 'hits', 'musiques', 'bruitages', 'themes'];
-const COUNTED = ['musiques', 'bruitages', 'themes'];
+const ITEMS = ['meteo', 'hits', 'evenementsDates', 'musiques', 'bruitages', 'themes'];
+const COUNTED = ['evenementsDates', 'musiques', 'bruitages', 'themes'];
 
 function isAvailable(options, item) {
     if (COUNTED.includes(item)) {

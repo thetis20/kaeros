@@ -5,6 +5,7 @@ const {CETAIT_ICI_FILES} = require('./GetExportOptionsUseCase.js');
 const FORMAT = 'kaeros-export';
 const VERSION = 1;
 const TRACK_KINDS = {musiques: 'musique', bruitages: 'bruitage'};
+const DATED_EVENTS_ENTRY = 'evenements-dates/evenements-dates.json';
 const TRACK_OPTIONAL_FIELDS = ['artiste', 'titre', 'annee', 'datePremiereN1', 'semainesN1'];
 
 class ExportDataUseCase {
@@ -16,8 +17,9 @@ class ExportDataUseCase {
      * @param {string} dataDir cetait-ici data directory
      * @param {() => string} getAppVersion
      * @param {{execute: Function}} [listThemeUseCase]
+     * @param {{getAll: Function}} [datedEventRepository]
      */
-    constructor(exportWorkflowUseCase, listTrackUseCase, listTagUseCase, zipWriter, dataDir, getAppVersion = () => undefined, listThemeUseCase = {execute: async () => []}) {
+    constructor(exportWorkflowUseCase, listTrackUseCase, listTagUseCase, zipWriter, dataDir, getAppVersion = () => undefined, listThemeUseCase = {execute: async () => []}, datedEventRepository = {getAll: () => []}) {
         this.exportWorkflowUseCase = exportWorkflowUseCase;
         this.listTrackUseCase = listTrackUseCase;
         this.listTagUseCase = listTagUseCase;
@@ -25,6 +27,7 @@ class ExportDataUseCase {
         this.dataDir = dataDir;
         this.getAppVersion = getAppVersion;
         this.listThemeUseCase = listThemeUseCase;
+        this.datedEventRepository = datedEventRepository;
     }
 
     /**
@@ -52,6 +55,7 @@ class ExportDataUseCase {
         }
 
         await this._addCetaitIci(items, contents, files);
+        this._addDatedEvents(items, contents, entries);
         const missingTracks = await this._addTracks(items, contents, entries, files);
         await this._addThemes(items, contents, entries, files);
 
@@ -106,6 +110,18 @@ class ExportDataUseCase {
             files.push({source, name: `cetait-ici/${file}`});
             contents[key] = sections[key === 'hits' ? 'musique' : key] || {};
         }
+    }
+
+    _addDatedEvents(items, contents, entries) {
+        if (!items.includes('evenementsDates')) {
+            return;
+        }
+        const events = this.datedEventRepository.getAll();
+        if (events.length === 0) {
+            return;
+        }
+        entries.push({name: DATED_EVENTS_ENTRY, content: JSON.stringify({version: 1, evenements: events})});
+        contents.evenementsDates = {count: events.length};
     }
 
     async _addTracks(items, contents, entries, files) {
@@ -210,5 +226,6 @@ class ExportDataUseCase {
 
 ExportDataUseCase.FORMAT = FORMAT;
 ExportDataUseCase.VERSION = VERSION;
+ExportDataUseCase.DATED_EVENTS_ENTRY = DATED_EVENTS_ENTRY;
 
 module.exports = ExportDataUseCase;

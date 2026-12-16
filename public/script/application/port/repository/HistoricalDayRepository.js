@@ -9,18 +9,9 @@ class HistoricalDayRepository {
     }
 
     /**
-     * @param {string} date YYYY-MM-DD
-     * @returns {{score: number, texte: string}[]}
+     * @returns {{date: string, tmin: number|null, tmax: number|null, resume: string, precipitations: number|null}[]}
      */
-    findEvents(date) {
-        throw new Error("Not implemented");
-    }
-
-    /**
-     * @param {string} date YYYY-MM-DD
-     * @returns {{score: number, titre: string, realisateurs: string}[]}
-     */
-    findFilms(date) {
+    findAllWeather() {
         throw new Error("Not implemented");
     }
 
@@ -33,16 +24,16 @@ class HistoricalDayRepository {
 
     /**
      * @param {string} date YYYY-MM-DD
-     * @returns {{meteo: object|null, evenements: object[], films: object[], hit: {date: string, artiste: string, titre: string}|null}}
+     * @returns {{meteo: object|null, hit: {date: string, artiste: string, titre: string}|null}}
      */
     findEntries(date) {
         throw new Error("Not implemented");
     }
 
     /**
-     * @param {'meteo'|'evenements'|'films'|'hits'} category
+     * @param {'meteo'|'hits'} category
      * @param {string} date YYYY-MM-DD
-     * @param {Array|null} value positional form, null or empty array deletes the entry
+     * @param {Array|null} value positional form, null deletes the entry
      * @returns {object} updated manifest
      */
     writeEntry(category, date, value) {

@@ -468,19 +468,31 @@
   "radioScreen": {
     "title": "Radio",
     "formAdd": "Ajouter un n°1",
-    "formEdit": "Modifier le n°1 de la semaine du {{date}}",
+    "formEdit": "Modifier le n°1 à partir du {{date}}",
     "date": "Semaine à partir du",
-    "week": "Semaine du {{date}}",
-    "confirm": "Supprimer le n°1 de la semaine du {{date}} ?",
+    "semaines": "Nombre de semaines n°1",
+    "week_one": "Semaine à partir du {{date}} · {{count}} semaine n°1",
+    "week_other": "Semaine à partir du {{date}} · {{count}} semaines n°1",
+    "confirm_one": "Supprimer le n°1 à partir du {{date}} ({{count}} semaine) ?",
+    "confirm_other": "Supprimer le n°1 à partir du {{date}} ({{count}} semaines) ?",
+    "linked": "Musique reliée",
     "field": {
+      "track": "Musique reliée",
       "artiste": "Artiste",
       "titre": "Titre"
+    },
+    "trackSelect": {
+      "placeholder": "Rechercher une musique",
+      "empty": "Aucune musique trouvée.",
+      "remove": "Retirer le lien avec {{name}}"
     },
     "error": {
       "artiste": "L'artiste est obligatoire.",
       "titre": "Le titre est obligatoire.",
       "date": "La date doit être comprise entre le 01/01/1965 et aujourd'hui.",
-      "exists": "Cette semaine a déjà un n°1 : modifiez-le dans la liste."
+      "semaines": "Le nombre de semaines doit être un entier supérieur ou égal à 1.",
+      "futur": "La dernière semaine ne peut pas dépasser aujourd'hui.",
+      "conflit": "Ces semaines chevauchent le n°1 « {{artiste}} — {{titre}} » à partir du {{date}}."
     }
   },
   "musique": {
@@ -500,15 +512,11 @@
         "name": "Le nom est obligatoire.",
         "src": "Un fichier audio est obligatoire.",
         "startOffset": "Le point de départ doit être une durée positive (millisecondes entières).",
-        "annee": "L’année doit être un entier entre 1900 et 2100.",
-        "semainesN1": "Le nombre de semaines doit être un entier supérieur ou égal à 1.",
-        "datePremiereN1": "La date doit être au format AAAA-MM-JJ."
+        "annee": "L’année doit être un entier entre 1900 et 2100."
       },
       "artiste": "Artiste",
       "titre": "Titre",
-      "annee": "Année",
-      "datePremiereN1": "1re semaine n°1",
-      "semainesN1": "Semaines n°1"
+      "annee": "Année"
     },
     "edit": "Modifier",
     "remove": "Supprimer",

@@ -24,8 +24,6 @@ class CreateTrackUseCase {
             artiste: track.artiste,
             titre: track.titre,
             annee: track.annee,
-            datePremiereN1: track.datePremiereN1,
-            semainesN1: track.semainesN1,
         });
         await this.trackRepository.create(newTrack);
 

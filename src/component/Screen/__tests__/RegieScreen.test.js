@@ -1,5 +1,5 @@
 import '../../../lib/i18n';
-import {act, render, screen, fireEvent} from '@testing-library/react';
+import {act, render, screen, fireEvent, waitFor} from '@testing-library/react';
 import RegieScreen from '../RegieScreen';
 
 describe('RegieScreen', () => {
@@ -183,6 +183,10 @@ describe('RegieScreen À cette date tab', () => {
             workflowFetch: jest.fn(), sessionPlay: jest.fn(), trackFetch: jest.fn(), trackChange: jest.fn(), tagFetch: jest.fn(),
             historicalDayFetch: jest.fn().mockResolvedValue({date: '1991-12-01', meteo: null, radio: null}),
             datedEventsForDate: jest.fn().mockResolvedValue({date: '1991-12-01', enCours: [], bientot: [], avant: []}),
+            numberOneRunsFetch: jest.fn().mockResolvedValue([
+                {date: '1985-04-20', artiste: 'A', titre: 'Ancien', semaines: 2, trackId: 't1'},
+                {date: '2010-05-01', artiste: 'B', titre: 'Récent', semaines: 1, trackId: null},
+            ]),
         };
         delete window.session;
     });
@@ -191,17 +195,18 @@ describe('RegieScreen À cette date tab', () => {
         render(<RegieScreen/>);
         act(() => {
             document.dispatchEvent(new CustomEvent('track-onchange', {detail: [
-                {id: 't1', kind: 'musique', name: 'Ancien', datePremiereN1: '1985-04-20', src: '/tmp/t1.mp3', tags: []},
-                {id: 't2', kind: 'musique', name: 'Récent', datePremiereN1: '2010-05-01', src: '/tmp/t2.mp3', tags: []},
+                {id: 't1', kind: 'musique', name: 'Ancien', artiste: 'Autre', titre: 'Autre titre', src: '/tmp/t1.mp3', tags: []},
+                {id: 't2', kind: 'musique', name: 'Récent', artiste: 'B', titre: 'Récent', src: '/tmp/t2.mp3', tags: []},
             ]}));
         });
-        expect(screen.getByText('Récent')).toBeVisible();
+        await waitFor(() => expect(window.electronAPI.numberOneRunsFetch).toHaveBeenCalled());
+        expect(await screen.findByText(/B — Récent/)).toBeVisible();
 
         fireEvent.click(screen.getByRole('button', {name: 'À cette date'}));
         fireEvent.change(screen.getByLabelText('Date'), {target: {value: '1991-12-01'}});
         fireEvent.click(screen.getByRole('button', {name: 'Musique'}));
-        expect(screen.getByText('Ancien')).toBeVisible();
-        expect(screen.queryByText('Récent')).toBeNull();
+        expect(screen.getByText(/Autre — Autre titre/)).toBeVisible();
+        expect(screen.queryByText(/B — Récent/)).toBeNull();
 
         fireEvent.click(screen.getByRole('button', {name: 'À cette date'}));
 

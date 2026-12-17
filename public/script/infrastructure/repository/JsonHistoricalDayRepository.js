@@ -40,7 +40,7 @@ class JsonHistoricalDayRepository extends HistoricalDayRepository {
         if (!this.cache.numerosUn) {
             this.cache.numerosUn = Object.entries(this.load('musique.json'))
                 .filter(([, entry]) => Array.isArray(entry))
-                .map(([date, [artiste, titre]]) => ({date, artiste, titre}))
+                .map(([date, [artiste, titre, trackId]]) => ({date, artiste, titre, trackId: typeof trackId === 'string' ? trackId : null}))
                 .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
         }
         return this.cache.numerosUn;
@@ -59,15 +59,21 @@ class JsonHistoricalDayRepository extends HistoricalDayRepository {
     }
 
     writeEntry(category, date, value) {
+        return this.writeEntries(category, {[date]: value});
+    }
+
+    writeEntries(category, changes) {
         const fileName = CETAIT_ICI_FILES[category];
         if (!fileName) {
             throw new Error(`Unknown category: ${category}`);
         }
         const data = {...this.load(fileName)};
-        if (value === null || value === undefined) {
-            delete data[date];
-        } else {
-            data[date] = value;
+        for (const [date, value] of Object.entries(changes)) {
+            if (value === null || value === undefined) {
+                delete data[date];
+            } else {
+                data[date] = value;
+            }
         }
         const sorted = Object.fromEntries(Object.entries(data).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 

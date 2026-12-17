@@ -69,8 +69,8 @@ describe('ValidTrackUseCase', () => {
         });
 
         it('coerces numeric strings and trims texts', () => {
-            const track = validTrackUseCase.execute({...base(), artiste: '  Sheila ', titre: ' Titre', annee: '1965', semainesN1: '14', datePremiereN1: '1965-08-07'});
-            expect(track).toMatchObject({artiste: 'Sheila', titre: 'Titre', annee: 1965, semainesN1: 14, datePremiereN1: '1965-08-07'});
+            const track = validTrackUseCase.execute({...base(), artiste: '  Sheila ', titre: ' Titre', annee: '1965'});
+            expect(track).toMatchObject({artiste: 'Sheila', titre: 'Titre', annee: 1965});
         });
 
         it('removes empty or null music fields', () => {
@@ -85,13 +85,10 @@ describe('ValidTrackUseCase', () => {
             expect(() => validTrackUseCase.execute({...base(), annee: 1990.5})).toThrow('Invalid track year');
         });
 
-        it('rejects invalid weeks', () => {
-            expect(() => validTrackUseCase.execute({...base(), semainesN1: 0})).toThrow('Invalid track weeks');
-            expect(() => validTrackUseCase.execute({...base(), semainesN1: 1.5})).toThrow('Invalid track weeks');
-        });
-
-        it('rejects a malformed date', () => {
-            expect(() => validTrackUseCase.execute({...base(), datePremiereN1: '07/08/1965'})).toThrow('Invalid track date');
+        it('always drops the removed first-week and weeks fields without validating them', () => {
+            const track = validTrackUseCase.execute({...base(), semainesN1: 0, datePremiereN1: '07/08/1965'});
+            expect(track).not.toHaveProperty('semainesN1');
+            expect(track).not.toHaveProperty('datePremiereN1');
         });
     });
 });

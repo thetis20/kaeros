@@ -6,7 +6,7 @@ const FORMAT = 'kaeros-export';
 const VERSION = 1;
 const TRACK_KINDS = {musiques: 'musique', bruitages: 'bruitage'};
 const DATED_EVENTS_ENTRY = 'evenements-dates/evenements-dates.json';
-const TRACK_OPTIONAL_FIELDS = ['artiste', 'titre', 'annee', 'datePremiereN1', 'semainesN1'];
+const TRACK_OPTIONAL_FIELDS = ['artiste', 'titre', 'annee'];
 
 class ExportDataUseCase {
     /**

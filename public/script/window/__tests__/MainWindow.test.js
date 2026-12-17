@@ -23,6 +23,8 @@ jest.mock('../../infrastructure/useCase.js', () => ({
     getHistoricalDataStatusUseCase: {execute: jest.fn()},
     getHistoricalEntriesUseCase: {execute: jest.fn()},
     saveHistoricalEntryUseCase: {execute: jest.fn()},
+    saveNumberOneRunUseCase: {execute: jest.fn()},
+    listNumberOneRunsUseCase: {execute: jest.fn()},
     listHistoricalEntriesUseCase: {execute: jest.fn()},
     getEventsForDateUseCase: {execute: jest.fn()},
     listDatedEventsUseCase: {execute: jest.fn()},
@@ -446,6 +448,34 @@ describe('MainWindow historical-entries IPC channels', () => {
         expect(mw.window.webContents.send).not.toHaveBeenCalled();
     });
 
+    it('number-one-run-save notifies the renderer with the manifest and returns the result', () => {
+        const result = {manifest: {format: 'kaeros-cetait-ici'}};
+        const payload = {date: '2000-01-03', value: null};
+        useCases.saveNumberOneRunUseCase.execute.mockReturnValue(result);
+        const {mw, handler} = handlerFor('number-one-run-save');
+
+        expect(handler({}, payload)).toBe(result);
+        expect(useCases.saveNumberOneRunUseCase.execute).toHaveBeenCalledWith(payload);
+        expect(mw.window.webContents.send).toHaveBeenCalledWith('historical-data-onchange', result.manifest);
+    });
+
+    it('number-one-runs-fetch returns the runs', () => {
+        const runs = [{date: '2000-01-03', artiste: 'A', titre: 'X', semaines: 1, trackId: null}];
+        useCases.listNumberOneRunsUseCase.execute.mockReturnValue(runs);
+        const {handler} = handlerFor('number-one-runs-fetch');
+
+        expect(handler({})).toBe(runs);
+    });
+
+    it('number-one-run-save does not notify on a conflict', () => {
+        const result = {conflict: {date: '2000-01-03', artiste: 'A', titre: 'X'}};
+        useCases.saveNumberOneRunUseCase.execute.mockReturnValue(result);
+        const {mw, handler} = handlerFor('number-one-run-save');
+
+        expect(handler({}, {})).toBe(result);
+        expect(mw.window.webContents.send).not.toHaveBeenCalled();
+    });
+
     it('removes both handlers when the window is closed', () => {
         const {BrowserWindow} = require('electron');
         let closedCallback;
@@ -462,6 +492,8 @@ describe('MainWindow historical-entries IPC channels', () => {
 
         expect(ipcMain.removeHandler).toHaveBeenCalledWith('historical-entries-fetch');
         expect(ipcMain.removeHandler).toHaveBeenCalledWith('historical-entries-save');
+        expect(ipcMain.removeHandler).toHaveBeenCalledWith('number-one-run-save');
+        expect(ipcMain.removeHandler).toHaveBeenCalledWith('number-one-runs-fetch');
     });
 });
 

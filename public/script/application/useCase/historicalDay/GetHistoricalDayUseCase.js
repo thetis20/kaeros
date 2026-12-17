@@ -46,6 +46,7 @@ class GetHistoricalDayUseCase {
         while (start > 0 && sameSong(entries[start - 1], current)) {
             start--;
         }
+        const trackId = entries.slice(start, index + 1).find((entry) => entry.trackId)?.trackId ?? null;
 
         const precedents = [];
         const seen = [current];
@@ -56,7 +57,7 @@ class GetHistoricalDayUseCase {
             }
             if (!seen.some((other) => sameSong(other, entry))) {
                 seen.push(entry);
-                precedents.push({artiste: entry.artiste, titre: entry.titre});
+                precedents.push({artiste: entry.artiste, titre: entry.titre, trackId: entry.trackId ?? null});
             }
         }
 
@@ -66,6 +67,7 @@ class GetHistoricalDayUseCase {
                 titre: current.titre,
                 depuis: entries[start].date,
                 semaines: index - start + 1,
+                trackId,
             },
             precedents,
         };

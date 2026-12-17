@@ -353,7 +353,7 @@ describe('TrackScreen', () => {
         it('shows the music fields on the musique page and not on the bruitages page', () => {
             const {unmount} = render(<TrackScreen kind="musique"/>);
             expect(screen.getByLabelText('Artiste')).toBeTruthy();
-            expect(screen.getByLabelText('1re semaine n°1')).toBeTruthy();
+            expect(screen.getByLabelText('Année')).toBeTruthy();
             expect(screen.queryByRole('radio')).toBeNull();
             unmount();
 
@@ -421,11 +421,35 @@ describe('TrackScreen', () => {
             expect(window.electronAPI.trackSave).toHaveBeenCalledWith(expect.objectContaining({kind: 'bruitage', tags: []}));
         });
 
-        it('renders the track label with artiste, titre, year and weeks', () => {
+        it('renders the track label with artiste, titre, year and weeks computed from the number one runs', async () => {
+            window.electronAPI.numberOneRunsFetch = jest.fn().mockResolvedValue([
+                {date: '1985-04-20', artiste: 'Goldman', titre: 'Je te donne', semaines: 2, trackId: null},
+                {date: '1985-07-06', artiste: 'Goldman', titre: 'Je te donne', semaines: 1, trackId: 't1'},
+            ]);
             render(<TrackScreen kind="musique"/>);
-            seedTracks([{id: 't1', kind: 'musique', name: 'x', artiste: 'Goldman', titre: 'Je te donne', annee: 1985, semainesN1: 3, src: '/a.mp3', tags: ['tag1']}]);
+            seedTracks([{id: 't1', kind: 'musique', name: 'x', artiste: 'Goldman', titre: 'Je te donne', annee: 1985, src: '/a.mp3', tags: ['tag1']}]);
 
-            expect(screen.getByText('Goldman — Je te donne · 1985 · 3 sem. n°1')).toBeTruthy();
+            expect(await screen.findByText('Goldman — Je te donne · 1985 · 3 sem. n°1')).toBeTruthy();
+        });
+
+        it('does not show the number one fields and edits from the raw track without sending derived fields', async () => {
+            window.electronAPI.numberOneRunsFetch = jest.fn().mockResolvedValue([
+                {date: '1985-04-20', artiste: 'Goldman', titre: 'Je te donne', semaines: 3, trackId: 't1'},
+            ]);
+            render(<TrackScreen kind="musique"/>);
+            seedTracks([{id: 't1', kind: 'musique', name: 'x', artiste: 'Goldman', titre: 'Je te donne', annee: 1985, src: '/a.mp3', tags: []}]);
+            await screen.findByText(/3 sem\. n°1/);
+
+            expect(screen.queryByLabelText('1re semaine n°1')).toBeNull();
+            expect(screen.queryByLabelText('Semaines n°1')).toBeNull();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Modifier'}));
+            fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+
+            const payload = window.electronAPI.trackSave.mock.calls[0][0];
+            expect(payload.id).toBe('t1');
+            expect(payload).not.toHaveProperty('datePremiereN1');
+            expect(payload).not.toHaveProperty('semainesN1');
         });
 
         it('saves kind and music fields for a musique', () => {
@@ -435,12 +459,10 @@ describe('TrackScreen', () => {
             fireEvent.change(screen.getByLabelText('Artiste'), {target: {value: 'Goldman'}});
             fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'Je te donne'}});
             fireEvent.change(screen.getByLabelText('Année'), {target: {value: '1985'}});
-            fireEvent.change(screen.getByLabelText('1re semaine n°1'), {target: {value: '1985-04-20'}});
-            fireEvent.change(screen.getByLabelText('Semaines n°1'), {target: {value: '3'}});
             fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
 
             expect(window.electronAPI.trackSave).toHaveBeenCalledWith(expect.objectContaining({
-                kind: 'musique', artiste: 'Goldman', titre: 'Je te donne', annee: 1985, datePremiereN1: '1985-04-20', semainesN1: 3,
+                kind: 'musique', artiste: 'Goldman', titre: 'Je te donne', annee: 1985,
             }));
         });
 
@@ -449,11 +471,9 @@ describe('TrackScreen', () => {
             seedTags(TAGS);
             fillBasics();
             fireEvent.change(screen.getByLabelText('Année'), {target: {value: '1800'}});
-            fireEvent.change(screen.getByLabelText('Semaines n°1'), {target: {value: '0'}});
             fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
 
             expect(screen.getByText('L’année doit être un entier entre 1900 et 2100.')).toBeTruthy();
-            expect(screen.getByText('Le nombre de semaines doit être un entier supérieur ou égal à 1.')).toBeTruthy();
             expect(window.electronAPI.trackSave).not.toHaveBeenCalled();
         });
 

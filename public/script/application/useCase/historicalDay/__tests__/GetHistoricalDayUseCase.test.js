@@ -41,8 +41,8 @@ describe('GetHistoricalDayUseCase', () => {
             repository.findNumerosUn.mockReturnValue(run);
 
             expect(useCase.execute('1979-03-03').radio).toEqual({
-                actuel: {artiste: 'Sardou', titre: helene, depuis: '1979-02-24', semaines: 2},
-                precedents: [{artiste: 'Orchestre', titre: 'Valses'}],
+                actuel: {artiste: 'Sardou', titre: helene, depuis: '1979-02-24', semaines: 2, trackId: null},
+                precedents: [{artiste: 'Orchestre', titre: 'Valses', trackId: null}],
             });
         });
 
@@ -53,8 +53,8 @@ describe('GetHistoricalDayUseCase', () => {
             ]);
 
             expect(useCase.execute('1979-01-10').radio).toEqual({
-                actuel: {artiste: 'A', titre: 'Now', depuis: '1978-12-23', semaines: 3},
-                precedents: [{artiste: 'B', titre: 'Mid'}, {artiste: 'C', titre: 'Old'}],
+                actuel: {artiste: 'A', titre: 'Now', depuis: '1978-12-23', semaines: 3, trackId: null},
+                precedents: [{artiste: 'B', titre: 'Mid', trackId: null}, {artiste: 'C', titre: 'Old', trackId: null}],
             });
         });
 
@@ -62,7 +62,21 @@ describe('GetHistoricalDayUseCase', () => {
             repository.findNumerosUn.mockReturnValue(run);
 
             expect(useCase.execute('1979-01-15').radio.actuel).toEqual({
-                artiste: 'Sardou', titre: helene, depuis: '1979-01-06', semaines: 2,
+                artiste: 'Sardou', titre: helene, depuis: '1979-01-06', semaines: 2, trackId: null,
+            });
+        });
+
+        it('takes the first track link of the current run and the link of previous songs', () => {
+            repository.findNumerosUn.mockReturnValue([
+                {...song('1979-01-06', 'Prev', 'Song'), trackId: 'prev-id'},
+                song('1979-01-13', 'Now', 'Song'),
+                {...song('1979-01-20', 'Now', 'Song'), trackId: 'now-id'},
+                {...song('1979-01-27', 'Now', 'Song'), trackId: 'other-id'},
+            ]);
+
+            expect(useCase.execute('1979-01-27').radio).toEqual({
+                actuel: {artiste: 'Now', titre: 'Song', depuis: '1979-01-13', semaines: 3, trackId: 'now-id'},
+                precedents: [{artiste: 'Prev', titre: 'Song', trackId: 'prev-id'}],
             });
         });
 
@@ -84,9 +98,9 @@ describe('GetHistoricalDayUseCase', () => {
                 song('1979-01-06', 'Old', 'Gone'), song('1979-04-07', 'Prev', 'Kept'), song('1979-04-14', 'Now', 'Song'),
             ]);
 
-            expect(useCase.execute('1979-04-14').radio.precedents).toEqual([{artiste: 'Prev', titre: 'Kept'}]);
+            expect(useCase.execute('1979-04-14').radio.precedents).toEqual([{artiste: 'Prev', titre: 'Kept', trackId: null}]);
             repository.findNumerosUn.mockReturnValue([song('1979-01-12', 'Old', 'Edge'), song('1979-04-14', 'Now', 'Song')]);
-            expect(useCase.execute('1979-04-14').radio.precedents).toEqual([{artiste: 'Old', titre: 'Edge'}]);
+            expect(useCase.execute('1979-04-14').radio.precedents).toEqual([{artiste: 'Old', titre: 'Edge', trackId: null}]);
             repository.findNumerosUn.mockReturnValue([song('1979-01-11', 'Old', 'Edge'), song('1979-04-14', 'Now', 'Song')]);
             expect(useCase.execute('1979-04-14').radio.precedents).toEqual([]);
         });

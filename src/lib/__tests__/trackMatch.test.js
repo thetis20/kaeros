@@ -41,3 +41,21 @@ describe('findTrackForHit', () => {
         expect(findTrackForHit(tracks, { artiste: 'A', titre: 'Titre' })).toBeNull();
     });
 });
+
+describe('findTrackForHit with trackId', () => {
+    it('prefers the linked track over artiste and titre', () => {
+        const tracks = [m('a', 'Eux', 'Titre'), m('b', 'Autre', 'Autre titre')];
+        expect(findTrackForHit(tracks, { artiste: 'Eux', titre: 'Titre', trackId: 'b' })).toBe(tracks[1]);
+    });
+
+    it('falls back when the linked track no longer exists', () => {
+        const tracks = [m('a', 'Eux', 'Titre')];
+        expect(findTrackForHit(tracks, { artiste: 'Eux', titre: 'Titre', trackId: 'gone' })).toBe(tracks[0]);
+    });
+
+    it('ignores a link to a bruitage and treats a missing kind as musique', () => {
+        const tracks = [m('a', 'Eux', 'Titre'), m('fx', 'X', 'Y', 'bruitage'), { id: 'legacy', name: 'l' }];
+        expect(findTrackForHit(tracks, { artiste: 'Eux', titre: 'Titre', trackId: 'fx' })).toBe(tracks[0]);
+        expect(findTrackForHit(tracks, { artiste: 'Z', titre: 'Z', trackId: 'legacy' })).toBe(tracks[2]);
+    });
+});

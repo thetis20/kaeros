@@ -34,25 +34,13 @@ describe('SaveHistoricalEntryUseCase', () => {
         expect(repository.writeEntry).not.toHaveBeenCalled();
     });
 
-    it.each([
-        ['hits', {artiste: 'a', titre: ''}],
-        ['hits', {artiste: '', titre: 'a'}],
-    ])('rejects invalid %s value %j', (category, value) => {
-        expect(() => save(category, value)).toThrow('Invalid');
-    });
-
-    it('converts a hit', () => {
-        save('hits', {artiste: ' A ', titre: 'T'});
-        expect(repository.writeEntry).toHaveBeenCalledWith('hits', '2020-05-10', ['A', 'T']);
-    });
-
     it('passes null as a deletion', () => {
         save('meteo', null);
 
         expect(repository.writeEntry).toHaveBeenCalledWith('meteo', '2020-05-10', null);
     });
 
-    it.each(['nope', 'evenements', 'films'])('rejects the category %s', (category) => {
+    it.each(['nope', 'evenements', 'films', 'hits'])('rejects the category %s', (category) => {
         expect(() => save(category, null)).toThrow('Invalid category');
     });
 

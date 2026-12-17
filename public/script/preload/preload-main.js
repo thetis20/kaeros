@@ -101,6 +101,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     historicalDayFetch: (date) => ipcRenderer.invoke('historical-day-fetch', date),
     historicalEntriesFetch: (date) => ipcRenderer.invoke('historical-entries-fetch', date),
     historicalEntriesSave: (payload) => ipcRenderer.invoke('historical-entries-save', payload),
+    numberOneRunSave: (payload) => ipcRenderer.invoke('number-one-run-save', payload),
+    numberOneRunsFetch: () => ipcRenderer.invoke('number-one-runs-fetch'),
     historicalEntriesList: (params) => ipcRenderer.invoke('historical-entries-list', params),
     datedEventsForDate: (date) => ipcRenderer.invoke('dated-events-for-date', date),
     datedEventsList: (params) => ipcRenderer.invoke('dated-events-list', params),

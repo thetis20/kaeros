@@ -51,7 +51,10 @@ describe('CreateTrackUseCase', () => {
 
         const result = await createTrackUseCase.execute({name: 'A — B', src: '/tmp/t.mp3', tags: ['tag1'], kind: 'musique', artiste: 'A', titre: 'B', annee: '1999', datePremiereN1: '1999-01-02', semainesN1: 3});
 
-        expect(result).toMatchObject({kind: 'musique', artiste: 'A', titre: 'B', annee: 1999, datePremiereN1: '1999-01-02', semainesN1: 3});
+        expect(result).not.toHaveProperty('datePremiereN1');
+        expect(result).not.toHaveProperty('semainesN1');
+
+        expect(result).toMatchObject({kind: 'musique', artiste: 'A', titre: 'B', annee: 1999});
         expect(repository.created).toEqual([result]);
     });
 

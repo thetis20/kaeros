@@ -1,13 +1,22 @@
 const {normalizeText, queryWords, matchesWords, paginate, parseYear} = require('../datedEvent/listing.js');
+const {groupRuns} = require('./numberOneRuns.js');
+
+const yearOf = (date) => Number(date.slice(0, 4));
 
 const CATEGORIES = {
     meteo: {
         load: (repository) => repository.findAllWeather(),
+        items: (entries) => entries,
+        output: (item) => item,
         text: ({date, resume}) => `${date} ${resume}`,
+        years: ({date}) => [yearOf(date)],
     },
     hits: {
         load: (repository) => repository.findNumerosUn(),
-        text: ({date, artiste, titre}) => `${date} ${artiste} ${titre}`,
+        items: (entries) => groupRuns(entries),
+        output: ({date, fin, artiste, titre, semaines, trackId}) => ({date, fin, artiste, titre, semaines, trackId}),
+        text: ({dates, artiste, titre}) => `${dates.join(' ')} ${artiste} ${titre}`,
+        years: ({dates}) => dates.map(yearOf),
     },
 };
 
@@ -28,25 +37,31 @@ class ListHistoricalEntriesUseCase {
         if (!Object.prototype.hasOwnProperty.call(CATEGORIES, category)) {
             throw new Error(`Invalid category: ${category}`);
         }
-        const {sorted, haystacks, years} = this.index(category);
+        const {sorted, years} = this.index(category);
         const wantedYear = parseYear(year);
         const words = queryWords(query);
 
         const filtered = sorted.filter((entry) =>
-            (wantedYear === null || entry.date.startsWith(`${wantedYear}-`))
-            && (words.length === 0 || matchesWords(haystacks.get(entry), words)));
+            (wantedYear === null || entry.years.has(wantedYear))
+            && (words.length === 0 || matchesWords(entry.haystack, words)));
 
-        return {...paginate(filtered, page), years};
+        return {...paginate(filtered.map(({item}) => item), page), years};
     }
 
     index(category) {
         const entries = CATEGORIES[category].load(this.historicalDayRepository);
         let entry = this.indexed.get(entries);
         if (!entry) {
-            const sorted = [...entries].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-            const haystacks = new Map(sorted.map((item) => [item, normalizeText(CATEGORIES[category].text(item))]));
-            const years = [...new Set(sorted.map(({date}) => Number(date.slice(0, 4))))].sort((a, b) => b - a);
-            entry = {sorted, haystacks, years};
+            const {items, output, text, years: yearsOf} = CATEGORIES[category];
+            const sorted = items(entries)
+                .map((item) => ({
+                    item: output(item),
+                    haystack: normalizeText(text(item)),
+                    years: new Set(yearsOf(item)),
+                }))
+                .sort((a, b) => (a.item.date < b.item.date ? 1 : a.item.date > b.item.date ? -1 : 0));
+            const years = [...new Set(sorted.flatMap(({years: entryYears}) => [...entryYears]))].sort((a, b) => b - a);
+            entry = {sorted, years};
             this.indexed.set(entries, entry);
         }
         return entry;

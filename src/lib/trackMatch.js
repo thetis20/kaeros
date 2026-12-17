@@ -1,4 +1,4 @@
-function normalize(value) {
+export function normalize(value) {
     return String(value ?? '')
         .toLowerCase()
         .normalize('NFD')
@@ -10,7 +10,11 @@ function normalize(value) {
         .trim();
 }
 
-export function findTrackForHit(tracks, { artiste, titre }) {
+export function findTrackForHit(tracks, { artiste, titre, trackId }) {
+    if (trackId) {
+        const linked = (tracks ?? []).find((track) => track.id === trackId);
+        if (linked && (linked.kind ?? 'musique') === 'musique') return linked;
+    }
     const wantedTitre = normalize(titre);
     if (!wantedTitre) return null;
     const wantedArtiste = normalize(artiste);

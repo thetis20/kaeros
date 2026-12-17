@@ -27,7 +27,7 @@ describe('kaeros-export round trip with real zip adapters', () => {
         const srcData = path.join(base, 'src-cetait-ici');
         await fs.mkdir(srcData);
         await fs.writeFile(path.join(srcData, 'meteo-angers.json'), '{"1970-01-01":[1,2,"x"]}');
-        await fs.writeFile(path.join(srcData, 'musique.json'), '{"1980-01-01":["A","B"]}');
+        await fs.writeFile(path.join(srcData, 'musique.json'), '{"1980-01-01":["A","B","m1"],"1980-01-08":["A","B","m1"],"1980-01-15":["C","D"]}');
         await fs.writeFile(path.join(srcData, 'manifest.json'), JSON.stringify({
             format: 'kaeros-cetait-ici', version: 1,
             meteo: {debut: '1970-01-01', fin: '1970-01-02'},
@@ -101,6 +101,9 @@ describe('kaeros-export round trip with real zip adapters', () => {
             tracks: {created: 2, updated: 0, missing: 0, invalid: 0},
         }});
         expect(await fs.readFile(path.join(dstData, 'meteo-angers.json'), 'utf8')).toBe('{"1970-01-01":[1,2,"x"]}');
+        expect(JSON.parse(await fs.readFile(path.join(dstData, 'musique.json'), 'utf8'))).toEqual({
+            '1980-01-01': ['A', 'B', 'm1'], '1980-01-08': ['A', 'B', 'm1'], '1980-01-15': ['C', 'D'],
+        });
         expect(await fs.readdir(dstData)).not.toContain('evenements.json');
         expect(JSON.parse(await fs.readFile(path.join(dstData, 'manifest.json'), 'utf8'))).toMatchObject({
             meteo: {debut: '1970-01-01', fin: '1970-01-02'},
@@ -109,6 +112,7 @@ describe('kaeros-export round trip with real zip adapters', () => {
         expect(tracks.map((t) => t.id).sort()).toEqual(['b1', 'm1']);
         const song = tracks.find((t) => t.id === 'm1');
         expect(song).toMatchObject({name: 'A — B', kind: 'musique', startOffsetMs: 50, artiste: 'A', titre: 'B', annee: 1999});
+        expect(song).not.toHaveProperty('datePremiereN1');
         expect(await fs.readFile(song.src)).toEqual(Buffer.from([1, 2, 3]));
         expect(tags.map((t) => t.name)).toEqual(['Jazz']);
         expect(song.tags).toEqual([tags[0].id]);

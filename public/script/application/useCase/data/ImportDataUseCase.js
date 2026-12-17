@@ -13,7 +13,7 @@ const VERSION = 1;
 const MANIFEST_FILE = 'manifest.json';
 // Older archives hold events and films per day: they are copied, then converted to dated events.
 const IMPORTABLE_FILES = {...CETAIT_ICI_FILES, evenements: 'evenements.json', films: 'films.json'};
-const TRACK_OPTIONAL_FIELDS = ['artiste', 'titre', 'annee', 'datePremiereN1', 'semainesN1'];
+const TRACK_OPTIONAL_FIELDS = ['artiste', 'titre', 'annee'];
 const LEGACY_TAG_KEYS = ['musique', 'bruitage'];
 const DATED_EVENTS_ENTRY = path.join('evenements-dates', 'evenements-dates.json');
 const SAFE_ID = /^[A-Za-z0-9_-]+$/;

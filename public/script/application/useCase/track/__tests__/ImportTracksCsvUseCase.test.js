@@ -41,10 +41,10 @@ describe('ImportTracksCsvUseCase', () => {
             artiste: 'Artist, The',
             titre: 'Say "hi"',
             annee: 1965,
-            datePremiereN1: '1965-08-07',
-            semainesN1: 14,
             startOffsetMs: 0,
         });
+        expect(trackRepository.tracks[0]).not.toHaveProperty('datePremiereN1');
+        expect(trackRepository.tracks[0]).not.toHaveProperty('semainesN1');
     });
 
     it('handles CRLF, BOM and a trailing empty line', async () => {
@@ -67,9 +67,19 @@ describe('ImportTracksCsvUseCase', () => {
         expect(result).toEqual({ok: true, created: 0, updated: 1, missing: 0, invalid: 0});
         expect(trackRepository.tracks).toHaveLength(1);
         expect(trackRepository.tracks[0]).toMatchObject({
-            tags: ['custom'], startOffsetMs: 500, createdAt, kind: 'musique', name: 'A — B', artiste: 'A', semainesN1: 3,
+            tags: ['custom'], startOffsetMs: 500, createdAt, kind: 'musique', name: 'A — B', artiste: 'A',
         });
         expect(trackRepository.tracks[0].updatedAt.getTime()).toBeGreaterThan(createdAt.getTime());
+    });
+
+    it('ignores the removed first-week and weeks columns even when malformed', async () => {
+        const {useCase, trackRepository} = setup({
+            files: {[CSV_PATH]: csv('u1,1965,A,B,bad-date,-3,,mp3/u1.mp3')},
+        });
+
+        expect(await useCase.execute(CSV_PATH)).toEqual({ok: true, created: 1, updated: 0, missing: 0, invalid: 0});
+        expect(trackRepository.tracks[0]).not.toHaveProperty('datePremiereN1');
+        expect(trackRepository.tracks[0]).not.toHaveProperty('semainesN1');
     });
 
     it('counts rows whose mp3 is missing', async () => {
@@ -98,7 +108,7 @@ describe('ImportTracksCsvUseCase', () => {
         const {useCase, trackRepository} = setup({
             files: {[CSV_PATH]: csv(
                 'u1,1500,A,B,1965-08-07,1,,mp3/u1.mp3',
-                'u2,1965,A,B,bad-date,1,,mp3/u2.mp3',
+                'u2,2500,A,B,1965-08-07,1,,mp3/u2.mp3',
                 'u3,1965,A,B,1965-08-07,1,,mp3/u3.mp3',
             )},
         });

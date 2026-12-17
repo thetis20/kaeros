@@ -1,5 +1,5 @@
 import 'react';
-import {useState} from 'react';
+import {useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import useWorkflows from '../Hook/useWorkflows';
 import useSession from '../Hook/useSession';
@@ -8,6 +8,8 @@ import useTracks from '../Hook/useTracks';
 import useTags from '../Hook/useTags';
 import useHistoricalDay from '../Hook/useHistoricalDay';
 import useHistoricalDataStatus from '../Hook/useHistoricalDataStatus';
+import useNumberOneRuns from '../Hook/useNumberOneRuns';
+import {withNumberOnes} from '../../lib/numberOnes';
 import useAudioOutputs from '../Hook/useAudioOutputs';
 import useCuePreview from '../Hook/useCuePreview';
 import moment from 'moment';
@@ -45,7 +47,9 @@ function RegieScreen({onPlay, checking}) {
     const workflows = useWorkflows();
     const session = useSession();
     const audios = useAudios();
-    const tracks = useTracks();
+    const rawTracks = useTracks();
+    const numberOneRuns = useNumberOneRuns();
+    const tracks = useMemo(() => withNumberOnes(rawTracks, numberOneRuns), [rawTracks, numberOneRuns]);
     const tags = useTags();
     const [activeTab, setActiveTab] = useState(session ? 'session' : 'music');
     const [selectedDate, setSelectedDate] = useState(() => moment().format('YYYY-MM-DD'));

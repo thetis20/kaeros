@@ -29,6 +29,8 @@ const {
     getHistoricalDataStatusUseCase,
     getHistoricalEntriesUseCase,
     saveHistoricalEntryUseCase,
+    saveNumberOneRunUseCase,
+    listNumberOneRunsUseCase,
     listHistoricalEntriesUseCase,
     getEventsForDateUseCase,
     listDatedEventsUseCase,
@@ -113,6 +115,8 @@ class MainWindow {
             ipcMain.removeHandler('historical-data-status')
             ipcMain.removeHandler('historical-entries-fetch')
             ipcMain.removeHandler('historical-entries-save')
+            ipcMain.removeHandler('number-one-run-save')
+            ipcMain.removeHandler('number-one-runs-fetch')
             ipcMain.removeHandler('historical-entries-list')
             ipcMain.removeHandler('dated-events-for-date')
             ipcMain.removeHandler('dated-events-list')
@@ -151,6 +155,14 @@ class MainWindow {
             this.window?.webContents.send('historical-data-onchange', manifest);
             return manifest;
         })
+        ipcMain.handle('number-one-run-save', (event, payload) => {
+            const result = saveNumberOneRunUseCase.execute(payload);
+            if (!result.conflict) {
+                this.window?.webContents.send('historical-data-onchange', result.manifest);
+            }
+            return result;
+        })
+        ipcMain.handle('number-one-runs-fetch', () => listNumberOneRunsUseCase.execute())
         ipcMain.handle('historical-entries-list', (event, params) => listHistoricalEntriesUseCase.execute(params))
         ipcMain.handle('dated-events-for-date', (event, date) => getEventsForDateUseCase.execute(date))
         ipcMain.handle('dated-events-list', (event, params) => listDatedEventsUseCase.execute(params))

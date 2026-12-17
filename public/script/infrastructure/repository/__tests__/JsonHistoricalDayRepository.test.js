@@ -32,10 +32,20 @@ describe('JsonHistoricalDayRepository', () => {
 
     it('finds the weekly number ones sorted by date', () => {
         expect(new JsonHistoricalDayRepository(fixtures).findNumerosUn()).toEqual([
-            {date: '1969-12-27', artiste: 'Artiste A', titre: 'Titre A'},
-            {date: '1970-01-03', artiste: 'Artiste A', titre: 'Titre A'},
-            {date: '1970-01-10', artiste: 'Artiste B', titre: 'Titre B'},
+            {date: '1969-12-27', artiste: 'Artiste A', titre: 'Titre A', trackId: null},
+            {date: '1970-01-03', artiste: 'Artiste A', titre: 'Titre A', trackId: null},
+            {date: '1970-01-10', artiste: 'Artiste B', titre: 'Titre B', trackId: null},
         ]);
+    });
+
+    it('reads the optional track link and ignores a missing or non-string one', () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kaeros-hist-'));
+        fs.writeFileSync(path.join(dir, 'musique.json'), JSON.stringify({
+            '2000-01-03': ['A', 'X', 'track-1'], '2000-01-10': ['A', 'X'], '2000-01-17': ['A', 'X', 42], '2000-01-24': ['A', 'X', null],
+        }));
+
+        expect(new JsonHistoricalDayRepository(dir).findNumerosUn().map((hit) => hit.trackId)).toEqual(['track-1', null, null, null]);
+        fs.rmSync(dir, {recursive: true, force: true});
     });
 
     it('returns no number ones when musique.json is absent, without warning', () => {
@@ -156,7 +166,21 @@ describe('JsonHistoricalDayRepository writes', () => {
 
         expect(read('musique.json')).toEqual({'2000-01-03': ['Artiste', 'Titre']});
         expect(manifest.musique).toEqual({debut: '2000-01-03', fin: '2000-01-03', semaines: 1});
-        expect(repository.findNumerosUn()).toEqual([{date: '2000-01-03', artiste: 'Artiste', titre: 'Titre'}]);
+        expect(repository.findNumerosUn()).toEqual([{date: '2000-01-03', artiste: 'Artiste', titre: 'Titre', trackId: null}]);
+    });
+
+    it('applies several changes in one write of the data file', () => {
+        repository.writeEntries('hits', {'2000-01-03': ['A', 'X'], '2000-01-10': ['A', 'X'], '2000-01-17': ['A', 'X']});
+        const write = jest.spyOn(fs, 'writeFileSync');
+
+        const manifest = repository.writeEntries('hits', {'2000-01-17': null, '2000-01-10': ['B', 'Y'], '1999-12-27': ['C', 'Z']});
+
+        expect(write.mock.calls.filter(([file]) => String(file).includes('musique.json'))).toHaveLength(1);
+        expect(Object.entries(read('musique.json'))).toEqual([
+            ['1999-12-27', ['C', 'Z']], ['2000-01-03', ['A', 'X']], ['2000-01-10', ['B', 'Y']],
+        ]);
+        expect(manifest.musique).toEqual({debut: '1999-12-27', fin: '2000-01-10', semaines: 3});
+        expect(repository.findNumerosUn()).toHaveLength(3);
     });
 
     it.each(['nope', 'evenements', 'films'])('rejects the category %s', (category) => {
@@ -168,9 +192,9 @@ describe('JsonHistoricalDayRepository writes', () => {
 
         expect(fixtureRepository.findEntries('1970-01-02')).toEqual({
             meteo: {tmin: -1.5, tmax: 4, resume: 'Nuageux', precipitations: null},
-            hit: {date: '1969-12-27', artiste: 'Artiste A', titre: 'Titre A'},
+            hit: {date: '1969-12-27', artiste: 'Artiste A', titre: 'Titre A', trackId: null},
         });
-        expect(fixtureRepository.findEntries('1970-01-12').hit).toEqual({date: '1970-01-10', artiste: 'Artiste B', titre: 'Titre B'});
+        expect(fixtureRepository.findEntries('1970-01-12').hit).toEqual({date: '1970-01-10', artiste: 'Artiste B', titre: 'Titre B', trackId: null});
         expect(fixtureRepository.findEntries('1960-01-01').hit).toBeNull();
     });
 });

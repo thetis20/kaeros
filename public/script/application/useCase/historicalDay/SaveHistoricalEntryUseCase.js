@@ -14,7 +14,6 @@ class SaveHistoricalEntryUseCase {
         this.now = now;
         this.converters = {
             meteo: (value) => this.meteo(value),
-            hits: (value) => this.hit(value),
         };
     }
 
@@ -53,16 +52,6 @@ class SaveHistoricalEntryUseCase {
             throw new Error('Invalid precipitations');
         }
         return [tmin, tmax, resume.trim(), precipitations];
-    }
-
-    hit({artiste, titre}) {
-        if (!isText(artiste)) {
-            throw new Error('Invalid hit artiste');
-        }
-        if (!isText(titre)) {
-            throw new Error('Invalid hit titre');
-        }
-        return [artiste.trim(), titre.trim()];
     }
 }
 

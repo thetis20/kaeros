@@ -45,8 +45,10 @@ const UninstallAppUseCase =require('../application/useCase/app/UninstallAppUseCa
 const GetHistoricalDayUseCase = require('../application/useCase/historicalDay/GetHistoricalDayUseCase.js');
 const GetHistoricalEntriesUseCase = require('../application/useCase/historicalDay/GetHistoricalEntriesUseCase.js');
 const SaveHistoricalEntryUseCase = require('../application/useCase/historicalDay/SaveHistoricalEntryUseCase.js');
+const SaveNumberOneRunUseCase = require('../application/useCase/historicalDay/SaveNumberOneRunUseCase.js');
 const GetHistoricalDataStatusUseCase = require('../application/useCase/historicalDay/GetHistoricalDataStatusUseCase.js');
 const ImportHistoricalDataUseCase = require('../application/useCase/historicalDay/ImportHistoricalDataUseCase.js');
+const ListNumberOneRunsUseCase = require('../application/useCase/historicalDay/ListNumberOneRunsUseCase.js');
 const ListHistoricalEntriesUseCase = require('../application/useCase/historicalDay/ListHistoricalEntriesUseCase.js');
 
 const GetEventsForDateUseCase = require('../application/useCase/datedEvent/GetEventsForDateUseCase.js');
@@ -126,12 +128,14 @@ const importWorkflowUseCase = new ImportWorkflowUseCase(
 const getHistoricalDayUseCase = new GetHistoricalDayUseCase(jsonHistoricalDayRepository);
 const getHistoricalEntriesUseCase = new GetHistoricalEntriesUseCase(jsonHistoricalDayRepository);
 const saveHistoricalEntryUseCase = new SaveHistoricalEntryUseCase(jsonHistoricalDayRepository);
+const saveNumberOneRunUseCase = new SaveNumberOneRunUseCase(jsonHistoricalDayRepository);
 const getHistoricalDataStatusUseCase = new GetHistoricalDataStatusUseCase(jsonHistoricalDayRepository);
 const importHistoricalDataUseCase = new ImportHistoricalDataUseCase(
     new ExtractZipReader(),
     jsonHistoricalDayRepository,
     cetaitIciDir
 );
+const listNumberOneRunsUseCase = new ListNumberOneRunsUseCase(jsonHistoricalDayRepository);
 const listHistoricalEntriesUseCase = new ListHistoricalEntriesUseCase(jsonHistoricalDayRepository);
 const getEventsForDateUseCase = new GetEventsForDateUseCase(jsonDatedEventRepository);
 const listDatedEventsUseCase = new ListDatedEventsUseCase(jsonDatedEventRepository);
@@ -217,8 +221,10 @@ module.exports = {
     getHistoricalDayUseCase,
     getHistoricalEntriesUseCase,
     saveHistoricalEntryUseCase,
+    saveNumberOneRunUseCase,
     getHistoricalDataStatusUseCase,
     importHistoricalDataUseCase,
+    listNumberOneRunsUseCase,
     listHistoricalEntriesUseCase,
 
     getEventsForDateUseCase,

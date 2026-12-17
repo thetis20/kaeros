@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconUpload } from '@tabler/icons-react';
 import useTracks from '../Hook/useTracks';
+import useNumberOneRuns from '../Hook/useNumberOneRuns';
 import useTags from '../Hook/useTags';
 import useMediaPreview from '../Hook/useMediaPreview';
 import useNavigationGuard from '../Hook/useNavigationGuard';
 import TagMultiSelect from '../Tag/TagMultiSelect';
 import DurationInput from '../Form/DurationInput';
 import { getFilename, hasSource, resolveAutoFillName } from '../../lib/filename';
+import { withNumberOnes } from '../../lib/numberOnes';
 import { trackLabel } from '../../lib/trackLabel';
 import { usedTags } from '../../lib/usedTags';
 
@@ -18,6 +20,8 @@ function TrackScreen({ kind, guardRef }) {
     const { t } = useTranslation();
     const i18nKey = kind === 'musique' ? 'musique' : 'bruitage';
     const tracks = useTracks();
+    const numberOneRuns = useNumberOneRuns();
+    const displayById = useMemo(() => new Map(withNumberOnes(tracks, numberOneRuns).map((track) => [track.id, track])), [tracks, numberOneRuns]);
     const tags = useTags();
     const [activeTag, setActiveTag] = useState('all');
     const [value, setValue] = useState(EMPTY_FORM);
@@ -70,23 +74,13 @@ function TrackScreen({ kind, guardRef }) {
             if (!isBlank(value.annee) && (!/^\d+$/.test(String(value.annee).trim()) || Number(value.annee) < 1900 || Number(value.annee) > 2100)) {
                 errors.annee = t('musique.form.error.annee');
             }
-            if (!isBlank(value.semainesN1) && (!/^\d+$/.test(String(value.semainesN1).trim()) || Number(value.semainesN1) < 1)) {
-                errors.semainesN1 = t('musique.form.error.semainesN1');
-            }
-            if (!isBlank(value.datePremiereN1) && !/^\d{4}-\d{2}-\d{2}$/.test(value.datePremiereN1)) {
-                errors.datePremiereN1 = t('musique.form.error.datePremiereN1');
-            }
         }
         return errors;
     }
 
     function buildPayload() {
         const payload = { ...value, kind };
-        if (kind === 'musique') {
-            ['annee', 'semainesN1'].forEach((field) => {
-                if (!isBlank(payload[field])) payload[field] = Number(payload[field]);
-            });
-        }
+        if (kind === 'musique' && !isBlank(payload.annee)) payload.annee = Number(payload.annee);
         return payload;
     }
 
@@ -111,7 +105,8 @@ function TrackScreen({ kind, guardRef }) {
     useNavigationGuard(guardRef, { isDirty: () => dirty, save });
 
     function edit(track) {
-        setValue({ ...track, kind, tags: track.tags ?? [] });
+        const { datePremiereN1, semainesN1, ...editable } = track;
+        setValue({ ...editable, kind, tags: track.tags ?? [] });
         setErrors({});
         setDirty(false);
     }
@@ -150,12 +145,6 @@ function TrackScreen({ kind, guardRef }) {
                         <label htmlFor="track-annee" className="field-label">{t('musique.form.annee')}</label>
                         <input type="number" id="track-annee" style={{ width: '100%', marginBottom: 10 }} className={errors.annee ? 'is-invalid' : ''} value={value.annee ?? ''} onChange={(e) => changeField('annee', e.target.value)}/>
                         {errors.annee && <div className="invalid-feedback">{errors.annee}</div>}
-                        <label htmlFor="track-date-n1" className="field-label">{t('musique.form.datePremiereN1')}</label>
-                        <input type="date" id="track-date-n1" style={{ width: '100%', marginBottom: 10 }} className={errors.datePremiereN1 ? 'is-invalid' : ''} value={value.datePremiereN1 ?? ''} onChange={(e) => changeField('datePremiereN1', e.target.value)}/>
-                        {errors.datePremiereN1 && <div className="invalid-feedback">{errors.datePremiereN1}</div>}
-                        <label htmlFor="track-semaines-n1" className="field-label">{t('musique.form.semainesN1')}</label>
-                        <input type="number" min="1" id="track-semaines-n1" style={{ width: '100%', marginBottom: 10 }} className={errors.semainesN1 ? 'is-invalid' : ''} value={value.semainesN1 ?? ''} onChange={(e) => changeField('semainesN1', e.target.value)}/>
-                        {errors.semainesN1 && <div className="invalid-feedback">{errors.semainesN1}</div>}
                     </div>
                 )}
 
@@ -224,7 +213,7 @@ function TrackScreen({ kind, guardRef }) {
                 {filtered.map((track) => (
                     <div key={track.id} className="step-row">
                         <span className="dot" style={{ background: resolveTag((track.tags ?? [])[0])?.color }}/>
-                        <span className="step-name">{trackLabel(track, t)}</span>
+                        <span className="step-name">{trackLabel(displayById.get(track.id) ?? track, t)}</span>
                         {(track.tags ?? []).map((tagId) => {
                             const tag = resolveTag(tagId);
                             return tag ? <span key={tagId} className="pill" style={{ background: `${tag.color}22`, color: tag.color }}>{tag.name}</span> : null;

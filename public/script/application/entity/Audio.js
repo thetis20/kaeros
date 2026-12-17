@@ -8,7 +8,7 @@ class Audio {
         this.createdAt = createdAt || new Date();
         this.updatedAt = updatedAt || new Date();
         this.kind = options.kind || 'musique';
-        for (const field of ['artiste', 'titre', 'annee', 'datePremiereN1', 'semainesN1']) {
+        for (const field of ['artiste', 'titre', 'annee']) {
             if (options[field] !== undefined) {
                 this[field] = options[field];
             }

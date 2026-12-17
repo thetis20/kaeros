@@ -26,8 +26,6 @@ class ListTrackUseCase {
                 artiste: t.artiste,
                 titre: t.titre,
                 annee: t.annee,
-                datePremiereN1: t.datePremiereN1,
-                semainesN1: t.semainesN1,
             });
         });
     }

@@ -147,6 +147,25 @@ describe('preload-main historical entries', () => {
 
         expect(ipcRenderer.invoke).toHaveBeenCalledWith('historical-entries-save', payload);
     });
+
+    it('invokes number-one-run-save with the payload', () => {
+        require('../preload-main.js');
+        const {ipcRenderer} = require('electron');
+        const payload = {date: '2000-01-03', editing: false, value: {artiste: 'A', titre: 'X', semaines: 2}};
+
+        capturedApi.numberOneRunSave(payload);
+
+        expect(ipcRenderer.invoke).toHaveBeenCalledWith('number-one-run-save', payload);
+    });
+
+    it('invokes number-one-runs-fetch without argument', () => {
+        require('../preload-main.js');
+        const {ipcRenderer} = require('electron');
+
+        capturedApi.numberOneRunsFetch();
+
+        expect(ipcRenderer.invoke).toHaveBeenCalledWith('number-one-runs-fetch');
+    });
 });
 
 describe('preload-main dated events', () => {

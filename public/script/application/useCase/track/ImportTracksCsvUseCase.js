@@ -97,8 +97,6 @@ class ImportTracksCsvUseCase {
                 artiste,
                 titre,
                 annee: cell(row, 'annee'),
-                datePremiereN1: cell(row, 'date_premiere_n1'),
-                semainesN1: cell(row, 'semaines_n1'),
             };
             const name = `${artiste} — ${titre}`;
             const existing = existingById.get(id);

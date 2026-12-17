@@ -18,9 +18,8 @@ export function findTrackForHit(tracks, { artiste, titre, trackId }) {
     const wantedTitre = normalize(titre);
     if (!wantedTitre) return null;
     const wantedArtiste = normalize(artiste);
-    const candidates = (tracks ?? []).filter((track) => (track.kind ?? 'musique') === 'musique' && track.artiste && track.titre);
-    const sameTitre = candidates.filter((track) => normalize(track.titre) === wantedTitre);
-    const exact = sameTitre.find((track) => normalize(track.artiste) === wantedArtiste);
-    if (exact) return exact;
-    return sameTitre.length === 1 ? sameTitre[0] : null;
+    return (tracks ?? []).find((track) => (track.kind ?? 'musique') === 'musique'
+        && track.artiste && track.titre
+        && normalize(track.titre) === wantedTitre
+        && normalize(track.artiste) === wantedArtiste) ?? null;
 }

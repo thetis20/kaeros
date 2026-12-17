@@ -26,14 +26,9 @@ describe('findTrackForHit', () => {
         expect(findTrackForHit(tracks, { artiste: 'Eux', titre: 'Titre' })).toBe(tracks[1]);
     });
 
-    it('falls back on the titre when it is unique', () => {
-        const tracks = [m('a', 'Johnny Hallyday', 'Que je t aime'), m('b', 'X', 'Y')];
-        expect(findTrackForHit(tracks, { artiste: 'Johnny', titre: 'Que je t’aime' })).toBe(tracks[0]);
-    });
-
-    it('returns null when the titre is ambiguous', () => {
-        const tracks = [m('a', 'A', 'Titre'), m('b', 'B', 'Titre')];
-        expect(findTrackForHit(tracks, { artiste: 'C', titre: 'Titre' })).toBeNull();
+    it('returns null when only the titre matches', () => {
+        const tracks = [m('a', 'FR David', 'Words')];
+        expect(findTrackForHit(tracks, { artiste: 'The Christians', titre: 'Words' })).toBeNull();
     });
 
     it('ignores bruitages and tracks without artiste or titre', () => {

@@ -6,10 +6,12 @@ class CreateTrackUseCase {
 
     /**
      * @param {TrackRepository} trackRepository
+     * @param {?import('../../port/ManagedMediaFiles')} mediaFiles
      */
-    constructor(trackRepository) {
+    constructor(trackRepository, mediaFiles = null) {
         this.validTrackUseCase = new ValidTrackUseCase();
         this.trackRepository = trackRepository;
+        this.mediaFiles = mediaFiles;
     }
 
     /**
@@ -19,7 +21,9 @@ class CreateTrackUseCase {
     async execute(track) {
         this.validTrackUseCase.execute(track);
 
-        const newTrack = new Audio(uuidv4(), track.name, track.src, track.tags, track.startOffsetMs, undefined, undefined, {
+        const id = uuidv4();
+        const src = this.mediaFiles ? await this.mediaFiles.adopt(track.src, 'tracks', id) : track.src;
+        const newTrack = new Audio(id, track.name, src, track.tags, track.startOffsetMs, undefined, undefined, {
             kind: track.kind,
             artiste: track.artiste,
             titre: track.titre,

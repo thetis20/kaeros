@@ -5,11 +5,13 @@ class SaveThemeUseCase {
 
     /**
      * @param {ThemeRepository} themeRepository
-     * @param {?{execute: (candidates: (?string)[]) => Promise<void>}} removeUnusedThemeMediaUseCase
+     * @param {?{execute: (candidates: (?string)[]) => Promise<void>}} removeUnusedMediaUseCase
+     * @param {?import('../../port/ManagedMediaFiles')} mediaFiles
      */
-    constructor(themeRepository, removeUnusedThemeMediaUseCase = null) {
+    constructor(themeRepository, removeUnusedMediaUseCase = null, mediaFiles = null) {
         this.themeRepository = themeRepository;
-        this.removeUnusedThemeMediaUseCase = removeUnusedThemeMediaUseCase;
+        this.removeUnusedMediaUseCase = removeUnusedMediaUseCase;
+        this.mediaFiles = mediaFiles;
     }
 
     /**
@@ -23,25 +25,33 @@ class SaveThemeUseCase {
         }
 
         const existing = theme.id ? await this.themeRepository.getById(theme.id) : null;
+        const id = existing ? existing.id : (theme.id || uuidv4());
+        const imageBackground = await this.adopt(theme.imageBackground, `${id}-imageBackground`);
+        const dubbingBackground = await this.adopt(theme.dubbingBackground, `${id}-dubbingBackground`);
+
         if (!existing) {
-            const created = new Theme(theme.id || uuidv4(), name, theme.imageBackground, theme.dubbingBackground);
+            const created = new Theme(id, name, imageBackground, dubbingBackground);
             await this.themeRepository.create(created);
             return created;
         }
 
-        const updated = new Theme(existing.id, name, theme.imageBackground, theme.dubbingBackground, existing.createdAt, new Date());
+        const updated = new Theme(id, name, imageBackground, dubbingBackground, existing.createdAt, new Date());
         await this.themeRepository.update(updated.id, updated);
 
         const replaced = [existing.imageBackground, existing.dubbingBackground]
             .filter((file) => file && file !== updated.imageBackground && file !== updated.dubbingBackground);
-        if (this.removeUnusedThemeMediaUseCase && replaced.length > 0) {
+        if (this.removeUnusedMediaUseCase && replaced.length > 0) {
             try {
-                await this.removeUnusedThemeMediaUseCase.execute(replaced);
+                await this.removeUnusedMediaUseCase.execute(replaced);
             } catch (error) {
                 console.error('Theme media cleanup failed', error);
             }
         }
         return updated;
+    }
+
+    async adopt(file, baseName) {
+        return this.mediaFiles ? this.mediaFiles.adopt(file, 'themes', baseName) : file;
     }
 }
 

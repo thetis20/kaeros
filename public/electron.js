@@ -1,6 +1,6 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
 const MainWindow = require('./script/window/MainWindow')
-const {migrateHistoricalEventsUseCase} = require('./script/infrastructure/useCase.js')
+const {migrateHistoricalEventsUseCase, adoptExternalMediaUseCase} = require('./script/infrastructure/useCase.js')
 
 const mainWindow = new MainWindow()
 
@@ -11,6 +11,7 @@ app.whenReady().then(() => {
   } catch (error) {
     console.error('Historical events migration failed:', error);
   }
+  adoptExternalMediaUseCase.execute().catch(console.error);
   mainWindow.open();
 });
 

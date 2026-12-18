@@ -9,6 +9,18 @@ class ManagedMediaFiles {
     }
 
     /**
+     * Copies a user file into the app folder unless it already lives there or cannot be read.
+     *
+     * @param {?string} file
+     * @param {string} folder relative to the app data folder
+     * @param {string} baseName file name without extension
+     * @returns {Promise<?string>} the path the app should store: the copy, or the file untouched
+     */
+    adopt(file, folder, baseName) {
+        throw new Error("Not implemented");
+    }
+
+    /**
      * Deletes the file, then its folder when that one is left empty.
      *
      * @param {string} file

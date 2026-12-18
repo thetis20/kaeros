@@ -49,10 +49,14 @@ class ImportTracksCsvUseCase {
     /**
      * @param {TrackRepository} trackRepository
      * @param {typeof import('fs')} fs
+     * @param {?import('../../port/ManagedMediaFiles')} mediaFiles
+     * @param {?{execute: (candidates: (?string)[]) => Promise<void>}} removeUnusedMediaUseCase
      */
-    constructor(trackRepository, fs = require('fs')) {
+    constructor(trackRepository, fs = require('fs'), mediaFiles = null, removeUnusedMediaUseCase = null) {
         this.trackRepository = trackRepository;
         this.fs = fs;
+        this.mediaFiles = mediaFiles;
+        this.removeUnusedMediaUseCase = removeUnusedMediaUseCase;
         this.validTrackUseCase = new ValidTrackUseCase();
     }
 
@@ -81,6 +85,7 @@ class ImportTracksCsvUseCase {
         const existingById = new Map(existingTracks.map(t => [t.id, t]));
 
         const result = {ok: true, created: 0, updated: 0, missing: 0, invalid: 0};
+        const replacedSources = [];
 
         for (const row of rows) {
             const id = cell(row, 'uuid');
@@ -117,13 +122,27 @@ class ImportTracksCsvUseCase {
                 continue;
             }
 
+            if (this.mediaFiles) {
+                track.src = await this.mediaFiles.adopt(track.src, 'tracks', id);
+            }
+
             if (existing) {
                 await this.trackRepository.update(id, track);
+                if (existing.src && existing.src !== track.src) replacedSources.push(existing.src);
+                existingById.set(id, track);
                 result.updated++;
             } else {
                 await this.trackRepository.create(track);
                 existingById.set(id, track);
                 result.created++;
+            }
+        }
+
+        if (this.removeUnusedMediaUseCase && replacedSources.length > 0) {
+            try {
+                await this.removeUnusedMediaUseCase.execute(replacedSources);
+            } catch (error) {
+                console.error('Track media cleanup failed', error);
             }
         }
 

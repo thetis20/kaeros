@@ -11,7 +11,7 @@ describe('FsManagedMediaFiles', () => {
     beforeEach(async () => {
         root = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'managed-'));
         outside = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'user-'));
-        files = new FsManagedMediaFiles([path.join(root, 'themes'), path.join(root, 'media')]);
+        files = new FsManagedMediaFiles(root, ['themes', 'media'], () => 1234);
     });
 
     afterEach(async () => {
@@ -42,6 +42,50 @@ describe('FsManagedMediaFiles', () => {
         expect(fs.existsSync(path.join(root, 'media', 'w1'))).toBe(false);
         expect(fs.existsSync(path.join(root, 'media'))).toBe(true);
         expect(fs.existsSync(path.join(root, 'themes'))).toBe(true);
+    });
+
+    describe('adopt', () => {
+        async function userFile(name, content = 'data') {
+            const file = path.join(outside, name);
+            await fs.promises.writeFile(file, content);
+            return file;
+        }
+
+        it('copies an external file into the folder under a timestamped name', async () => {
+            const source = await userFile('song.mp3', 'audio');
+
+            const copy = await files.adopt(source, path.join('media', 'w1'), 's1');
+
+            expect(copy).toBe(path.join(root, 'media', 'w1', 's1-1234.mp3'));
+            expect(await fs.promises.readFile(copy, 'utf8')).toBe('audio');
+            expect(fs.existsSync(source)).toBe(true);
+            expect(fs.existsSync(`${copy}.tmp`)).toBe(false);
+        });
+
+        it('returns an already managed file as is', async () => {
+            const managed = await touch(path.join(root, 'themes', 'a.png'));
+
+            expect(await files.adopt(managed, 'themes', 'x')).toBe(managed);
+            expect(fs.readdirSync(path.join(root, 'themes'))).toEqual(['a.png']);
+        });
+
+        it('returns a missing source, a folder or an empty value as is', async () => {
+            const missing = path.join(outside, 'gone.mp3');
+
+            expect(await files.adopt(missing, 'tracks', 't1')).toBe(missing);
+            expect(await files.adopt(outside, 'tracks', 't1')).toBe(outside);
+            expect(await files.adopt(null, 'tracks', 't1')).toBeNull();
+            expect(await files.adopt('', 'tracks', 't1')).toBe('');
+            expect(fs.existsSync(path.join(root, 'tracks'))).toBe(false);
+        });
+
+        it('drops an unsafe extension', async () => {
+            const source = await userFile('weird.m p3!');
+
+            const copy = await files.adopt(source, 'tracks', 't1');
+
+            expect(copy).toBe(path.join(root, 'tracks', 't1-1234'));
+        });
     });
 
     it('refuses to remove a file outside the app folders', async () => {

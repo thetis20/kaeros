@@ -4,6 +4,7 @@ const path = require('path');
 const Audio = require('../../entity/Audio.js');
 const ValidTrackUseCase = require('../track/ValidTrackUseCase.js');
 const DatedEvent = require('../../entity/DatedEvent.js');
+const {SAFE_EXTENSION} = require('../../entity/safeExtension.js');
 const {CETAIT_ICI_FILES} = require('./GetExportOptionsUseCase.js');
 
 const EXPORT_FORMAT = 'kaeros-export';
@@ -17,7 +18,6 @@ const TRACK_OPTIONAL_FIELDS = ['artiste', 'titre', 'annee'];
 const LEGACY_TAG_KEYS = ['musique', 'bruitage'];
 const DATED_EVENTS_ENTRY = path.join('evenements-dates', 'evenements-dates.json');
 const SAFE_ID = /^[A-Za-z0-9_-]+$/;
-const SAFE_EXTENSION = /^\.[A-Za-z0-9]{1,10}$/;
 
 class ImportError extends Error {
     constructor(code) {

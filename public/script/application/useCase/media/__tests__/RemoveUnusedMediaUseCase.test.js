@@ -1,19 +1,20 @@
-const RemoveUnusedThemeMediaUseCase = require('../RemoveUnusedThemeMediaUseCase');
-const DeleteThemeUseCase = require('../DeleteThemeUseCase');
-const SaveThemeUseCase = require('../SaveThemeUseCase');
+const RemoveUnusedMediaUseCase = require('../RemoveUnusedMediaUseCase');
+const DeleteThemeUseCase = require('../../theme/DeleteThemeUseCase');
+const SaveThemeUseCase = require('../../theme/SaveThemeUseCase');
 
-describe('RemoveUnusedThemeMediaUseCase', () => {
+describe('RemoveUnusedMediaUseCase', () => {
     let files;
 
-    function build({themes = [], steps = {}} = {}) {
+    function build({themes = [], steps = {}, tracks = []} = {}) {
         files = {
             isManaged: jest.fn((file) => typeof file === 'string' && file.startsWith('/app/')),
             remove: jest.fn().mockResolvedValue(undefined),
         };
-        return new RemoveUnusedThemeMediaUseCase(
+        return new RemoveUnusedMediaUseCase(
             {getAll: jest.fn().mockResolvedValue(themes)},
             {getAll: jest.fn().mockResolvedValue(Object.keys(steps).map((id) => ({id})))},
             {getByWorkflowId: jest.fn((id) => Promise.resolve(steps[id] || []))},
+            {getAll: jest.fn().mockResolvedValue(tracks)},
             files
         );
     }
@@ -28,6 +29,14 @@ describe('RemoveUnusedThemeMediaUseCase', () => {
         await build().execute(['/Users/me/Pictures/bg.png']);
 
         expect(files.remove).not.toHaveBeenCalled();
+    });
+
+    it('keeps a file a track still uses', async () => {
+        const useCase = build({tracks: [{id: 't1', src: '/app/tracks/t1.mp3'}]});
+
+        await useCase.execute(['/app/tracks/t1.mp3', '/app/tracks/t2.mp3']);
+
+        expect(files.remove.mock.calls).toEqual([['/app/tracks/t2.mp3']]);
     });
 
     it('keeps an image another theme or a step still uses', async () => {

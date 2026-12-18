@@ -64,7 +64,8 @@ const FfmpegVideoCutter = require('./video/FfmpegVideoCutter.js');
 const FsDubbingCutStorage = require('./video/FsDubbingCutStorage.js');
 const FsWorkflowMediaStorage = require('./video/FsWorkflowMediaStorage.js');
 const FsManagedMediaFiles = require('./video/FsManagedMediaFiles.js');
-const RemoveUnusedThemeMediaUseCase = require('../application/useCase/theme/RemoveUnusedThemeMediaUseCase.js');
+const RemoveUnusedMediaUseCase = require('../application/useCase/media/RemoveUnusedMediaUseCase.js');
+const AdoptExternalMediaUseCase = require('../application/useCase/media/AdoptExternalMediaUseCase.js');
 const SweepWorkflowMediaUseCase = require('../application/useCase/workflow/SweepWorkflowMediaUseCase.js');
 
 const ArchiverZipWriter = require('./zip/ArchiverZipWriter.js');
@@ -87,15 +88,31 @@ const cetaitIciDir = path.join(app.getPath('userData'), 'cetait-ici');
 const jsonHistoricalDayRepository = new JsonHistoricalDayRepository(cetaitIciDir);
 const jsonDatedEventRepository = new JsonDatedEventRepository(cetaitIciDir);
 
+const managedMediaFiles = new FsManagedMediaFiles(app.getPath('userData'), ['tracks', 'themes', 'media']);
+const removeUnusedMediaUseCase = new RemoveUnusedMediaUseCase(
+    themeStoreRespository,
+    workflowStoreRespository,
+    stepStoreRespository,
+    trackStoreRespository,
+    managedMediaFiles
+);
+const adoptExternalMediaUseCase = new AdoptExternalMediaUseCase(
+    trackStoreRespository,
+    workflowStoreRespository,
+    stepStoreRespository,
+    themeStoreRespository,
+    managedMediaFiles
+);
+
 const listTagUseCase = new ListTagUseCase(tagStoreRespository);
 const createTagUseCase = new CreateTagUseCase(tagStoreRespository);
 const cleanTagUseCase = new CleanTagUseCase(tagStoreRespository, trackStoreRespository);
 
 const listTrackUseCase = new ListTrackUseCase(trackStoreRespository, tagStoreRespository);
-const createTrackUseCase = new CreateTrackUseCase(trackStoreRespository);
-const updateTrackUseCase = new UpdateTrackUseCase(trackStoreRespository);
-const deleteTrackUseCase = new DeleteTrackUseCase(trackStoreRespository, cleanTagUseCase);
-const importTracksCsvUseCase = new ImportTracksCsvUseCase(trackStoreRespository, fs);
+const createTrackUseCase = new CreateTrackUseCase(trackStoreRespository, managedMediaFiles);
+const updateTrackUseCase = new UpdateTrackUseCase(trackStoreRespository, managedMediaFiles, removeUnusedMediaUseCase);
+const deleteTrackUseCase = new DeleteTrackUseCase(trackStoreRespository, cleanTagUseCase, removeUnusedMediaUseCase);
+const importTracksCsvUseCase = new ImportTracksCsvUseCase(trackStoreRespository, fs, managedMediaFiles, removeUnusedMediaUseCase);
 
 const dubbingCutsDir = path.join(app.getPath('userData'), 'media', 'dubbing-cuts');
 const dubbingCutStorage = new FsDubbingCutStorage(dubbingCutsDir);
@@ -111,8 +128,8 @@ const updateWorkflowUseCase = new UpdateWorkflowUseCase(workflowStoreRespository
 const deleteWorkflowUseCase = new DeleteWorkflowUseCase(workflowStoreRespository, stepStoreRespository, dubbingCutStorage, sweepWorkflowMediaUseCase);
 const listWorkflowUseCase = new ListWorkflowUseCase(workflowStoreRespository);
 
-const createStepUseCase = new CreateStepUseCase(stepStoreRespository, dubbingCutStorage);
-const updateStepUseCase = new UpdateStepUseCase(stepStoreRespository);
+const createStepUseCase = new CreateStepUseCase(stepStoreRespository, dubbingCutStorage, managedMediaFiles);
+const updateStepUseCase = new UpdateStepUseCase(stepStoreRespository, managedMediaFiles, removeUnusedMediaUseCase);
 const deleteStepUseCase = new DeleteStepUseCase(stepStoreRespository, dubbingCutStorage, sweepWorkflowMediaUseCase);
 const listStepByWorkflowUseCase = new ListStepByWorkflowUseCase(stepStoreRespository);
 
@@ -122,17 +139,8 @@ const cutDubbingVideoUseCase = new CutDubbingVideoUseCase(
 );
 
 const listThemeUseCase = new ListThemeUseCase(themeStoreRespository);
-const removeUnusedThemeMediaUseCase = new RemoveUnusedThemeMediaUseCase(
-    themeStoreRespository,
-    workflowStoreRespository,
-    stepStoreRespository,
-    new FsManagedMediaFiles([
-        path.join(app.getPath('userData'), 'themes'),
-        path.join(app.getPath('userData'), 'media'),
-    ])
-);
-const saveThemeUseCase = new SaveThemeUseCase(themeStoreRespository, removeUnusedThemeMediaUseCase);
-const deleteThemeUseCase = new DeleteThemeUseCase(themeStoreRespository, removeUnusedThemeMediaUseCase);
+const saveThemeUseCase = new SaveThemeUseCase(themeStoreRespository, removeUnusedMediaUseCase, managedMediaFiles);
+const deleteThemeUseCase = new DeleteThemeUseCase(themeStoreRespository, removeUnusedMediaUseCase);
 const getThemeUseCase = new GetThemeUseCase(themeStoreRespository);
 
 const createSessionUseCase = new CreateSessionUseCase(stepStoreRespository, getThemeUseCase);
@@ -267,5 +275,7 @@ module.exports = {
 
     getExportOptionsUseCase,
     exportDataUseCase,
-    importDataUseCase
+    importDataUseCase,
+
+    adoptExternalMediaUseCase
 }

@@ -1,6 +1,7 @@
 import '../../../lib/i18n';
 import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 import DubbingCutDialog from '../DubbingCutDialog';
+import {toFileUrl} from '../../../lib/mediaUrl';
 
 const seg = (start, end) => ({startOffsetMs: start, endOffsetMs: end, fadeInMs: 1000, fadeOutMs: 1000});
 
@@ -229,5 +230,18 @@ describe('DubbingCutDialog', () => {
         fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
         fireEvent.click(screen.getByText('Annuler'));
         expect(onClose).toHaveBeenCalledTimes(2);
+    });
+
+    it('reopened on a cut step, loads the cut file and cuts again from it', async () => {
+        const full = {startOffsetMs: 0, endOffsetMs: 7000, fadeInMs: 0, fadeOutMs: 0};
+        const {onValidate} = renderDialog({src: '/cut.mp4', cutSrc: '/cut.mp4', file: undefined, segments: [full]});
+        const video = loadMetadata(7);
+        expect(video.src).toBe(new URL(toFileUrl('/cut.mp4'), document.baseURI).href);
+        expect(screen.getByText('Séquence 1')).toBeTruthy();
+        expect(screen.queryByLabelText('Afficher la séquence 2')).toBeNull();
+
+        fireEvent.click(screen.getByText('Valider'));
+        await waitFor(() => expect(onValidate).toHaveBeenCalled());
+        expect(window.electronAPI.dubbingCut).toHaveBeenCalledWith({file: undefined, src: '/cut.mp4', stepId: 'step-1', segments: [full]});
     });
 });

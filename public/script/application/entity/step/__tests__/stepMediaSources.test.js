@@ -60,4 +60,12 @@ describe('sourcesFromStep', () => {
             {id: 's3:cut', kind: 'step', stepId: 's3', name: 'Dubbing', src: '/tmp/cut.mp4', role: 'cut', type: 'video'},
         ]);
     });
+
+    it('does not duplicate the cut entry when src is already the cut file', () => {
+        const step = {id: 's3', type: 'dubbing-video', name: 'Dubbing', src: '/tmp/cut.mp4', cutSrc: '/tmp/cut.mp4'};
+
+        expect(sourcesFromStep(step)).toEqual([
+            {id: 's3', kind: 'step', stepId: 's3', name: 'Dubbing', src: '/tmp/cut.mp4'},
+        ]);
+    });
 });

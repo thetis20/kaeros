@@ -21,12 +21,25 @@ class StepFactory {
         }];
     }
 
+    static cutSegments(segments) {
+        const total = (segments || []).reduce((sum, segment) => {
+            const duration = segment.endOffsetMs - (segment.startOffsetMs || 0);
+            return Number.isFinite(duration) && duration > 0 ? sum + duration : sum;
+        }, 0);
+        return [{startOffsetMs: 0, endOffsetMs: total > 0 ? total : null, fadeInMs: 0, fadeOutMs: 0}];
+    }
+
     static fromData(data) {
         switch (data.type) {
             case 'image':
                 return new ImageStep(data.id, data.name, data.src, data.scale, data.background, data.createdAt, data.updatedAt)
-            case 'dubbing-video':
-                return new DubbingVideoStep(data.id, data.name, data.src, data.description, data.time, StepFactory.segmentsFromData(data), data.cutSrc, data.revealSrc, data.revealScale, data.createdAt, data.updatedAt)
+            case 'dubbing-video': {
+                const segments = StepFactory.segmentsFromData(data);
+                if (data.cutSrc) {
+                    return new DubbingVideoStep(data.id, data.name, data.cutSrc, data.description, data.time, StepFactory.cutSegments(segments), data.cutSrc, data.revealSrc, data.revealScale, data.createdAt, data.updatedAt)
+                }
+                return new DubbingVideoStep(data.id, data.name, data.src, data.description, data.time, segments, data.cutSrc, data.revealSrc, data.revealScale, data.createdAt, data.updatedAt)
+            }
             case 'video':
                 return new VideoStep(data.id, data.name, data.src, data.loop, data.createdAt, data.updatedAt)
             case 'time':

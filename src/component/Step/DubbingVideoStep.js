@@ -77,7 +77,14 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
     }
 
     function handleCutValidate({segments: nextSegments, cutSrc}) {
-        setValue({...value, segments: nextSegments, cutSrc});
+        const totalMs = segmentsDurationMs(nextSegments);
+        setValue({
+            ...value,
+            file: undefined,
+            src: cutSrc,
+            cutSrc,
+            segments: [{startOffsetMs: 0, endOffsetMs: totalMs, fadeInMs: 0, fadeOutMs: 0}]
+        });
         setErrors({...errors, segments: undefined, cut: undefined});
         setCutOpen(false);
     }

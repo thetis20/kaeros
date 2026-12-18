@@ -159,9 +159,40 @@ describe('DubbingVideoStep component', () => {
         fireEvent.click(screen.getByLabelText('Configurer le découpage'));
         fireEvent.click(screen.getByText('Valider'));
 
-        await waitFor(() => expect(setValue).toHaveBeenCalledWith(expect.objectContaining({segments: [segment], cutSrc: '/cut.mp4'})));
+        await waitFor(() => expect(setValue).toHaveBeenCalled());
         expect(setErrors).toHaveBeenCalledWith(expect.objectContaining({segments: undefined, cut: undefined}));
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    it('forgets the original once the cut is validated: src becomes the cut file over one full segment', async () => {
+        window.electronAPI = {dubbingCut: jest.fn().mockResolvedValue('/cut.mp4')};
+        const segments = [
+            {startOffsetMs: 0, endOffsetMs: 5000, fadeInMs: 1000, fadeOutMs: 1000},
+            {startOffsetMs: 10000, endOffsetMs: 12000, fadeInMs: 500, fadeOutMs: 0},
+        ];
+        const {value, setValue} = renderStep({src: '/a.mp4', file: {name: 'a.mp4'}, segments});
+        fireEvent.click(screen.getByLabelText('Configurer le découpage'));
+        fireEvent.click(screen.getByText('Valider'));
+
+        const full = {startOffsetMs: 0, endOffsetMs: 7000, fadeInMs: 0, fadeOutMs: 0};
+        await waitFor(() => expect(setValue).toHaveBeenCalledWith({...value, file: undefined, src: '/cut.mp4', cutSrc: '/cut.mp4', segments: [full]}));
+        expect(validate(setValue.mock.calls[0][0], (key) => key)).toEqual({time: 'step.form.error.time'});
+        expect(validate({...setValue.mock.calls[0][0], time: '15s'}, (key) => key)).toEqual({});
+    });
+
+    it('keeps the time at the cut duration after the cut file is probed', async () => {
+        probeDurationMs.mockResolvedValue(7000);
+        const setValue = jest.fn();
+        const full = {startOffsetMs: 0, endOffsetMs: 7000, fadeInMs: 0, fadeOutMs: 0};
+        const before = {id: 'step-1', src: '/a.mp4', time: '', segments: [{startOffsetMs: 0, endOffsetMs: 5000}, {startOffsetMs: 10000, endOffsetMs: 12000}]};
+        const {rerender} = render(<DubbingVideoStep value={before} setValue={setValue}/>);
+        await act(async () => {});
+        setValue.mockClear();
+
+        rerender(<DubbingVideoStep value={{...before, src: '/cut.mp4', cutSrc: '/cut.mp4', segments: [full]}} setValue={setValue}/>);
+        await act(async () => {});
+        expect(probeDurationMs).toHaveBeenLastCalledWith(expect.objectContaining({src: '/cut.mp4'}));
+        expect(setValue).toHaveBeenCalledWith(expect.objectContaining({src: '/cut.mp4', time: '15s'}));
     });
 
     it('keeps segment errors visible on the row', () => {

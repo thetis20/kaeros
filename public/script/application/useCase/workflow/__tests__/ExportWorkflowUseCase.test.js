@@ -1,4 +1,5 @@
 const ExportWorkflowUseCase = require('../ExportWorkflowUseCase.js');
+const StepFactory = require('../../../entity/step/StepFactory.js');
 
 const build = ({steps, check, workflow = {}, theme = null}) => {
     const zipWriter = {write: jest.fn().mockResolvedValue(undefined)};
@@ -66,6 +67,24 @@ describe('ExportWorkflowUseCase', () => {
         expect(manifest.steps[0]).toMatchObject({src: 'media/1-clip.mp4', revealSrc: 'media/2-reveal.png', revealScale: 60});
         expect(manifest.steps[1].src).toBe('media/2-reveal.png');
         expect(manifest.steps[2].revealSrc).toBeNull();
+    });
+
+    it('exports a cut dubbing step with the cut file only, once, as src and cutSrc', async () => {
+        const step = StepFactory.fromData({
+            type: 'dubbing-video', id: 's1', name: 'A', src: '/orig/clip.mp4', cutSrc: '/cuts/cut.mp4',
+            segments: [{startOffsetMs: 1000, endOffsetMs: 3000, fadeInMs: 500, fadeOutMs: 500}],
+        });
+        const {useCase, zipWriter, checkMediaFilesUseCase} = build({steps: [step]});
+
+        await useCase.execute('wf1', '/out.zip');
+
+        expect(checkMediaFilesUseCase.execute.mock.calls[0][0].map((i) => i.src)).toEqual(['/cuts/cut.mp4']);
+        const [, {json, files}] = zipWriter.write.mock.calls[0];
+        expect(files).toEqual([{source: '/cuts/cut.mp4', name: 'media/1-cut.mp4'}]);
+        const manifest = JSON.parse(json.content);
+        expect(manifest.steps[0].src).toBe('media/1-cut.mp4');
+        expect(manifest.steps[0].cutSrc).toBe('media/1-cut.mp4');
+        expect(manifest.steps[0].segments).toEqual([{startOffsetMs: 0, endOffsetMs: 2000, fadeInMs: 0, fadeOutMs: 0}]);
     });
 
     it('refuses the export when a media is missing and writes nothing', async () => {

@@ -29,7 +29,7 @@ function sourcesFromStep(step) {
         });
     }
 
-    if (step.type === 'dubbing-video' && step.cutSrc) {
+    if (step.type === 'dubbing-video' && step.cutSrc && step.cutSrc !== step.src) {
         sources.push({
             id: `${step.id}:cut`,
             kind: 'step',

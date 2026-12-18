@@ -33,12 +33,68 @@ describe('StepFactory', () => {
         expect(step.startOffsetMs).toBeUndefined();
     });
 
-    it('keeps segments and cutSrc when data carries them', () => {
-        const segments = [{startOffsetMs: 0, endOffsetMs: 1000, fadeInMs: 0, fadeOutMs: 0}];
-        const step = StepFactory.fromData({type: 'dubbing-video', id: 's1', name: 'Step One', src: '/tmp/video.mp4', segments, cutSrc: '/tmp/cut.mp4', startOffsetMs: 9});
+    describe('cut dubbing-video step', () => {
+        const base = {type: 'dubbing-video', id: 's1', name: 'Step One', src: '/tmp/video.mp4', cutSrc: '/tmp/cut.mp4'};
 
+        it('forgets the original: src becomes cutSrc and segments collapse to one full unfaded segment', () => {
+            const step = StepFactory.fromData({
+                ...base,
+                segments: [
+                    {startOffsetMs: 1000, endOffsetMs: 4000, fadeInMs: 500, fadeOutMs: 700},
+                    {startOffsetMs: 10000, endOffsetMs: 12500, fadeInMs: 200, fadeOutMs: 300},
+                ],
+            });
+
+            expect(step.src).toBe('/tmp/cut.mp4');
+            expect(step.cutSrc).toBe('/tmp/cut.mp4');
+            expect(step.segments).toEqual([{startOffsetMs: 0, endOffsetMs: 5500, fadeInMs: 0, fadeOutMs: 0}]);
+        });
+
+        it('migrates a step saved with the legacy offset fields', () => {
+            const step = StepFactory.fromData({...base, startOffsetMs: 250, endOffsetMs: 5000});
+
+            expect(step.src).toBe('/tmp/cut.mp4');
+            expect(step.segments).toEqual([{startOffsetMs: 0, endOffsetMs: 4750, fadeInMs: 0, fadeOutMs: 0}]);
+        });
+
+        it('is idempotent on already migrated data', () => {
+            const data = {...base, src: '/tmp/cut.mp4', segments: [{startOffsetMs: 0, endOffsetMs: 5500, fadeInMs: 0, fadeOutMs: 0}]};
+
+            const step = StepFactory.fromData(data);
+
+            expect(step.src).toBe('/tmp/cut.mp4');
+            expect(step.segments).toEqual(data.segments);
+            expect(StepFactory.fromData(JSON.parse(JSON.stringify(step))).segments).toEqual(data.segments);
+        });
+
+        it('sums only valid segments and ignores the ones with a missing or inverted end', () => {
+            const step = StepFactory.fromData({
+                ...base,
+                segments: [
+                    {startOffsetMs: 0, endOffsetMs: 2000, fadeInMs: 0, fadeOutMs: 0},
+                    {startOffsetMs: 0, endOffsetMs: null, fadeInMs: 0, fadeOutMs: 0},
+                    {startOffsetMs: 5000, endOffsetMs: 4000, fadeInMs: 0, fadeOutMs: 0},
+                ],
+            });
+
+            expect(step.segments).toEqual([{startOffsetMs: 0, endOffsetMs: 2000, fadeInMs: 0, fadeOutMs: 0}]);
+        });
+
+        it('uses an open end (null = until the end of the cut file) when no segment is valid', () => {
+            const step = StepFactory.fromData({...base, segments: [{startOffsetMs: 0, endOffsetMs: null, fadeInMs: 1000, fadeOutMs: 1000}]});
+
+            expect(step.src).toBe('/tmp/cut.mp4');
+            expect(step.segments).toEqual([{startOffsetMs: 0, endOffsetMs: null, fadeInMs: 0, fadeOutMs: 0}]);
+        });
+    });
+
+    it('keeps segments untouched when there is no cutSrc', () => {
+        const segments = [{startOffsetMs: 0, endOffsetMs: 1000, fadeInMs: 0, fadeOutMs: 0}];
+        const step = StepFactory.fromData({type: 'dubbing-video', id: 's1', name: 'Step One', src: '/tmp/video.mp4', segments, startOffsetMs: 9});
+
+        expect(step.src).toBe('/tmp/video.mp4');
         expect(step.segments).toBe(segments);
-        expect(step.cutSrc).toBe('/tmp/cut.mp4');
+        expect(step.cutSrc).toBeNull();
     });
 
     it('creates no segment when there is no src and no segments', () => {

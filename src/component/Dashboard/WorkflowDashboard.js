@@ -22,7 +22,7 @@ function WorkflowDashboard({ onCreateNew, onEditWorkflow, onPlay, checking }) {
     <div className="content">
       <div className="top-bar">
         <p className="screen-title">{t('workflow.name')}</p>
-        <button type="button" className="btn btn-accent" onClick={onCreateNew}>{t('workflow.create')}</button>
+        <button type="button" className="btn btn-outline-secondary" onClick={onCreateNew}>{t('workflow.create')}</button>
       </div>
       <div className="grid grid-cards">
         {workflows.map((workflow) => (

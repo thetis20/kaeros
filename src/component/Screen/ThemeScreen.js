@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { v4 as uuidv4 } from 'uuid';
-import { IconUpload } from '@tabler/icons-react';
+import {useEffect, useRef, useState} from 'react';
+import {useTranslation} from 'react-i18next';
+import {v4 as uuidv4} from 'uuid';
+import {IconUpload} from '@tabler/icons-react';
 import useThemes from '../Hook/useThemes';
 import useNavigationGuard from '../Hook/useNavigationGuard';
-import { toFileUrl } from '../../lib/mediaUrl';
+import {toFileUrl} from '../../lib/mediaUrl';
 import ConfirmDialog from './ConfirmDialog';
 import FormDialog from '../Form/FormDialog';
 
@@ -20,8 +20,8 @@ function toForm(theme) {
     };
 }
 
-function BackgroundField({ id, label, path, file, onPick, onRemove }) {
-    const { t } = useTranslation();
+function BackgroundField({id, label, path, file, onPick, onRemove}) {
+    const {t} = useTranslation();
     const [objectUrl, setObjectUrl] = useState(null);
 
     useEffect(() => {
@@ -40,18 +40,19 @@ function BackgroundField({ id, label, path, file, onPick, onRemove }) {
     const filename = file ? file.name : (path ? path.split(/[\\/]/).pop() : t('theme.noFile'));
 
     return (
-        <div style={{ marginBottom: 10 }}>
+        <div style={{marginBottom: 10}}>
             <span className="field-label">{label}</span>
             <div className="file-row">
-                <div className="file-thumb" style={{ width: 120, height: 68, overflow: 'hidden' }}>
+                <div className="file-thumb" style={{width: 120, height: 68, overflow: 'hidden'}}>
                     {previewSrc
-                        ? <img src={previewSrc} alt={t('theme.preview', { label })} style={{ width: '100%', height: '100%', objectFit: 'contain' }}/>
+                        ? <img src={previewSrc} alt={t('theme.preview', {label})}
+                               style={{width: '100%', height: '100%', objectFit: 'contain'}}/>
                         : <IconUpload size={18}/>}
                 </div>
                 <input
                     type="file"
                     accept="image/*"
-                    style={{ display: 'none' }}
+                    style={{display: 'none'}}
                     id={id}
                     onChange={(e) => {
                         const picked = e.target.files?.[0];
@@ -61,15 +62,16 @@ function BackgroundField({ id, label, path, file, onPick, onRemove }) {
                 />
                 <label className="btn btn-sm" htmlFor={id}>{filename}</label>
                 {(file || path) && (
-                    <button type="button" className="btn btn-sm" onClick={onRemove}>{t('theme.removeBackground')}</button>
+                    <button type="button" className="btn btn-sm"
+                            onClick={onRemove}>{t('theme.removeBackground')}</button>
                 )}
             </div>
         </div>
     );
 }
 
-function ThemeForm({ theme, track, onDirty, onSaved, onCancel }) {
-    const { t } = useTranslation();
+function ThemeForm({theme, track, onDirty, onSaved, onCancel}) {
+    const {t} = useTranslation();
     const [form, setForm] = useState(toForm(theme));
     const [nameError, setNameError] = useState(null);
     const [saveError, setSaveError] = useState(false);
@@ -77,7 +79,7 @@ function ThemeForm({ theme, track, onDirty, onSaved, onCancel }) {
     const idPrefix = `theme-${theme.id}`;
 
     function change(patch) {
-        setForm((current) => ({ ...current, ...patch }));
+        setForm((current) => ({...current, ...patch}));
         setDirty(true);
     }
 
@@ -88,7 +90,7 @@ function ThemeForm({ theme, track, onDirty, onSaved, onCancel }) {
         }
         setNameError(null);
         setSaveError(false);
-        const payload = { id: theme.id, name: form.name.trim() };
+        const payload = {id: theme.id, name: form.name.trim()};
         if (form.imageFile) payload.imageBackgroundFile = form.imageFile;
         else payload.imageBackground = form.imageBackground;
         if (form.dubbingFile) payload.dubbingBackgroundFile = form.dubbingFile;
@@ -97,20 +99,28 @@ function ThemeForm({ theme, track, onDirty, onSaved, onCancel }) {
         return true;
     }
 
-    track({ dirty, save });
-    useEffect(() => { onDirty(dirty); }, [dirty]);
+    track({dirty, save});
+    useEffect(() => {
+        onDirty(dirty);
+    }, [dirty]);
 
     return (
-        <form onSubmit={(e) => { e.preventDefault(); save(); }}>
-            <div style={{ marginBottom: 10 }}>
+        <form onSubmit={(e) => {
+            e.preventDefault();
+            save();
+        }}>
+            <div style={{marginBottom: 10}}>
                 <label htmlFor={`${idPrefix}-name`} className="field-label">{t('theme.name')}</label>
                 <input
                     type="text"
                     id={`${idPrefix}-name`}
-                    style={{ width: '100%' }}
+                    style={{width: '100%'}}
                     className={nameError ? 'is-invalid' : undefined}
                     value={form.name}
-                    onChange={(e) => { change({ name: e.target.value }); setNameError(null); }}
+                    onChange={(e) => {
+                        change({name: e.target.value});
+                        setNameError(null);
+                    }}
                 />
                 {nameError && <div className="invalid-feedback">{nameError}</div>}
             </div>
@@ -119,16 +129,16 @@ function ThemeForm({ theme, track, onDirty, onSaved, onCancel }) {
                 label={t('theme.imageBackground')}
                 path={form.imageBackground}
                 file={form.imageFile}
-                onPick={(file) => change({ imageFile: file })}
-                onRemove={() => change({ imageFile: null, imageBackground: null })}
+                onPick={(file) => change({imageFile: file})}
+                onRemove={() => change({imageFile: null, imageBackground: null})}
             />
             <BackgroundField
                 id={`${idPrefix}-dubbing`}
                 label={t('theme.dubbingBackground')}
                 path={form.dubbingBackground}
                 file={form.dubbingFile}
-                onPick={(file) => change({ dubbingFile: file })}
-                onRemove={() => change({ dubbingFile: null, dubbingBackground: null })}
+                onPick={(file) => change({dubbingFile: file})}
+                onRemove={() => change({dubbingFile: null, dubbingBackground: null})}
             />
             {saveError && <div className="invalid-feedback" role="alert">{t('theme.saveError')}</div>}
             <div className="form-dialog-actions">
@@ -139,8 +149,8 @@ function ThemeForm({ theme, track, onDirty, onSaved, onCancel }) {
     );
 }
 
-function ThemeScreen({ guardRef }) {
-    const { t } = useTranslation();
+function ThemeScreen({guardRef}) {
+    const {t} = useTranslation();
     const themes = useThemes();
     const [dialog, setDialog] = useState(null);
     const [removing, setRemoving] = useState(null);
@@ -168,11 +178,18 @@ function ThemeScreen({ guardRef }) {
 
     return (
         <div className="content">
-            <p className="screen-title">{t('theme.title')}</p>
-            <p className="screen-sub">{t('theme.subtitle')}</p>
 
-            <div style={{ marginBottom: 16 }}>
-                <button type="button" className="btn btn-accent-solid" onClick={() => setDialog({ mode: 'add', id: uuidv4() })}>{t('theme.create')}</button>
+
+            <div className="top-bar" style={{flex: 1, display: "flex", justifyContent: "space-between"}}>
+                <div>
+                    <p className="screen-title">{t('theme.title')}</p>
+                    <p className="screen-sub">{t('theme.subtitle')}</p>
+                </div>
+
+                <div style={{marginBottom: 16}}>
+                    <button type="button" className="btn btn-outline-secondary"
+                            onClick={() => setDialog({mode: 'add', id: uuidv4()})}>{t('theme.create')}</button>
+                </div>
             </div>
 
             {removeError && <div className="invalid-feedback" role="alert">{t('theme.saveError')}</div>}
@@ -181,8 +198,10 @@ function ThemeScreen({ guardRef }) {
                 {themes.map((theme) => (
                     <div className="step-row" key={theme.id}>
                         <span className="step-name">{theme.name}</span>
-                        <button type="button" className="btn btn-sm" onClick={() => setDialog({ mode: 'edit', theme })}>{t('adminList.edit')}</button>
-                        <button type="button" className="btn btn-sm" onClick={() => setRemoving(theme)}>{t('theme.delete')}</button>
+                        <button type="button" className="btn btn-sm"
+                                onClick={() => setDialog({mode: 'edit', theme})}>{t('adminList.edit')}</button>
+                        <button type="button" className="btn btn-sm"
+                                onClick={() => setRemoving(theme)}>{t('theme.delete')}</button>
                     </div>
                 ))}
             </div>
@@ -194,11 +213,13 @@ function ThemeScreen({ guardRef }) {
                     onSave={() => formState.current?.save()}
                     onClose={closeDialog}
                 >
-                    {({ requestClose }) => (
+                    {({requestClose}) => (
                         <ThemeForm
                             key={dialog.mode === 'add' ? dialog.id : dialog.theme.id}
-                            theme={dialog.mode === 'add' ? { id: dialog.id } : dialog.theme}
-                            track={(state) => { formState.current = state; }}
+                            theme={dialog.mode === 'add' ? {id: dialog.id} : dialog.theme}
+                            track={(state) => {
+                                formState.current = state;
+                            }}
                             onDirty={setDirty}
                             onSaved={closeDialog}
                             onCancel={requestClose}
@@ -209,7 +230,7 @@ function ThemeScreen({ guardRef }) {
             {removing && (
                 <ConfirmDialog
                     title={t('theme.confirm.title')}
-                    message={t('theme.confirm.message', { name: removing.name })}
+                    message={t('theme.confirm.message', {name: removing.name})}
                     confirmLabel={t('theme.delete')}
                     cancelLabel={t('theme.cancel')}
                     onConfirm={remove}

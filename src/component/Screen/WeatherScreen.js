@@ -132,9 +132,11 @@ function WeatherScreen({ guardRef }) {
 
     return (
         <div className="content">
-            <p className="screen-title">{t('weatherScreen.title')}</p>
 
-            <button type="button" className="btn btn-accent-solid" style={{ marginBottom: 16 }} onClick={openAdd}>{t('weatherScreen.formAdd')}</button>
+            <div className="top-bar">
+            <p className="screen-title">{t('weatherScreen.title')}</p>
+            <button type="button" className="btn btn-outline-secondary" style={{ marginBottom: 16 }} onClick={openAdd}>{t('weatherScreen.formAdd')}</button>
+            </div>
 
             {open && (
                 <FormDialog title={editing ? t('weatherScreen.formEdit', { date: formatDate(form.date) }) : t('weatherScreen.formAdd')} dirty={dirty} onSave={save} onClose={cancel}>

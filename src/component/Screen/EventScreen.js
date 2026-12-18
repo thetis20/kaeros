@@ -178,9 +178,11 @@ function EventScreen({ guardRef }) {
 
     return (
         <div className="content">
-            <p className="screen-title">{t('eventScreen.title')}</p>
 
-            <button type="button" className="btn btn-accent-solid" style={{ marginBottom: 16 }} onClick={openAdd}>{t('eventScreen.formAdd')}</button>
+            <div className="top-bar">
+            <p className="screen-title">{t('eventScreen.title')}</p>
+            <button type="button" className="btn btn-outline-secondary" style={{ marginBottom: 16 }} onClick={openAdd}>{t('eventScreen.formAdd')}</button>
+            </div>
 
             {open && (
                 <FormDialog title={t(editing ? 'eventScreen.formEdit' : 'eventScreen.formAdd')} dirty={dirty} onSave={save} onClose={cancel}>

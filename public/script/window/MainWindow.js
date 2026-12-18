@@ -260,7 +260,7 @@ class MainWindow {
     async workflowSave(event, value) {
         let workflow = value;
         if (undefined === workflow.createdAt) {
-            workflow = new Workflow(workflow.id, workflow.name, workflow.color, workflow.themeId);
+            workflow = new Workflow(workflow.id, workflow.name, workflow.themeId);
             await createWorkflowUseCase.execute(workflow);
         } else {
             await updateWorkflowUseCase.execute(workflow);

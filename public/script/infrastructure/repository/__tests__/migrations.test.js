@@ -207,3 +207,35 @@ describe('migrations 0.11.0 (remove the Musique and Bruitage tags)', () => {
         fs.unlinkSync(migratedEmpty.path);
     });
 });
+
+describe('migrations 0.15.0 (remove the workflow color)', () => {
+    it('strips color from every workflow and keeps the other fields', () => {
+        const name = 'test-migration-wf-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+        const cwd = os.tmpdir();
+        const legacy = new Store({name, cwd, projectVersion: '0.11.0', migrations});
+        legacy.set('workflows', [
+            {id: 'w1', name: 'A', color: '#fff', themeId: 't1', createdAt: 'x', updatedAt: 'y'},
+            {id: 'w2', name: 'B', color: '#000'},
+        ]);
+
+        const migrated = new Store({name, cwd, projectVersion: '0.15.0', migrations});
+
+        expect(migrated.get('workflows')).toEqual([
+            {id: 'w1', name: 'A', themeId: 't1', createdAt: 'x', updatedAt: 'y'},
+            {id: 'w2', name: 'B'},
+        ]);
+        fs.unlinkSync(migrated.path);
+    });
+
+    it('tolerates a missing workflows key', () => {
+        const name = 'test-migration-wf-empty-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+        const cwd = os.tmpdir();
+        const legacy = new Store({name, cwd, projectVersion: '0.11.0', migrations});
+        legacy.set('tags', []);
+
+        const migrated = new Store({name, cwd, projectVersion: '0.15.0', migrations});
+
+        expect(migrated.get('workflows')).toEqual([]);
+        fs.unlinkSync(migrated.path);
+    });
+});

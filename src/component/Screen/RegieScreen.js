@@ -32,7 +32,6 @@ function RegieSessionCard({workflow, onPlay, checking}) {
     return (
         <div className="workflow-card">
             <div style={{display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10}}>
-                <div className="color-chip" style={{background: workflow.color}}/>
                 <p style={{fontSize: 13, fontWeight: 500, margin: 0, flex: 1}}>{workflow.name}</p>
             </div>
             <button className="btn btn-accent" style={{width: '100%'}} onClick={start} disabled={checking}>

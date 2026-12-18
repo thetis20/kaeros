@@ -102,14 +102,13 @@
     "remove": "Supprimer",
     "edit": "Modifier",
     "play": "Démarrer",
+    "empty": "Aucune session pour l'instant.",
     "form": {
       "title": "Formulaire de session",
       "name": "Nom",
-      "color": "Couleur",
       "submit": "Enregistrer",
       "error": {
-        "name": "Le nom est obligatoire.",
-        "color": "Merci de choisir une couleur (le blanc n'est pas autorisé)."
+        "name": "Le nom est obligatoire."
       }
     }
   },

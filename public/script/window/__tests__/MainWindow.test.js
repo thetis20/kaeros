@@ -668,7 +668,7 @@ describe('MainWindow theme IPC channels', () => {
         useCases.listWorkflowUseCase.execute.mockResolvedValue([]);
         const mw = windowedMainWindow();
 
-        await mw.workflowSave({}, {id: 'w1', name: 'S', color: '#fff', themeId: 'th1'});
+        await mw.workflowSave({}, {id: 'w1', name: 'S', themeId: 'th1'});
 
         expect(useCases.createWorkflowUseCase.execute).toHaveBeenCalledWith(expect.objectContaining({id: 'w1', themeId: 'th1'}));
     });
@@ -676,7 +676,7 @@ describe('MainWindow theme IPC channels', () => {
     it('workflowSave keeps themeId on update', async () => {
         useCases.listWorkflowUseCase.execute.mockResolvedValue([]);
         const mw = windowedMainWindow();
-        const workflow = {id: 'w1', name: 'S', color: '#fff', themeId: 'th1', createdAt: new Date()};
+        const workflow = {id: 'w1', name: 'S', themeId: 'th1', createdAt: new Date()};
 
         await mw.workflowSave({}, workflow);
 

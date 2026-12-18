@@ -423,13 +423,6 @@ input[type="color"] {
   cursor: pointer;
 }
 
-.color-chip {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-  flex: 0 0 auto;
-}
-
 .step-list { display: flex; flex-direction: column; gap: 8px; }
 
 .step-row {

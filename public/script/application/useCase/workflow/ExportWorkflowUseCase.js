@@ -114,7 +114,7 @@ class ExportWorkflowUseCase {
             version: VERSION,
             appVersion: this.getAppVersion(),
             exportedAt: new Date().toISOString(),
-            workflow: {name: workflow.name, color: workflow.color},
+            workflow: {name: workflow.name},
             steps: manifestSteps,
         };
         if (theme) {

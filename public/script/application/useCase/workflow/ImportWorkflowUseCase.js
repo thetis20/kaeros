@@ -94,7 +94,7 @@ class ImportWorkflowUseCase {
                 }
             }
 
-            const workflow = new Workflow(workflowId, manifest.workflow.name, manifest.workflow.color);
+            const workflow = new Workflow(workflowId, manifest.workflow.name);
             workflow.themeId = themeId;
             try {
                 await this.createWorkflowUseCase.execute(workflow);

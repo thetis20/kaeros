@@ -49,7 +49,7 @@ describe('ImportWorkflowUseCase', () => {
     };
 
     const manifest = (steps, over = {}) => ({
-        format: 'kaeros-session', version: 1, workflow: {name: 'Show', color: '#fff'}, steps, ...over,
+        format: 'kaeros-session', version: 1, workflow: {name: 'Show'}, steps, ...over,
     });
 
     it('imports with new ids, absolute src and preserved order, then cleans the temp dir', async () => {
@@ -64,7 +64,7 @@ describe('ImportWorkflowUseCase', () => {
 
         expect(result.ok).toBe(true);
         const workflow = ctx.createWorkflowUseCase.execute.mock.calls[0][0];
-        expect(workflow).toMatchObject({id: result.workflowId, name: 'Show', color: '#fff'});
+        expect(workflow).toMatchObject({id: result.workflowId, name: 'Show'});
 
         const calls = ctx.createStepUseCase.execute.mock.calls;
         expect(calls.map(([wid, , idx]) => [wid, idx])).toEqual([
@@ -78,6 +78,17 @@ describe('ImportWorkflowUseCase', () => {
         expect(steps[2].src).toBe(expectedSrc);
         expect(await fs.readFile(expectedSrc, 'utf8')).toBe('IMG');
         await expect(fs.access(ctx.getTmp())).rejects.toThrow();
+    });
+
+    it('imports a legacy manifest carrying a workflow color and ignores it', async () => {
+        const ctx = build(manifest([], {workflow: {name: 'Show', color: '#fff'}}));
+
+        const result = await ctx.useCase.execute('/in.zip');
+
+        expect(result.ok).toBe(true);
+        const workflow = ctx.createWorkflowUseCase.execute.mock.calls[0][0];
+        expect(workflow.name).toBe('Show');
+        expect(workflow).not.toHaveProperty('color');
     });
 
     it('imports the revealSrc of a dubbing-video step as an absolute path and copies the file', async () => {
@@ -184,7 +195,7 @@ describe('ImportWorkflowUseCase', () => {
     });
 
     describe('theme', () => {
-        const withTheme = (theme) => manifest([], {workflow: {name: 'Show', color: '#fff', theme}});
+        const withTheme = (theme) => manifest([], {workflow: {name: 'Show', theme}});
 
         it('creates the theme with staged backgrounds and sets themeId', async () => {
             const ctx = build(
@@ -226,7 +237,7 @@ describe('ImportWorkflowUseCase', () => {
 
         it('deletes the created theme when a later step fails', async () => {
             const m = manifest([{type: 'time', name: 'T', impro: false, minutes: 2}], {
-                workflow: {name: 'Show', color: '#fff', theme: {name: 'Noel', imageBackground: null, dubbingBackground: null}},
+                workflow: {name: 'Show', theme: {name: 'Noel', imageBackground: null, dubbingBackground: null}},
             });
             const ctx = build(m, {}, {failStep: true});
 

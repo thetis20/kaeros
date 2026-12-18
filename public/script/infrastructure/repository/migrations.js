@@ -63,6 +63,13 @@ const migrations = {
         }));
         store.set('tags', tags.filter(t => !removedIds.has(t.id)));
     },
+    '0.15.0': store => {
+        const workflows = store.get('workflows') || [];
+        store.set('workflows', workflows.map(w => {
+            const {color, ...rest} = w;
+            return rest;
+        }));
+    },
 };
 
 module.exports = migrations;

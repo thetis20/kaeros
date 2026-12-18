@@ -49,7 +49,7 @@ describe('kaeros-export round trip with real zip adapters', () => {
         ];
         const steps = [StepFactory.fromData({id: 's1', type: 'image', name: 'Cover', src: img, scale: 60})];
         const exportWorkflow = new ExportWorkflowUseCase(
-            {execute: async () => [{id: 'wf1', name: 'Show', color: '#abc'}]},
+            {execute: async () => [{id: 'wf1', name: 'Show'}]},
             {execute: async () => steps},
             new CheckMediaFilesUseCase(),
             new ArchiverZipWriter(),
@@ -126,7 +126,7 @@ describe('kaeros-export round trip with real zip adapters', () => {
         await fs.writeFile(bg, Buffer.from([4, 5, 6]));
         const theme = {id: 't1', name: 'Noel', imageBackground: bg, dubbingBackground: null};
         const exportWorkflow = new ExportWorkflowUseCase(
-            {execute: async () => [{id: 'wf1', name: 'Show', color: '#abc', themeId: 't1'}]},
+            {execute: async () => [{id: 'wf1', name: 'Show', themeId: 't1'}]},
             {execute: async () => []},
             new CheckMediaFilesUseCase(),
             new ArchiverZipWriter(),
@@ -166,7 +166,7 @@ describe('kaeros-export round trip with real zip adapters', () => {
             {id: 't2', name: 'Sans fond', imageBackground: path.join(base, 'gone.png'), dubbingBackground: null},
         ];
         const exportWorkflow = new ExportWorkflowUseCase(
-            {execute: async () => [{id: 'wf1', name: 'Show', color: '#abc', themeId: 't1'}]},
+            {execute: async () => [{id: 'wf1', name: 'Show', themeId: 't1'}]},
             {execute: async () => []},
             new CheckMediaFilesUseCase(),
             new ArchiverZipWriter(),

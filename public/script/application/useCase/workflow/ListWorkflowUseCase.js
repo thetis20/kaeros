@@ -20,7 +20,6 @@ class ListWorkflowUseCase {
         return workflows.map(workflowData => new Workflow(
             workflowData.id,
             workflowData.name,
-            workflowData.color,
             workflowData.themeId,
             workflowData.createdAt,
             workflowData.updatedAt

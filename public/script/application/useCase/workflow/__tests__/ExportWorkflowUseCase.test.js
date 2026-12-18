@@ -7,7 +7,7 @@ const build = ({steps, check, workflow = {}, theme = null}) => {
         execute: jest.fn(check || (async (items) => items.map((i) => ({...i, code: 'ok'})))),
     };
     const useCase = new ExportWorkflowUseCase(
-        {execute: jest.fn().mockResolvedValue([{id: 'wf1', name: 'Show', color: '#fff', createdAt: 'x', ...workflow}])},
+        {execute: jest.fn().mockResolvedValue([{id: 'wf1', name: 'Show', createdAt: 'x', ...workflow}])},
         {execute: jest.fn().mockResolvedValue(steps)},
         checkMediaFilesUseCase,
         zipWriter,
@@ -38,7 +38,7 @@ describe('ExportWorkflowUseCase', () => {
         ]);
         expect(json.name).toBe('session.json');
         const manifest = JSON.parse(json.content);
-        expect(manifest).toMatchObject({format: 'kaeros-session', version: 1, appVersion: '1.2.3', workflow: {name: 'Show', color: '#fff'}});
+        expect(manifest).toMatchObject({format: 'kaeros-session', version: 1, appVersion: '1.2.3', workflow: {name: 'Show'}});
         expect(manifest.steps.map((s) => s.src)).toEqual(['media/1-pic.png', undefined, 'media/1-pic.png', 'media/2-clip.mp4']);
         expect(manifest.steps[0]).toMatchObject({type: 'image', name: 'A', scale: 50});
         for (const step of manifest.steps) {

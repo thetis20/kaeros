@@ -2,37 +2,29 @@ import {IconEdit, IconPlayerPlay, IconTrash} from '@tabler/icons-react';
 import {useTranslation} from 'react-i18next';
 import moment from 'moment';
 
-function WorkflowItem({workflow, onPlay, onEdit, onRemove, checking}) {
+function WorkflowItem({workflow, themeName, onPlay, onEdit, onRemove, checking}) {
     const {t} = useTranslation();
-    const updatedAt = moment(workflow.updatedAt);
 
-    return <div className="workflow-card">
-        <div style={{display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10}}>
-            <div className="color-chip" style={{background: workflow.color}}/>
-            <p style={{fontSize: 13, fontWeight: 500, margin: 0, flex: 1}}>{workflow.name}</p>
-        </div>
-        <p style={{fontSize: 11, color: 'var(--text-muted)', margin: '0 0 10px'}}>{updatedAt.fromNow()}</p>
-        <div style={{display: 'flex', gap: 6}}>
-            <button
-                type="button"
-                className="btn btn-sm"
-                style={{flex: 1, display: 'flex', justifyContent: 'center'}}
-                aria-label={checking ? t('mediaCheck.checking') : t('workflow.play')}
-                disabled={checking}
-                onClick={() => onPlay(workflow)}>{checking ? t('mediaCheck.checking') : <IconPlayerPlay/>}</button>
-            <button
-                type="button"
-                className="btn btn-sm"
-                style={{flex: 1, display: 'flex', justifyContent: 'center'}}
-                aria-label={t('workflow.edit')}
-                onClick={() => onEdit(workflow)}><IconEdit/></button>
-            <button
-                type="button"
-                className="btn btn-sm"
-                style={{flex: 1, display: 'flex', justifyContent: 'center'}}
-                aria-label={t('workflow.remove')}
-                onClick={() => onRemove(workflow)}><IconTrash/></button>
-        </div>
+    return <div className="step-row">
+        <span className="step-name" style={{flex: 1}}>{workflow.name}</span>
+        {themeName && <span className="pill">{themeName}</span>}
+        {workflow.updatedAt !== undefined && <span className="step-type-label">{moment(workflow.updatedAt).fromNow()}</span>}
+        <button
+            type="button"
+            className="btn btn-sm btn-accent-solid"
+            aria-label={checking ? t('mediaCheck.checking') : t('workflow.play')}
+            disabled={checking}
+            onClick={() => onPlay(workflow)}>{checking ? t('mediaCheck.checking') : <IconPlayerPlay/>}</button>
+        <button
+            type="button"
+            className="btn btn-sm"
+            aria-label={t('workflow.edit')}
+            onClick={() => onEdit(workflow)}><IconEdit/></button>
+        <button
+            type="button"
+            className="btn btn-sm"
+            aria-label={t('workflow.remove')}
+            onClick={() => onRemove(workflow)}><IconTrash/></button>
     </div>
 }
 

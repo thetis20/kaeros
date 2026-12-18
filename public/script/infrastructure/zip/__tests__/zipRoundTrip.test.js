@@ -33,7 +33,7 @@ describe('export/import round trip with real zip adapters', () => {
             StepFactory.fromData({id: 's3', type: 'dubbing-video', name: 'Clip', src: vid, startOffsetMs: 100, endOffsetMs: 900, fadeInMs: 10, fadeOutMs: 20}),
         ];
         const exporter = new ExportWorkflowUseCase(
-            {execute: async () => [{id: 'wf1', name: 'Show', color: '#abc'}]},
+            {execute: async () => [{id: 'wf1', name: 'Show'}]},
             {execute: async () => steps},
             new CheckMediaFilesUseCase(),
             new ArchiverZipWriter(),
@@ -55,7 +55,7 @@ describe('export/import round trip with real zip adapters', () => {
         const result = await importer.execute(zipPath);
 
         expect(result.ok).toBe(true);
-        expect(createdWorkflows[0]).toMatchObject({id: result.workflowId, name: 'Show', color: '#abc'});
+        expect(createdWorkflows[0]).toMatchObject({id: result.workflowId, name: 'Show'});
         expect(createdSteps.map((s) => s.name)).toEqual(['Cover', 'Timer', 'Clip']);
         expect(createdSteps.map((s) => s.id)).not.toContain('s1');
         expect(createdSteps[0]).toMatchObject({scale: 60});

@@ -10,9 +10,6 @@ class ValidAudioUseCase {
         if (!workflow.name || typeof workflow.name !== 'string') {
             throw new Error('Invalid workflow name');
         }
-        if (!workflow.color || typeof workflow.color !== 'string') {
-            throw new Error('Invalid workflow color');
-        }
 
         return workflow
     }

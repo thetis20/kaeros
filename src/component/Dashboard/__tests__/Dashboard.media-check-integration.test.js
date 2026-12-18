@@ -12,7 +12,7 @@ jest.mock('../../../lib/mediaCheck', () => {
 });
 
 describe('Dashboard media check integration (real RegieScreen and WorkflowDashboard)', () => {
-    const workflow = {id: 'wf-1', name: 'Remise des diplômes', color: '#378ADD', updatedAt: new Date().toISOString()};
+    const workflow = {id: 'wf-1', name: 'Remise des diplômes', updatedAt: new Date().toISOString()};
 
     beforeEach(() => {
         window.electronAPI = {
@@ -21,6 +21,7 @@ describe('Dashboard media check integration (real RegieScreen and WorkflowDashbo
             sessionPlay: jest.fn(),
             trackFetch: jest.fn(),
             tagFetch: jest.fn(),
+            themeFetch: jest.fn(),
         };
         delete window.session;
         checkWorkflowMedia.mockReset();

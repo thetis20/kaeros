@@ -53,12 +53,6 @@ const stepTypeLabelKeys = {
     'battle-royal': 'step.form.type.option.battle-royal',
 };
 
-const colorPalette = ['#378ADD', '#D85A30', '#1D9E75', '#7F77DD', '#D4537E', '#BA7517'];
-
-function randomColor() {
-    return colorPalette[Math.floor(Math.random() * colorPalette.length)];
-}
-
 function hydrateStepForEditing(step) {
     const hydrated = {...step, open: false};
     if (Array.isArray(hydrated.players)) {
@@ -83,7 +77,6 @@ function SessionCreationScreen({workflowId, onDone, guardRef}) {
     const themes = useThemes();
     const [name, setName] = useState('');
     const [themeId, setThemeId] = useState('');
-    const [color, setColor] = useState(() => workflowId === null ? randomColor() : null);
     const [steps, setSteps] = useState([]);
     const [errorsByStepId, setErrorsByStepId] = useState({});
     const [mediaIssuesByStepId, setMediaIssuesByStepId] = useState({});
@@ -99,7 +92,6 @@ function SessionCreationScreen({workflowId, onDone, guardRef}) {
         if (workflow && !nameLoadedRef.current) {
             existingWorkflowRef.current = workflow;
             setName(workflow.name);
-            setColor(workflow.color);
             setThemeId(workflow.themeId ?? '');
             nameLoadedRef.current = true;
         }
@@ -212,9 +204,10 @@ function SessionCreationScreen({workflowId, onDone, guardRef}) {
         if (nameIsInvalid || hasErrors) return false;
 
         const workflowIdToSave = workflowId === null ? uuidv4() : workflowId;
+        const {color: _legacyColor, ...existingWorkflow} = existingWorkflowRef.current || {id: workflowId};
         const workflowPayload = workflowId === null
-            ? {id: workflowIdToSave, name, color: color || randomColor(), themeId: themeId || null}
-            : {...(existingWorkflowRef.current || {id: workflowId}), name, color, themeId: themeId || null};
+            ? {id: workflowIdToSave, name, themeId: themeId || null}
+            : {...existingWorkflow, name, themeId: themeId || null};
         window.electronAPI.workflowSave(workflowPayload);
 
         fetchedSteps.forEach(existing => {

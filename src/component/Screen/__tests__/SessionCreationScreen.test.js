@@ -243,6 +243,7 @@ describe('SessionCreationScreen - saving', () => {
 
         expect(window.electronAPI.workflowSave).toHaveBeenCalledWith(expect.objectContaining({name: 'Remise des diplômes'}));
         expect(window.electronAPI.workflowSave.mock.calls[0][0].createdAt).toBeUndefined();
+        expect(window.electronAPI.workflowSave.mock.calls[0][0]).not.toHaveProperty('color');
         expect(window.electronAPI.stepRemove).not.toHaveBeenCalled();
 
         const savedWorkflowId = window.electronAPI.workflowSave.mock.calls[0][0].id;
@@ -279,8 +280,9 @@ describe('SessionCreationScreen - saving', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
 
         expect(window.electronAPI.workflowSave).toHaveBeenCalledWith(expect.objectContaining({
-            id: 'wf-1', name: 'Remise des diplômes', color: '#378ADD', createdAt: '2026-01-01',
+            id: 'wf-1', name: 'Remise des diplômes', createdAt: '2026-01-01',
         }));
+        expect(window.electronAPI.workflowSave.mock.calls[0][0]).not.toHaveProperty('color');
         expect(window.electronAPI.stepRemove).toHaveBeenCalledWith('wf-1', 'step-1');
         expect(window.electronAPI.stepSave).toHaveBeenNthCalledWith(1, expect.objectContaining({
             workflowId: 'wf-1',

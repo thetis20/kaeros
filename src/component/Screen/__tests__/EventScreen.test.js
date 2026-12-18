@@ -31,6 +31,11 @@ describe('EventScreen', () => {
         await screen.findByText('JO 2024');
     }
 
+    async function renderAdd(guardRef) {
+        await renderScreen(guardRef);
+        fireEvent.click(screen.getByRole('button', {name: 'Ajouter un événement'}));
+    }
+
     const form = () => screen.getByLabelText('Titre').closest('form');
 
     it('lists events with period, description and tag pills', async () => {
@@ -42,7 +47,7 @@ describe('EventScreen', () => {
     });
 
     it('refuses an invalid event and shows the errors', async () => {
-        await renderScreen();
+        await renderAdd();
         fireEvent.change(screen.getByLabelText('Date'), {target: {value: '2024-07-26'}});
         fireEvent.change(screen.getByLabelText('Date de fin'), {target: {value: '2024-07-01'}});
         fireEvent.change(screen.getByLabelText('Afficher à partir du'), {target: {value: '2024-08-01'}});
@@ -54,8 +59,8 @@ describe('EventScreen', () => {
         expect(window.electronAPI.datedEventSave).not.toHaveBeenCalled();
     });
 
-    it('creates an event with a typed tag and clears the form once saved', async () => {
-        await renderScreen();
+    it('creates an event with a typed tag and closes the dialog once saved', async () => {
+        await renderAdd();
         fireEvent.change(screen.getByLabelText('Titre'), {target: {value: ' Coupe du monde '}});
         fireEvent.change(screen.getByLabelText('Date'), {target: {value: '2022-11-20'}});
         const input = screen.getByPlaceholderText('Rechercher ou créer un tag');
@@ -69,12 +74,12 @@ describe('EventScreen', () => {
             titre: 'Coupe du monde', description: '', debut: '2022-11-20', heureDebut: null, fin: null, heureFin: null,
             afficherDu: null, afficherAu: null, tags: ['Football'],
         });
-        await waitFor(() => expect(screen.getByLabelText('Titre').value).toBe(''));
+        await waitFor(() => expect(screen.queryByLabelText('Titre')).toBeNull());
     });
 
     it('keeps the form and shows an error when the save rejects', async () => {
         window.electronAPI.datedEventSave.mockRejectedValue(new Error('x'));
-        await renderScreen();
+        await renderAdd();
         fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'A'}});
         fireEvent.change(screen.getByLabelText('Date'), {target: {value: '2022-11-20'}});
         fireEvent.click(within(form()).getByRole('button', {name: 'Ajouter'}));
@@ -86,7 +91,7 @@ describe('EventScreen', () => {
     it('does not submit twice while a save is in flight', async () => {
         let resolve;
         window.electronAPI.datedEventSave.mockImplementation(() => new Promise((r) => { resolve = r; }));
-        await renderScreen();
+        await renderAdd();
         fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'A'}});
         fireEvent.change(screen.getByLabelText('Date'), {target: {value: '2022-11-20'}});
         fireEvent.submit(form());
@@ -96,7 +101,7 @@ describe('EventScreen', () => {
         fireEvent.submit(form());
         expect(window.electronAPI.datedEventSave).toHaveBeenCalledTimes(1);
         resolve({});
-        await waitFor(() => expect(screen.getByLabelText('Titre').value).toBe(''));
+        await waitFor(() => expect(screen.queryByLabelText('Titre')).toBeNull());
     });
 
     it('edits an event keeping its id and score', async () => {
@@ -134,7 +139,7 @@ describe('EventScreen', () => {
     });
 
     it('keeps the draft when the list reloads', async () => {
-        await renderScreen();
+        await renderAdd();
         fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'Brouillon'}});
 
         act(() => { document.dispatchEvent(new Event('dated-events-onchange')); });
@@ -145,7 +150,7 @@ describe('EventScreen', () => {
 
     it('registers a navigation guard: dirty draft, invalid save refused, valid save started', async () => {
         const guardRef = {current: null};
-        await renderScreen(guardRef);
+        await renderAdd(guardRef);
         expect(guardRef.current.isDirty()).toBe(false);
 
         fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'A'}});
@@ -155,5 +160,81 @@ describe('EventScreen', () => {
         fireEvent.change(screen.getByLabelText('Date'), {target: {value: '2022-11-20'}});
         expect(saveViaGuard(guardRef)).toBe(true);
         await waitFor(() => expect(window.electronAPI.datedEventSave).toHaveBeenCalledTimes(1));
+    });
+
+    describe('dialog', () => {
+        it('does not show the form by default', async () => {
+            await renderScreen();
+
+            expect(screen.queryByRole('dialog')).toBeNull();
+            expect(screen.queryByLabelText('Titre')).toBeNull();
+        });
+
+        it('opens an empty form from the add button', async () => {
+            await renderAdd();
+
+            expect(within(screen.getByRole('dialog')).getByText('Ajouter un événement')).toBeTruthy();
+            expect(screen.getByLabelText('Titre').value).toBe('');
+        });
+
+        it('opens the edit dialog prefilled, not dirty until changed', async () => {
+            const guardRef = {current: null};
+            await renderScreen(guardRef);
+            fireEvent.click(screen.getByRole('button', {name: 'Modifier'}));
+
+            expect(within(screen.getByRole('dialog')).getByText("Modifier l'événement")).toBeTruthy();
+            expect(screen.getByLabelText('Titre').value).toBe('JO 2024');
+            expect(guardRef.current.isDirty()).toBe(false);
+            fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'JO'}});
+            expect(guardRef.current.isDirty()).toBe(true);
+        });
+
+        it('closes after a successful edit', async () => {
+            await renderScreen();
+            fireEvent.click(screen.getByRole('button', {name: 'Modifier'}));
+            fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'JO Paris'}});
+            fireEvent.click(within(form()).getByRole('button', {name: 'Enregistrer'}));
+
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        });
+
+        it('closes on cancel when nothing changed', async () => {
+            await renderAdd();
+            fireEvent.click(within(form()).getByRole('button', {name: 'Annuler'}));
+
+            expect(screen.queryByRole('dialog')).toBeNull();
+        });
+
+        it('asks before closing with unsaved changes and discards on demand', async () => {
+            await renderAdd();
+            fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'x'}});
+            fireEvent.click(within(form()).getByRole('button', {name: 'Annuler'}));
+
+            expect(screen.getAllByRole('dialog')).toHaveLength(2);
+            fireEvent.click(screen.getByRole('button', {name: 'Continuer sans enregistrer'}));
+            expect(screen.queryByRole('dialog')).toBeNull();
+            fireEvent.click(screen.getByRole('button', {name: 'Ajouter un événement'}));
+            expect(screen.getByLabelText('Titre').value).toBe('');
+        });
+
+        it('stays open on a validation error', async () => {
+            await renderAdd();
+            fireEvent.click(within(form()).getByRole('button', {name: 'Ajouter'}));
+
+            expect(screen.getByRole('dialog')).toBeTruthy();
+        });
+
+        it('closes the tag suggestions on the first Escape and the dialog on the second', async () => {
+            await renderAdd();
+            const input = screen.getByPlaceholderText('Rechercher ou créer un tag');
+            fireEvent.focus(input);
+            fireEvent.keyDown(input, {key: 'Escape'});
+
+            expect(screen.getByRole('dialog')).toBeTruthy();
+
+            fireEvent.keyDown(input, {key: 'Escape'});
+
+            expect(screen.queryByRole('dialog')).toBeNull();
+        });
     });
 });

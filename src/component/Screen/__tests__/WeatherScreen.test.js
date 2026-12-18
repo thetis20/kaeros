@@ -24,6 +24,11 @@ describe('WeatherScreen', () => {
         await screen.findByText(/Pluie/);
     }
 
+    async function renderAdd(guardRef) {
+        await renderScreen(guardRef);
+        fireEvent.click(screen.getByRole('button', {name: 'Ajouter une journée'}));
+    }
+
     const form = () => screen.getByLabelText('Résumé').closest('form');
 
     function fillNew(date = '1990-01-02') {
@@ -41,7 +46,7 @@ describe('WeatherScreen', () => {
     });
 
     it('validates the fields like the day screen', async () => {
-        await renderScreen();
+        await renderAdd();
         fireEvent.change(screen.getByLabelText('Date'), {target: {value: '1950-01-01'}});
         fireEvent.change(screen.getByLabelText('Température min (°C)'), {target: {value: '20'}});
         fireEvent.change(screen.getByLabelText('Température max (°C)'), {target: {value: '10'}});
@@ -54,7 +59,7 @@ describe('WeatherScreen', () => {
     });
 
     it('checks the date is free then saves a new day', async () => {
-        await renderScreen();
+        await renderAdd();
         fillNew();
         fireEvent.click(within(form()).getByRole('button', {name: 'Ajouter'}));
 
@@ -62,12 +67,12 @@ describe('WeatherScreen', () => {
             date: '1990-01-02', category: 'meteo', value: {tmin: 1, tmax: 5, resume: 'Neige', precipitations: null},
         }));
         expect(window.electronAPI.historicalEntriesFetch).toHaveBeenCalledWith('1990-01-02');
-        await waitFor(() => expect(screen.getByLabelText('Résumé').value).toBe(''));
+        await waitFor(() => expect(screen.queryByLabelText('Résumé')).toBeNull());
     });
 
     it('refuses to overwrite an existing day', async () => {
         window.electronAPI.historicalEntriesFetch.mockResolvedValue({date: '1990-01-02', meteo: {tmin: 0, tmax: 1, resume: 'x', precipitations: null}, hit: null});
-        await renderScreen();
+        await renderAdd();
         fillNew();
         fireEvent.click(within(form()).getByRole('button', {name: 'Ajouter'}));
 
@@ -91,7 +96,7 @@ describe('WeatherScreen', () => {
 
     it('keeps the form and shows an error when the save rejects', async () => {
         window.electronAPI.historicalEntriesSave.mockRejectedValue(new Error('x'));
-        await renderScreen();
+        await renderAdd();
         fillNew();
         fireEvent.click(within(form()).getByRole('button', {name: 'Ajouter'}));
 
@@ -100,7 +105,7 @@ describe('WeatherScreen', () => {
     });
 
     it('does not save twice on a double submit', async () => {
-        await renderScreen();
+        await renderAdd();
         fillNew();
         fireEvent.submit(form());
         fireEvent.submit(form());
@@ -117,9 +122,74 @@ describe('WeatherScreen', () => {
         await waitFor(() => expect(window.electronAPI.historicalEntriesSave).toHaveBeenCalledWith({date: '1981-05-10', category: 'meteo', value: null}));
     });
 
+    describe('dialog', () => {
+        const edit = () => fireEvent.click(screen.getByRole('button', {name: 'Modifier'}));
+
+        it('does not show the form by default', async () => {
+            await renderScreen();
+
+            expect(screen.queryByRole('dialog')).toBeNull();
+            expect(screen.queryByLabelText('Résumé')).toBeNull();
+        });
+
+        it('opens an empty form from the add button', async () => {
+            await renderAdd();
+
+            expect(within(screen.getByRole('dialog')).getByText('Ajouter une journée')).toBeTruthy();
+            expect(screen.getByLabelText('Résumé').value).toBe('');
+        });
+
+        it('opens prefilled on edit and closes after a successful save', async () => {
+            await renderScreen();
+            edit();
+            expect(screen.getByLabelText('Résumé').value).toBe('Pluie');
+            fireEvent.change(screen.getByLabelText('Résumé'), {target: {value: 'Soleil'}});
+            fireEvent.click(within(form()).getByRole('button', {name: 'Enregistrer'}));
+
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        });
+
+        it('stays open on a validation error', async () => {
+            await renderAdd();
+            fireEvent.click(within(form()).getByRole('button', {name: 'Ajouter'}));
+
+            expect(screen.getByRole('dialog')).toBeTruthy();
+        });
+
+        it('stays open when the day already exists', async () => {
+            window.electronAPI.historicalEntriesFetch.mockResolvedValue({date: '1990-01-02', meteo: {tmin: 0, tmax: 1, resume: 'x', precipitations: null}, hit: null});
+            await renderAdd();
+            fillNew();
+            fireEvent.click(within(form()).getByRole('button', {name: 'Ajouter'}));
+            await screen.findByText('Cette date a déjà une météo : modifiez-la dans la liste.');
+
+            expect(screen.getByRole('dialog')).toBeTruthy();
+        });
+
+        it('closes on cancel when a prefilled form is unchanged', async () => {
+            const guardRef = {current: null};
+            await renderScreen(guardRef);
+            edit();
+            expect(guardRef.current.isDirty()).toBe(false);
+            fireEvent.click(within(form()).getByRole('button', {name: 'Annuler'}));
+
+            expect(screen.queryByRole('dialog')).toBeNull();
+        });
+
+        it('asks before closing with unsaved changes and discards on demand', async () => {
+            await renderAdd();
+            fireEvent.change(screen.getByLabelText('Résumé'), {target: {value: 'x'}});
+            fireEvent.click(within(form()).getByRole('button', {name: 'Annuler'}));
+
+            expect(screen.getAllByRole('dialog')).toHaveLength(2);
+            fireEvent.click(screen.getByRole('button', {name: 'Continuer sans enregistrer'}));
+            expect(screen.queryByRole('dialog')).toBeNull();
+        });
+    });
+
     it('exposes a navigation guard', async () => {
         const guardRef = {current: null};
-        await renderScreen(guardRef);
+        await renderAdd(guardRef);
         expect(guardRef.current.isDirty()).toBe(false);
         fireEvent.change(screen.getByLabelText('Résumé'), {target: {value: 'x'}});
         expect(guardRef.current.isDirty()).toBe(true);

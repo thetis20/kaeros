@@ -21,6 +21,14 @@ function TagMultiSelect({ id, tags, value, onChange, className, onCreate }) {
     const lowerQuery = trimmedQuery.toLowerCase();
     const matches = tags.filter((tag) => !value.includes(tag.id) && (!lowerQuery || tag.name.toLowerCase().includes(lowerQuery)));
     const exactMatch = trimmedQuery && tags.some((tag) => tag.name.trim().toLowerCase() === lowerQuery);
+    const showDropdown = open && (matches.length > 0 || (trimmedQuery && !exactMatch));
+
+    // Escape closes the suggestions first, without reaching an enclosing dialog
+    function handleKeyDown(event) {
+        if (event.key !== 'Escape' || !showDropdown) return;
+        event.stopPropagation();
+        setOpen(false);
+    }
 
     function addTag(tagId) {
         onChange([...value, tagId]);
@@ -64,9 +72,10 @@ function TagMultiSelect({ id, tags, value, onChange, className, onCreate }) {
                     onFocus={() => setOpen(true)}
                     onBlur={() => setTimeout(() => setOpen(false), 150)}
                     onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
+                    onKeyDown={handleKeyDown}
                 />
             </div>
-            {open && (matches.length > 0 || (trimmedQuery && !exactMatch)) && (
+            {showDropdown && (
                 <div className="tag-multiselect-dropdown">
                     {matches.map((tag) => (
                         <button

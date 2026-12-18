@@ -8,6 +8,7 @@ import useMediaPreview from '../Hook/useMediaPreview';
 import useNavigationGuard from '../Hook/useNavigationGuard';
 import TagMultiSelect from '../Tag/TagMultiSelect';
 import DurationInput from '../Form/DurationInput';
+import FormDialog from '../Form/FormDialog';
 import { getFilename, hasSource, resolveAutoFillName } from '../../lib/filename';
 import { withNumberOnes } from '../../lib/numberOnes';
 import { trackLabel } from '../../lib/trackLabel';
@@ -27,6 +28,7 @@ function TrackScreen({ kind, guardRef }) {
     const [value, setValue] = useState(EMPTY_FORM);
     const [errors, setErrors] = useState({});
     const [dirty, setDirty] = useState(false);
+    const [dialog, setDialog] = useState(null);
     const { mediaRef: previewRef, play } = useMediaPreview();
 
     function testPlayback() {
@@ -94,6 +96,7 @@ function TrackScreen({ kind, guardRef }) {
         window.electronAPI.trackSave(buildPayload());
         setValue(EMPTY_FORM);
         setDirty(false);
+        setDialog(null);
         return true;
     }
 
@@ -109,94 +112,123 @@ function TrackScreen({ kind, guardRef }) {
         setValue({ ...editable, kind, tags: track.tags ?? [] });
         setErrors({});
         setDirty(false);
+        setDialog({ mode: 'edit' });
+    }
+
+    function openAdd() {
+        setValue(EMPTY_FORM);
+        setErrors({});
+        setDirty(false);
+        setDialog({ mode: 'add' });
+    }
+
+    function closeDialog() {
+        setValue(EMPTY_FORM);
+        setErrors({});
+        setDirty(false);
+        setDialog(null);
     }
 
     function remove(track) {
         window.electronAPI.trackRemove(track.id);
     }
 
+    const dialogTitle = dialog?.mode === 'edit'
+        ? t(kind === 'musique' ? 'musique.form.editTitle' : 'bruitage.editTitle')
+        : t(kind === 'musique' ? 'musique.form.title' : 'bruitage.formTitle');
+
     return (
         <div className="content">
             <p className="screen-title">{t(`${i18nKey}.title`)}</p>
 
-            <form onSubmit={onSubmit} className="card" style={{ marginBottom: 16 }}>
-                <p className="screen-sub" style={{marginBottom: 12}}>{t(kind === 'musique' ? 'musique.form.title' : 'bruitage.formTitle')}</p>
-                <label htmlFor="track-name" className="field-label">{t('musique.form.name')}</label>
-                <input
-                    type="text"
-                    id="track-name"
-                    style={{ width: '100%', marginBottom: 10 }}
-                    className={errors.name ? 'is-invalid' : ''}
-                    value={value.name}
-                    onChange={(e) => {
-                        setDirty(true);
-                        setValue({ ...value, name: e.target.value });
-                        if (errors.name) setErrors({ ...errors, name: undefined });
-                    }}
-                />
-                {errors.name && <div className="invalid-feedback">{errors.name}</div>}
+            <button type="button" className="btn btn-accent-solid" style={{ marginBottom: 16 }} onClick={openAdd}>{t(kind === 'musique' ? 'musique.add' : 'bruitage.add')}</button>
 
-                {kind === 'musique' && (
-                    <div>
-                        <label htmlFor="track-artiste" className="field-label">{t('musique.form.artiste')}</label>
-                        <input type="text" id="track-artiste" style={{ width: '100%', marginBottom: 10 }} value={value.artiste ?? ''} onChange={(e) => changeField('artiste', e.target.value)} onBlur={prefillName}/>
-                        <label htmlFor="track-titre" className="field-label">{t('musique.form.titre')}</label>
-                        <input type="text" id="track-titre" style={{ width: '100%', marginBottom: 10 }} value={value.titre ?? ''} onChange={(e) => changeField('titre', e.target.value)} onBlur={prefillName}/>
-                        <label htmlFor="track-annee" className="field-label">{t('musique.form.annee')}</label>
-                        <input type="number" id="track-annee" style={{ width: '100%', marginBottom: 10 }} className={errors.annee ? 'is-invalid' : ''} value={value.annee ?? ''} onChange={(e) => changeField('annee', e.target.value)}/>
-                        {errors.annee && <div className="invalid-feedback">{errors.annee}</div>}
-                    </div>
-                )}
+            {dialog && (
+                <FormDialog title={dialogTitle} dirty={dirty} onSave={save} onClose={closeDialog}>
+                    {({ requestClose }) => (
+                        <form onSubmit={onSubmit}>
+                            <label htmlFor="track-name" className="field-label">{t('musique.form.name')}</label>
+                            <input
+                                type="text"
+                                id="track-name"
+                                style={{ width: '100%', marginBottom: 10 }}
+                                className={errors.name ? 'is-invalid' : ''}
+                                value={value.name}
+                                onChange={(e) => {
+                                    setDirty(true);
+                                    setValue({ ...value, name: e.target.value });
+                                    if (errors.name) setErrors({ ...errors, name: undefined });
+                                }}
+                            />
+                            {errors.name && <div className="invalid-feedback">{errors.name}</div>}
 
-                <label htmlFor="track-tags" className="field-label">{t('musique.form.tags')}</label>
-                <TagMultiSelect
-                    id="track-tags"
-                    tags={tags}
-                    value={value.tags}
-                    onChange={(newTags) => {
-                        setDirty(true);
-                        setValue({ ...value, tags: newTags });
-                    }}
-                />
+                            {kind === 'musique' && (
+                                <div>
+                                    <label htmlFor="track-artiste" className="field-label">{t('musique.form.artiste')}</label>
+                                    <input type="text" id="track-artiste" style={{ width: '100%', marginBottom: 10 }} value={value.artiste ?? ''} onChange={(e) => changeField('artiste', e.target.value)} onBlur={prefillName}/>
+                                    <label htmlFor="track-titre" className="field-label">{t('musique.form.titre')}</label>
+                                    <input type="text" id="track-titre" style={{ width: '100%', marginBottom: 10 }} value={value.titre ?? ''} onChange={(e) => changeField('titre', e.target.value)} onBlur={prefillName}/>
+                                    <label htmlFor="track-annee" className="field-label">{t('musique.form.annee')}</label>
+                                    <input type="number" id="track-annee" style={{ width: '100%', marginBottom: 10 }} className={errors.annee ? 'is-invalid' : ''} value={value.annee ?? ''} onChange={(e) => changeField('annee', e.target.value)}/>
+                                    {errors.annee && <div className="invalid-feedback">{errors.annee}</div>}
+                                </div>
+                            )}
 
-                <label htmlFor="track-src" className="field-label" style={{marginTop: 12, display: 'block'}}>{t('musique.form.src')}</label>
-                <div className="file-row">
-                    <div className="file-thumb"><IconUpload size={18}/></div>
-                    <input
-                        type="file"
-                        className={errors.src ? 'is-invalid' : undefined}
-                        style={{ display: 'none' }}
-                        id="track-src"
-                        onChange={handleFile}
-                    />
-                    <label className="btn btn-sm" htmlFor="track-src"><IconUpload size={14}/>{getFilename(value, t('musique.form.placeholder'))}</label>
-                </div>
-                {errors.src && <div className="invalid-feedback">{errors.src}</div>}
+                            <label htmlFor="track-tags" className="field-label">{t('musique.form.tags')}</label>
+                            <TagMultiSelect
+                                id="track-tags"
+                                tags={tags}
+                                value={value.tags}
+                                onChange={(newTags) => {
+                                    setDirty(true);
+                                    setValue({ ...value, tags: newTags });
+                                }}
+                            />
 
-                <span className="field-label" style={{marginTop: 12, display: 'block'}}>{t('musique.form.startOffset')}</span>
-                <DurationInput
-                    id="track-start-offset"
-                    name="startOffsetMs"
-                    label={t('musique.form.startOffset')}
-                    invalid={!!errors.startOffsetMs}
-                    value={value.startOffsetMs ?? ''}
-                    onChange={(ms) => {
-                        setDirty(true);
-                        setValue({ ...value, startOffsetMs: ms });
-                        if (errors.startOffsetMs) setErrors({ ...errors, startOffsetMs: undefined });
-                    }}
-                />
-                {errors.startOffsetMs && <div className="invalid-feedback">{errors.startOffsetMs}</div>}
+                            <label htmlFor="track-src" className="field-label" style={{marginTop: 12, display: 'block'}}>{t('musique.form.src')}</label>
+                            <div className="file-row">
+                                <div className="file-thumb"><IconUpload size={18}/></div>
+                                <input
+                                    type="file"
+                                    className={errors.src ? 'is-invalid' : undefined}
+                                    style={{ display: 'none' }}
+                                    id="track-src"
+                                    onChange={handleFile}
+                                />
+                                <label className="btn btn-sm" htmlFor="track-src"><IconUpload size={14}/>{getFilename(value, t('musique.form.placeholder'))}</label>
+                            </div>
+                            {errors.src && <div className="invalid-feedback">{errors.src}</div>}
 
-                {hasSource(value) && (
-                    <div style={{ marginTop: 8 }}>
-                        <audio ref={previewRef} controls style={{ width: '100%', marginBottom: 8 }}/>
-                        <button type="button" className="btn btn-sm" onClick={testPlayback}>{t('musique.form.test')}</button>
-                    </div>
-                )}
+                            <span className="field-label" style={{marginTop: 12, display: 'block'}}>{t('musique.form.startOffset')}</span>
+                            <DurationInput
+                                id="track-start-offset"
+                                name="startOffsetMs"
+                                label={t('musique.form.startOffset')}
+                                invalid={!!errors.startOffsetMs}
+                                value={value.startOffsetMs ?? ''}
+                                onChange={(ms) => {
+                                    setDirty(true);
+                                    setValue({ ...value, startOffsetMs: ms });
+                                    if (errors.startOffsetMs) setErrors({ ...errors, startOffsetMs: undefined });
+                                }}
+                            />
+                            {errors.startOffsetMs && <div className="invalid-feedback">{errors.startOffsetMs}</div>}
 
-                <button type="submit" className="btn btn-accent-solid" style={{ marginTop: 8 }}>{t('musique.form.submit')}</button>
-            </form>
+                            {hasSource(value) && (
+                                <div style={{ marginTop: 8 }}>
+                                    <audio ref={previewRef} controls style={{ width: '100%', marginBottom: 8 }}/>
+                                    <button type="button" className="btn btn-sm" onClick={testPlayback}>{t('musique.form.test')}</button>
+                                </div>
+                            )}
+
+                            <div className="form-dialog-actions">
+                                <button type="button" className="btn" onClick={requestClose}>{t('musique.form.cancel')}</button>
+                                <button type="submit" className="btn btn-accent-solid">{t('musique.form.submit')}</button>
+                            </div>
+                        </form>
+                    )}
+                </FormDialog>
+            )}
 
             {visibleTags.length > 0 && (
                 <div className="tabs" role="group" aria-label="tag-filter">

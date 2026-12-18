@@ -25,6 +25,11 @@ describe('RadioScreen', () => {
         await screen.findByText('Ottawan — Hands Up');
     }
 
+    async function renderAdd(guardRef) {
+        await renderScreen(guardRef);
+        fireEvent.click(screen.getByRole('button', {name: 'Ajouter un n°1'}));
+    }
+
     const form = () => screen.getByLabelText('Artiste').closest('form');
     const submit = (name = 'Ajouter') => fireEvent.click(within(form()).getByRole('button', {name}));
     const setWeeks = (value) => fireEvent.change(screen.getByLabelText('Nombre de semaines n°1'), {target: {value}});
@@ -50,7 +55,7 @@ describe('RadioScreen', () => {
     });
 
     it('defaults the weeks field to 1', async () => {
-        await renderScreen();
+        await renderAdd();
         const input = screen.getByLabelText('Nombre de semaines n°1');
 
         expect(input.type).toBe('number');
@@ -59,7 +64,7 @@ describe('RadioScreen', () => {
     });
 
     it('validates required fields and the date range', async () => {
-        await renderScreen();
+        await renderAdd();
         fireEvent.change(screen.getByLabelText('Semaine à partir du'), {target: {value: '1950-01-01'}});
         submit();
 
@@ -69,7 +74,7 @@ describe('RadioScreen', () => {
     });
 
     it.each(['0', '-2', '1.5', ''])('refuses an invalid number of weeks (%p)', async (value) => {
-        await renderScreen();
+        await renderAdd();
         fillNew();
         setWeeks(value);
         submit();
@@ -79,7 +84,7 @@ describe('RadioScreen', () => {
     });
 
     it('refuses a run whose last week goes past today', async () => {
-        await renderScreen();
+        await renderAdd();
         fillNew();
         setWeeks('100000');
         submit();
@@ -89,7 +94,7 @@ describe('RadioScreen', () => {
     });
 
     it('saves a new run with the number of weeks', async () => {
-        await renderScreen();
+        await renderAdd();
         fillNew();
         setWeeks('3');
         submit();
@@ -97,8 +102,7 @@ describe('RadioScreen', () => {
         await waitFor(() => expect(window.electronAPI.numberOneRunSave).toHaveBeenCalledWith({
             date: '1990-01-02', editing: false, value: {artiste: 'Kaoma', titre: 'Lambada', semaines: 3, trackId: null},
         }));
-        await waitFor(() => expect(screen.getByLabelText('Artiste').value).toBe(''));
-        expect(screen.getByLabelText('Nombre de semaines n°1').value).toBe('1');
+        await waitFor(() => expect(screen.queryByLabelText('Artiste')).toBeNull());
         expect(window.electronAPI.historicalEntriesFetch).not.toHaveBeenCalled();
     });
 
@@ -108,7 +112,7 @@ describe('RadioScreen', () => {
 
         async function provokeConflict() {
             window.electronAPI.numberOneRunSave.mockResolvedValue({conflict: CONFLICT});
-            await renderScreen();
+            await renderAdd();
             fillNew();
             setWeeks('3');
             submit();
@@ -194,19 +198,89 @@ describe('RadioScreen', () => {
             expect(window.electronAPI.numberOneRunSave).not.toHaveBeenCalled();
         });
 
-        it('is dirty as soon as editing starts', async () => {
+        it('is dirty only once the prefilled form changes', async () => {
             const guardRef = {current: null};
             await renderScreen(guardRef);
-            expect(guardRef.current.isDirty()).toBe(false);
             edit();
+            expect(guardRef.current.isDirty()).toBe(false);
+            fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'Hands Up!'}});
 
             expect(guardRef.current.isDirty()).toBe(true);
+        });
+
+        it('closes the dialog after a successful save', async () => {
+            await renderScreen();
+            edit();
+            fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'Hands Up!'}});
+            submit('Enregistrer');
+
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        });
+    });
+
+    describe('dialog', () => {
+        it('does not show the form by default', async () => {
+            await renderScreen();
+
+            expect(screen.queryByRole('dialog')).toBeNull();
+            expect(screen.queryByLabelText('Artiste')).toBeNull();
+        });
+
+        it('opens an empty form from the add button', async () => {
+            await renderAdd();
+
+            expect(within(screen.getByRole('dialog')).getByText('Ajouter un n°1')).toBeTruthy();
+            expect(screen.getByLabelText('Artiste').value).toBe('');
+        });
+
+        it('closes on cancel when nothing changed', async () => {
+            await renderAdd();
+            fireEvent.click(within(form()).getByRole('button', {name: 'Annuler'}));
+
+            expect(screen.queryByRole('dialog')).toBeNull();
+        });
+
+        it('asks before closing with unsaved changes and discards on demand', async () => {
+            await renderAdd();
+            fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'x'}});
+            fireEvent.click(within(form()).getByRole('button', {name: 'Annuler'}));
+
+            expect(screen.getAllByRole('dialog')).toHaveLength(2);
+            fireEvent.click(screen.getByRole('button', {name: 'Continuer sans enregistrer'}));
+            expect(screen.queryByRole('dialog')).toBeNull();
+            fireEvent.click(screen.getByRole('button', {name: 'Ajouter un n°1'}));
+            expect(screen.getByLabelText('Titre').value).toBe('');
+        });
+
+        it('closes after a successful save', async () => {
+            await renderAdd();
+            fillNew();
+            submit();
+
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        });
+
+        it('stays open on a validation error', async () => {
+            await renderAdd();
+            submit();
+
+            expect(screen.getByRole('dialog')).toBeTruthy();
+        });
+
+        it('stays open on a conflict', async () => {
+            window.electronAPI.numberOneRunSave.mockResolvedValue({conflict: {date: '1990-01-09', artiste: 'A', titre: 'B'}});
+            await renderAdd();
+            fillNew();
+            submit();
+            await screen.findByText(/chevauchent/);
+
+            expect(screen.getByRole('dialog')).toBeTruthy();
         });
     });
 
     it('keeps the form and shows an error when the save rejects', async () => {
         window.electronAPI.numberOneRunSave.mockRejectedValue(new Error('x'));
-        await renderScreen();
+        await renderAdd();
         fillNew();
         submit();
 
@@ -234,7 +308,7 @@ describe('RadioScreen', () => {
 
     it('exposes a navigation guard', async () => {
         const guardRef = {current: null};
-        await renderScreen(guardRef);
+        await renderAdd(guardRef);
         fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'x'}});
         expect(guardRef.current.isDirty()).toBe(true);
         expect(saveViaGuard(guardRef)).toBe(false);
@@ -242,7 +316,7 @@ describe('RadioScreen', () => {
 
     it('treats a changed number of weeks as dirty', async () => {
         const guardRef = {current: null};
-        await renderScreen(guardRef);
+        await renderAdd(guardRef);
         setWeeks('2');
 
         expect(guardRef.current.isDirty()).toBe(true);
@@ -270,7 +344,7 @@ describe('RadioScreen', () => {
         });
 
         it('searches without case or accents and excludes sound effects', async () => {
-            await renderScreen();
+            await renderAdd();
             sendTracks();
             search('ZEBRE');
             expect(screen.getByRole('button', {name: 'Zèbre.mp3'})).toBeTruthy();
@@ -283,7 +357,7 @@ describe('RadioScreen', () => {
         });
 
         it('requires every word to match and shows the empty text', async () => {
-            await renderScreen();
+            await renderAdd();
             sendTracks();
             search('lambada hands');
 
@@ -291,7 +365,7 @@ describe('RadioScreen', () => {
         });
 
         it('selects a track, fills blank artist and title, and saves its id', async () => {
-            await renderScreen();
+            await renderAdd();
             sendTracks();
             fireEvent.change(screen.getByLabelText('Semaine à partir du'), {target: {value: '1990-01-02'}});
             search('lamb');
@@ -308,7 +382,7 @@ describe('RadioScreen', () => {
         });
 
         it('clears the errors of the fields it fills', async () => {
-            await renderScreen();
+            await renderAdd();
             sendTracks();
             submit();
             expect(screen.getByText("L'artiste est obligatoire.")).toBeTruthy();
@@ -320,7 +394,7 @@ describe('RadioScreen', () => {
         });
 
         it('does not overwrite filled fields', async () => {
-            await renderScreen();
+            await renderAdd();
             sendTracks();
             fireEvent.change(screen.getByLabelText('Artiste'), {target: {value: 'Autre'}});
             search('lamb');
@@ -331,7 +405,7 @@ describe('RadioScreen', () => {
         });
 
         it('removing the link keeps artist and title', async () => {
-            await renderScreen();
+            await renderAdd();
             sendTracks();
             search('lamb');
             pick('Kaoma — Lambada');
@@ -393,7 +467,7 @@ describe('RadioScreen', () => {
         });
 
         it('does not submit the form on Enter in the search input', async () => {
-            await renderScreen();
+            await renderAdd();
             sendTracks();
             const input = screen.getByLabelText('Musique reliée');
             const proceed = fireEvent.keyDown(input, {key: 'Enter', code: 'Enter'});
@@ -403,7 +477,7 @@ describe('RadioScreen', () => {
 
         it('treats a selected link as dirty', async () => {
             const guardRef = {current: null};
-            await renderScreen(guardRef);
+            await renderAdd(guardRef);
             sendTracks();
             search('hands');
             pick('Ottawan — Hands Up');

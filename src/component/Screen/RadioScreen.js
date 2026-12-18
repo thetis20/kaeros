@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import moment from 'moment';
 import usePagedList from '../Hook/usePagedList';
 import useNavigationGuard from '../Hook/useNavigationGuard';
 import useTracks from '../Hook/useTracks';
 import Field from '../Form/Field';
+import FormDialog from '../Form/FormDialog';
 import TrackSelect from '../Track/TrackSelect';
 import ListToolbar from '../List/ListToolbar';
 import Pager from '../List/Pager';
@@ -22,6 +23,8 @@ function RadioScreen({ guardRef }) {
     const { t } = useTranslation();
     const today = moment().format('YYYY-MM-DD');
     const [form, setForm] = useState(EMPTY_FORM);
+    const [open, setOpen] = useState(false);
+    const [snapshot, setSnapshot] = useState(JSON.stringify(EMPTY_FORM));
     const [editing, setEditing] = useState(false);
     const [origin, setOrigin] = useState(null);
     const [errors, setErrors] = useState({});
@@ -30,7 +33,6 @@ function RadioScreen({ guardRef }) {
     const [removing, setRemoving] = useState(null);
     const [query, setQuery] = useState('');
     const [year, setYear] = useState(null);
-    const formRef = useRef(null);
     const tracks = useTracks();
     const linkedIds = new Set(tracks.filter((track) => (track.kind ?? 'musique') === 'musique').map((track) => track.id));
     const { saving, start } = useSaveAction();
@@ -41,7 +43,7 @@ function RadioScreen({ guardRef }) {
         { query, year },
     );
 
-    const dirty = editing || JSON.stringify(form) !== JSON.stringify(EMPTY_FORM);
+    const dirty = open && JSON.stringify(form) !== snapshot;
 
     function change(field, value) {
         setForm({ ...form, [field]: value });
@@ -96,7 +98,7 @@ function RadioScreen({ guardRef }) {
                     throw error;
                 }
             },
-            () => { setForm(EMPTY_FORM); setEditing(false); setOrigin(null); setErrors({}); },
+            cancel,
             (error) => {
                 if (error?.code === 'conflict') setErrors({ semaines: t('radioScreen.error.conflit', { artiste: error.conflict.artiste, titre: error.conflict.titre, date: formatDate(error.conflict.date) }) });
                 else setSaveError(true);
@@ -104,16 +106,25 @@ function RadioScreen({ guardRef }) {
         );
     }
 
+    function openAdd() {
+        cancel();
+        setSnapshot(JSON.stringify(EMPTY_FORM));
+        setOpen(true);
+    }
+
     function edit(item) {
-        setForm({ date: item.date, semaines: String(item.semaines), artiste: item.artiste ?? '', titre: item.titre ?? '', trackId: item.trackId ?? null });
+        const next = { date: item.date, semaines: String(item.semaines), artiste: item.artiste ?? '', titre: item.titre ?? '', trackId: item.trackId ?? null };
+        setForm(next);
+        setSnapshot(JSON.stringify(next));
+        setOpen(true);
         setOrigin({ fin: item.fin, semaines: item.semaines });
         setEditing(true);
         setErrors({});
         setSaveError(false);
-        formRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     }
 
     function cancel() {
+        setOpen(false);
         setForm(EMPTY_FORM);
         setEditing(false);
         setOrigin(null);
@@ -136,20 +147,29 @@ function RadioScreen({ guardRef }) {
         <div className="content">
             <p className="screen-title">{t('radioScreen.title')}</p>
 
-            <form ref={formRef} className="card" style={{ marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); save(); }}>
-                <p className="screen-sub" style={{ marginBottom: 12 }}>{editing ? t('radioScreen.formEdit', { date: formatDate(form.date) }) : t('radioScreen.formAdd')}</p>
-                <Field id="radio-date" label={t('radioScreen.date')} type="date" min={MIN_DATE} max={today} disabled={editing} value={form.date} onChange={(v) => change('date', v)} error={errors.date}/>
-                <Field id="radio-semaines" label={t('radioScreen.semaines')} type="number" min={1} step={1} value={form.semaines} onChange={(v) => change('semaines', v)} error={errors.semaines}/>
-                <div style={{ marginBottom: 10 }}>
-                    <label htmlFor="radio-track" className="field-label">{t('radioScreen.field.track')}</label>
-                    <TrackSelect id="radio-track" tracks={tracks} value={form.trackId} onChange={selectTrack}/>
-                </div>
-                <Field id="radio-artiste" label={t('radioScreen.field.artiste')} value={form.artiste} onChange={(v) => change('artiste', v)} error={errors.artiste}/>
-                <Field id="radio-titre" label={t('radioScreen.field.titre')} value={form.titre} onChange={(v) => change('titre', v)} error={errors.titre}/>
-                {saveError && <div className="invalid-feedback" role="alert">{t('adminList.saveError')}</div>}
-                <button type="submit" className="btn btn-accent-solid" disabled={saving}>{t(editing ? 'adminList.save' : 'adminList.add')}</button>
-                {editing && <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={cancel}>{t('adminList.cancel')}</button>}
-            </form>
+            <button type="button" className="btn btn-accent-solid" style={{ marginBottom: 16 }} onClick={openAdd}>{t('radioScreen.formAdd')}</button>
+
+            {open && (
+                <FormDialog title={editing ? t('radioScreen.formEdit', { date: formatDate(form.date) }) : t('radioScreen.formAdd')} dirty={dirty} onSave={save} onClose={cancel}>
+                    {({ requestClose }) => (
+                        <form onSubmit={(e) => { e.preventDefault(); save(); }}>
+                            <Field id="radio-date" label={t('radioScreen.date')} type="date" min={MIN_DATE} max={today} disabled={editing} value={form.date} onChange={(v) => change('date', v)} error={errors.date}/>
+                            <Field id="radio-semaines" label={t('radioScreen.semaines')} type="number" min={1} step={1} value={form.semaines} onChange={(v) => change('semaines', v)} error={errors.semaines}/>
+                            <div style={{ marginBottom: 10 }}>
+                                <label htmlFor="radio-track" className="field-label">{t('radioScreen.field.track')}</label>
+                                <TrackSelect id="radio-track" tracks={tracks} value={form.trackId} onChange={selectTrack}/>
+                            </div>
+                            <Field id="radio-artiste" label={t('radioScreen.field.artiste')} value={form.artiste} onChange={(v) => change('artiste', v)} error={errors.artiste}/>
+                            <Field id="radio-titre" label={t('radioScreen.field.titre')} value={form.titre} onChange={(v) => change('titre', v)} error={errors.titre}/>
+                            {saveError && <div className="invalid-feedback" role="alert">{t('adminList.saveError')}</div>}
+                            <div className="form-dialog-actions">
+                                <button type="button" className="btn" onClick={requestClose}>{t('adminList.cancel')}</button>
+                                <button type="submit" className="btn btn-accent-solid" disabled={saving}>{t(editing ? 'adminList.save' : 'adminList.add')}</button>
+                            </div>
+                        </form>
+                    )}
+                </FormDialog>
+            )}
 
             <ListToolbar query={query} onQuery={setQuery} year={year} onYear={setYear} years={list.years} total={list.total}/>
 

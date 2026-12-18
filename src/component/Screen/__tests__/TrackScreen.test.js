@@ -39,12 +39,81 @@ describe('TrackScreen', () => {
         fireEvent.mouseDown(within(dropdown).getByRole('button', {name}));
     }
 
+    function openAdd(label = 'Ajouter un morceau') {
+        fireEvent.click(screen.getByRole('button', {name: label}));
+    }
+
     function setOffset(value) {
         fireEvent.change(document.querySelector('input[name="startOffsetMs"]'), {target: {value}});
     }
 
+    it('does not show the form by default and opens it from the add button', () => {
+        render(<TrackScreen kind="musique"/>);
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByLabelText('Nom')).toBeNull();
+
+        openAdd();
+
+        expect(within(screen.getByRole('dialog')).getByText('Ajouter un morceau')).toBeTruthy();
+        expect(screen.getByLabelText('Nom').value).toBe('');
+    });
+
+    it('opens the dialog prefilled with the track when Modifier is clicked', () => {
+        render(<TrackScreen kind="musique"/>);
+        seedTracks([{id: 't1', name: 'Générique', src: '/tmp/t1.mp3', tags: ['tag1']}]);
+        fireEvent.click(screen.getByRole('button', {name: 'Modifier'}));
+
+        expect(within(screen.getByRole('dialog')).getByText('Modifier le morceau')).toBeTruthy();
+        expect(screen.getByLabelText('Nom').value).toBe('Générique');
+    });
+
+    it('closes the dialog after a successful save', () => {
+        render(<TrackScreen kind="musique"/>);
+        openAdd();
+        fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
+        fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [new File(['s'], 'track.mp3', {type: 'audio/mpeg'})]}});
+        fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+
+        expect(window.electronAPI.trackSave).toHaveBeenCalledTimes(1);
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('keeps the dialog open when validation fails', () => {
+        render(<TrackScreen kind="musique"/>);
+        openAdd();
+        fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+
+        expect(screen.getByRole('dialog')).toBeTruthy();
+        expect(screen.getByText('Le nom est obligatoire.')).toBeTruthy();
+    });
+
+    it('closes a clean dialog on Annuler without asking', () => {
+        render(<TrackScreen kind="musique"/>);
+        openAdd();
+        fireEvent.click(screen.getByRole('button', {name: 'Annuler'}));
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('asks before closing a dirty dialog, and discarding resets the form', () => {
+        render(<TrackScreen kind="musique"/>);
+        openAdd();
+        fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Brouillon'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Annuler'}));
+
+        expect(screen.getByText('Modifications non enregistrées')).toBeTruthy();
+        expect(screen.getByLabelText('Nom').value).toBe('Brouillon');
+
+        fireEvent.click(screen.getByRole('button', {name: 'Continuer sans enregistrer'}));
+        expect(screen.queryByLabelText('Nom')).toBeNull();
+
+        openAdd();
+        expect(screen.getByLabelText('Nom').value).toBe('');
+    });
+
     it('shows validation errors and does not save when the add form is submitted empty', () => {
         render(<TrackScreen kind="musique"/>);
+        openAdd();
         fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
 
         expect(screen.getByText('Le nom est obligatoire.')).toBeTruthy();
@@ -55,6 +124,7 @@ describe('TrackScreen', () => {
 
     it('marks a start offset that is not a mm:ss.mmm time as invalid', () => {
         render(<TrackScreen kind="musique"/>);
+        openAdd();
         setOffset('-1');
 
         expect(document.querySelector('input[name="startOffsetMs"]').className).toContain('is-invalid');
@@ -62,6 +132,7 @@ describe('TrackScreen', () => {
 
     it('saves a new track with the entered start offset in milliseconds', () => {
         render(<TrackScreen kind="musique"/>);
+        openAdd();
         seedTags(TAGS);
         fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
         selectTag('Disco');
@@ -77,6 +148,7 @@ describe('TrackScreen', () => {
 
     it('saves the start offset as milliseconds when entered as mm:ss.mmm', () => {
         render(<TrackScreen kind="musique"/>);
+        openAdd();
         seedTags(TAGS);
         fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
         selectTag('Disco');
@@ -107,6 +179,7 @@ describe('TrackScreen', () => {
 
     it('seeks the preview player to the entered offset and plays it when Tester is clicked', () => {
         render(<TrackScreen kind="musique"/>);
+        openAdd();
         global.URL.createObjectURL = jest.fn(() => 'blob:mock-url');
         global.URL.revokeObjectURL = jest.fn();
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
@@ -125,6 +198,7 @@ describe('TrackScreen', () => {
 
     it('does not leave the play() promise unhandled when playback is interrupted by a pause', () => {
         render(<TrackScreen kind="musique"/>);
+        openAdd();
         global.URL.createObjectURL = jest.fn(() => 'blob:mock-url');
         global.URL.revokeObjectURL = jest.fn();
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
@@ -142,6 +216,7 @@ describe('TrackScreen', () => {
 
     it('does not stack a second play() when Tester is clicked again before metadata has loaded', () => {
         render(<TrackScreen kind="musique"/>);
+        openAdd();
         global.URL.createObjectURL = jest.fn(() => 'blob:mock-url');
         global.URL.revokeObjectURL = jest.fn();
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
@@ -159,6 +234,7 @@ describe('TrackScreen', () => {
 
     it('saves a new track with the entered name, selected tags and picked file', () => {
         render(<TrackScreen kind="musique"/>);
+        openAdd();
         seedTags(TAGS);
         fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
         selectTag('Disco');
@@ -176,6 +252,7 @@ describe('TrackScreen', () => {
 
     it('allows selecting several tags on the same track', () => {
         render(<TrackScreen kind="musique"/>);
+        openAdd();
         seedTags(TAGS);
         fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
         selectTag('Disco');
@@ -191,6 +268,7 @@ describe('TrackScreen', () => {
 
     it('fills the empty name field with the picked file name (without extension)', () => {
         render(<TrackScreen kind="musique"/>);
+        openAdd();
         const file = new File(['sound'], 'Générique 1.mp3', {type: 'audio/mpeg'});
         fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
 
@@ -199,6 +277,7 @@ describe('TrackScreen', () => {
 
     it('does not overwrite an already-entered name when a file is picked', () => {
         render(<TrackScreen kind="musique"/>);
+        openAdd();
         fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Mon titre'}});
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
         fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
@@ -298,6 +377,7 @@ describe('TrackScreen', () => {
             render(<TrackScreen kind="musique" guardRef={guardRef}/>);
             expect(guardRef.current.isDirty()).toBe(false);
 
+            openAdd();
             fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
             expect(guardRef.current.isDirty()).toBe(true);
 
@@ -310,6 +390,7 @@ describe('TrackScreen', () => {
             const guardRef = {current: null};
             render(<TrackScreen kind="musique" guardRef={guardRef}/>);
             seedTags(TAGS);
+            openAdd();
 
             fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
             let result;
@@ -342,12 +423,14 @@ describe('TrackScreen', () => {
 
         it('shows the music fields on the musique page and not on the bruitages page', () => {
             const {unmount} = render(<TrackScreen kind="musique"/>);
+            openAdd();
             expect(screen.getByLabelText('Artiste')).toBeTruthy();
             expect(screen.getByLabelText('Année')).toBeTruthy();
             expect(screen.queryByRole('radio')).toBeNull();
             unmount();
 
             render(<TrackScreen kind="bruitage"/>);
+            openAdd('Ajouter un bruitage');
 
             expect(screen.queryByLabelText('Artiste')).toBeNull();
             expect(screen.queryByLabelText('Semaines n°1')).toBeNull();
@@ -377,21 +460,23 @@ describe('TrackScreen', () => {
 
         it('uses the titles and empty message of its kind', () => {
             const {unmount} = render(<TrackScreen kind="musique"/>);
-            expect(screen.getByText('Ajouter un morceau')).toBeTruthy();
+            expect(screen.getByRole('button', {name: 'Ajouter un morceau'})).toBeTruthy();
             expect(screen.getByText('Aucun morceau dans cette catégorie.')).toBeTruthy();
             unmount();
 
             render(<TrackScreen kind="bruitage"/>);
 
-            expect(screen.getByText('Ajouter un bruitage')).toBeTruthy();
+            expect(screen.getByRole('button', {name: 'Ajouter un bruitage'})).toBeTruthy();
             expect(screen.getByText('Aucun bruitage dans cette catégorie.')).toBeTruthy();
         });
 
         it('saves with the kind of the page, without the music fields, and keeps it after saving', () => {
             render(<TrackScreen kind="bruitage"/>);
             seedTags(TAGS);
+            openAdd('Ajouter un bruitage');
             fillBasics('Applaudissements');
             fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+            openAdd('Ajouter un bruitage');
             fillBasics('Rires');
             fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
 
@@ -404,6 +489,7 @@ describe('TrackScreen', () => {
 
         it('saves a track without any tag', () => {
             render(<TrackScreen kind="bruitage"/>);
+        openAdd('Ajouter un bruitage');
             fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Sans tag'}});
             pickFile();
             fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
@@ -444,6 +530,7 @@ describe('TrackScreen', () => {
 
         it('saves kind and music fields for a musique', () => {
             render(<TrackScreen kind="musique"/>);
+        openAdd();
             seedTags(TAGS);
             fillBasics();
             fireEvent.change(screen.getByLabelText('Artiste'), {target: {value: 'Goldman'}});
@@ -458,6 +545,7 @@ describe('TrackScreen', () => {
 
         it('shows validation errors for invalid music fields', () => {
             render(<TrackScreen kind="musique"/>);
+        openAdd();
             seedTags(TAGS);
             fillBasics();
             fireEvent.change(screen.getByLabelText('Année'), {target: {value: '1800'}});
@@ -469,6 +557,7 @@ describe('TrackScreen', () => {
 
         it('prefills an empty name with "Artiste — Titre" on blur', () => {
             render(<TrackScreen kind="musique"/>);
+        openAdd();
             fireEvent.change(screen.getByLabelText('Artiste'), {target: {value: 'Goldman'}});
             fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'Je te donne'}});
             fireEvent.blur(screen.getByLabelText('Titre'));
@@ -478,6 +567,7 @@ describe('TrackScreen', () => {
 
         it('does not overwrite an existing name on blur', () => {
             render(<TrackScreen kind="musique"/>);
+        openAdd();
             fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Mon nom'}});
             fireEvent.change(screen.getByLabelText('Artiste'), {target: {value: 'Goldman'}});
             fireEvent.change(screen.getByLabelText('Titre'), {target: {value: 'Je te donne'}});

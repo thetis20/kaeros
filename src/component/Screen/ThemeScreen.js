@@ -6,6 +6,7 @@ import useThemes from '../Hook/useThemes';
 import useNavigationGuard from '../Hook/useNavigationGuard';
 import { toFileUrl } from '../../lib/mediaUrl';
 import ConfirmDialog from './ConfirmDialog';
+import FormDialog from '../Form/FormDialog';
 
 const isBlank = (v) => v === undefined || v === null || String(v).trim() === '';
 
@@ -67,20 +68,13 @@ function BackgroundField({ id, label, path, file, onPick, onRemove }) {
     );
 }
 
-function ThemeCard({ theme, isNew, track, onCancel }) {
+function ThemeForm({ theme, track, onDirty, onSaved, onCancel }) {
     const { t } = useTranslation();
     const [form, setForm] = useState(toForm(theme));
     const [nameError, setNameError] = useState(null);
     const [saveError, setSaveError] = useState(false);
     const [dirty, setDirty] = useState(false);
-    const [confirming, setConfirming] = useState(false);
     const idPrefix = `theme-${theme.id}`;
-
-    useEffect(() => {
-        setForm(toForm(theme));
-        setNameError(null);
-        setDirty(false);
-    }, [theme.updatedAt]);
 
     function change(patch) {
         setForm((current) => ({ ...current, ...patch }));
@@ -99,20 +93,15 @@ function ThemeCard({ theme, isNew, track, onCancel }) {
         else payload.imageBackground = form.imageBackground;
         if (form.dubbingFile) payload.dubbingBackgroundFile = form.dubbingFile;
         else payload.dubbingBackground = form.dubbingBackground;
-        Promise.resolve(window.electronAPI.themeSave(payload)).catch(() => setSaveError(true));
-        setDirty(false);
+        Promise.resolve(window.electronAPI.themeSave(payload)).then(onSaved, () => setSaveError(true));
         return true;
     }
 
-    function remove() {
-        setConfirming(false);
-        Promise.resolve(window.electronAPI.themeRemove(theme.id)).catch(() => setSaveError(true));
-    }
-
     track({ dirty, save });
+    useEffect(() => { onDirty(dirty); }, [dirty]);
 
     return (
-        <form className="card" style={{ marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <form onSubmit={(e) => { e.preventDefault(); save(); }}>
             <div style={{ marginBottom: 10 }}>
                 <label htmlFor={`${idPrefix}-name`} className="field-label">{t('theme.name')}</label>
                 <input
@@ -142,20 +131,10 @@ function ThemeCard({ theme, isNew, track, onCancel }) {
                 onRemove={() => change({ dubbingFile: null, dubbingBackground: null })}
             />
             {saveError && <div className="invalid-feedback" role="alert">{t('theme.saveError')}</div>}
-            <button type="submit" className="btn btn-accent-solid">{t('theme.save')}</button>
-            {isNew
-                ? <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={onCancel}>{t('theme.cancel')}</button>
-                : <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={() => setConfirming(true)}>{t('theme.delete')}</button>}
-            {confirming && (
-                <ConfirmDialog
-                    title={t('theme.confirm.title')}
-                    message={t('theme.confirm.message', { name: theme.name })}
-                    confirmLabel={t('theme.delete')}
-                    cancelLabel={t('theme.cancel')}
-                    onConfirm={remove}
-                    onCancel={() => setConfirming(false)}
-                />
-            )}
+            <div className="form-dialog-actions">
+                <button type="button" className="btn" onClick={onCancel}>{t('theme.cancel')}</button>
+                <button type="submit" className="btn btn-accent-solid">{t('theme.save')}</button>
+            </div>
         </form>
     );
 }
@@ -163,30 +142,28 @@ function ThemeCard({ theme, isNew, track, onCancel }) {
 function ThemeScreen({ guardRef }) {
     const { t } = useTranslation();
     const themes = useThemes();
-    const [creating, setCreating] = useState(null);
-    const cards = useRef({});
-
-    useEffect(() => {
-        if (creating && themes.some((theme) => theme.id === creating.id)) setCreating(null);
-    }, [themes]);
-
-    const track = (key) => (state) => { cards.current[key] = state; };
-
-    useEffect(() => {
-        const ids = new Set(themes.map((theme) => theme.id));
-        if (creating) ids.add(creating.id);
-        Object.keys(cards.current).forEach((key) => {
-            if (!ids.has(key)) delete cards.current[key];
-        });
-    });
+    const [dialog, setDialog] = useState(null);
+    const [removing, setRemoving] = useState(null);
+    const [removeError, setRemoveError] = useState(false);
+    const [dirty, setDirty] = useState(false);
+    const formState = useRef(null);
 
     useNavigationGuard(guardRef, {
-        isDirty: () => Object.values(cards.current).some((c) => c.dirty),
-        save: () => Object.values(cards.current).filter((c) => c.dirty).every((c) => c.save()),
+        isDirty: () => Boolean(dialog && dirty),
+        save: () => (dialog && formState.current ? formState.current.save() : true),
     });
 
-    function startCreating() {
-        setCreating({ id: uuidv4() });
+    function closeDialog() {
+        formState.current = null;
+        setDirty(false);
+        setDialog(null);
+    }
+
+    function remove() {
+        const theme = removing;
+        setRemoving(null);
+        setRemoveError(false);
+        Promise.resolve(window.electronAPI.themeRemove(theme.id)).catch(() => setRemoveError(true));
     }
 
     return (
@@ -195,22 +172,50 @@ function ThemeScreen({ guardRef }) {
             <p className="screen-sub">{t('theme.subtitle')}</p>
 
             <div style={{ marginBottom: 16 }}>
-                <button type="button" className="btn btn-accent-solid" disabled={creating !== null} onClick={startCreating}>{t('theme.create')}</button>
+                <button type="button" className="btn btn-accent-solid" onClick={() => setDialog({ mode: 'add', id: uuidv4() })}>{t('theme.create')}</button>
             </div>
 
-            {creating && (
-                <ThemeCard
-                    key={creating.id}
-                    theme={{ id: creating.id }}
-                    isNew
-                    track={track(creating.id)}
-                    onCancel={() => setCreating(null)}
+            {removeError && <div className="invalid-feedback" role="alert">{t('theme.saveError')}</div>}
+            {themes.length === 0 && <p className="screen-sub">{t('theme.empty')}</p>}
+            <div className="step-list">
+                {themes.map((theme) => (
+                    <div className="step-row" key={theme.id}>
+                        <span className="step-name">{theme.name}</span>
+                        <button type="button" className="btn btn-sm" onClick={() => setDialog({ mode: 'edit', theme })}>{t('adminList.edit')}</button>
+                        <button type="button" className="btn btn-sm" onClick={() => setRemoving(theme)}>{t('theme.delete')}</button>
+                    </div>
+                ))}
+            </div>
+
+            {dialog && (
+                <FormDialog
+                    title={dialog.mode === 'add' ? t('theme.createTitle') : t('theme.editTitle')}
+                    dirty={dirty}
+                    onSave={() => formState.current?.save()}
+                    onClose={closeDialog}
+                >
+                    {({ requestClose }) => (
+                        <ThemeForm
+                            key={dialog.mode === 'add' ? dialog.id : dialog.theme.id}
+                            theme={dialog.mode === 'add' ? { id: dialog.id } : dialog.theme}
+                            track={(state) => { formState.current = state; }}
+                            onDirty={setDirty}
+                            onSaved={closeDialog}
+                            onCancel={requestClose}
+                        />
+                    )}
+                </FormDialog>
+            )}
+            {removing && (
+                <ConfirmDialog
+                    title={t('theme.confirm.title')}
+                    message={t('theme.confirm.message', { name: removing.name })}
+                    confirmLabel={t('theme.delete')}
+                    cancelLabel={t('theme.cancel')}
+                    onConfirm={remove}
+                    onCancel={() => setRemoving(null)}
                 />
             )}
-            {themes.length === 0 && !creating && <p className="screen-sub">{t('theme.empty')}</p>}
-            {themes.map((theme) => (
-                <ThemeCard key={theme.id} theme={theme} track={track(theme.id)}/>
-            ))}
         </div>
     );
 }

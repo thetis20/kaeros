@@ -97,3 +97,42 @@ describe('TagMultiSelect', () => {
         expect(input.value).toBe('');
     });
 });
+
+describe('TagMultiSelect Escape', () => {
+    it('closes the suggestions on Escape without letting the key reach a parent', () => {
+        const onParentKeyDown = jest.fn();
+        render(<div onKeyDown={onParentKeyDown}><TagMultiSelect tags={tags} value={[]} onChange={() => {}}/></div>);
+        const input = screen.getByPlaceholderText('Rechercher ou créer un tag');
+
+        fireEvent.focus(input);
+        expect(screen.getByRole('button', {name: 'Disco'})).toBeTruthy();
+
+        fireEvent.keyDown(input, {key: 'Escape'});
+
+        expect(screen.queryByRole('button', {name: 'Disco'})).toBeNull();
+        expect(onParentKeyDown).not.toHaveBeenCalled();
+    });
+
+    it('lets Escape reach a parent once the suggestions are closed', () => {
+        const onParentKeyDown = jest.fn();
+        render(<div onKeyDown={onParentKeyDown}><TagMultiSelect tags={tags} value={[]} onChange={() => {}}/></div>);
+        const input = screen.getByPlaceholderText('Rechercher ou créer un tag');
+
+        fireEvent.focus(input);
+        fireEvent.keyDown(input, {key: 'Escape'});
+        fireEvent.keyDown(input, {key: 'Escape'});
+
+        expect(onParentKeyDown).toHaveBeenCalledTimes(1);
+    });
+
+    it('reopens the suggestions when typing after Escape', () => {
+        render(<TagMultiSelect tags={tags} value={[]} onChange={() => {}}/>);
+        const input = screen.getByPlaceholderText('Rechercher ou créer un tag');
+
+        fireEvent.focus(input);
+        fireEvent.keyDown(input, {key: 'Escape'});
+        fireEvent.change(input, {target: {value: 'dis'}});
+
+        expect(screen.getByRole('button', {name: 'Disco'})).toBeTruthy();
+    });
+});

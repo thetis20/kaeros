@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import moment from 'moment';
 import usePagedList from '../Hook/usePagedList';
 import useNavigationGuard from '../Hook/useNavigationGuard';
 import Field from '../Form/Field';
+import FormDialog from '../Form/FormDialog';
 import ListToolbar from '../List/ListToolbar';
 import Pager from '../List/Pager';
 import useSaveAction from '../List/useSaveAction';
@@ -23,6 +24,8 @@ function WeatherScreen({ guardRef }) {
     const { t } = useTranslation();
     const today = moment().format('YYYY-MM-DD');
     const [form, setForm] = useState(EMPTY_FORM);
+    const [open, setOpen] = useState(false);
+    const [snapshot, setSnapshot] = useState(JSON.stringify(EMPTY_FORM));
     const [editing, setEditing] = useState(false);
     const [errors, setErrors] = useState({});
     const [saveError, setSaveError] = useState(false);
@@ -30,7 +33,6 @@ function WeatherScreen({ guardRef }) {
     const [removing, setRemoving] = useState(null);
     const [query, setQuery] = useState('');
     const [year, setYear] = useState(null);
-    const formRef = useRef(null);
     const { saving, start } = useSaveAction();
 
     const list = usePagedList(
@@ -39,7 +41,7 @@ function WeatherScreen({ guardRef }) {
         { query, year },
     );
 
-    const dirty = editing || JSON.stringify(form) !== JSON.stringify(EMPTY_FORM);
+    const dirty = open && JSON.stringify(form) !== snapshot;
 
     function change(field, value) {
         setForm({ ...form, [field]: value });
@@ -85,7 +87,7 @@ function WeatherScreen({ guardRef }) {
                 }
                 await window.electronAPI.historicalEntriesSave({ date, category: 'meteo', value });
             },
-            () => { setForm(EMPTY_FORM); setEditing(false); setErrors({}); },
+            cancel,
             (error) => {
                 if (error?.code === 'exists') setErrors({ date: t('weatherScreen.error.exists') });
                 else setSaveError(true);
@@ -93,15 +95,24 @@ function WeatherScreen({ guardRef }) {
         );
     }
 
+    function openAdd() {
+        cancel();
+        setSnapshot(JSON.stringify(EMPTY_FORM));
+        setOpen(true);
+    }
+
     function edit(item) {
-        setForm(toForm(item));
+        const next = toForm(item);
+        setForm(next);
+        setSnapshot(JSON.stringify(next));
+        setOpen(true);
         setEditing(true);
         setErrors({});
         setSaveError(false);
-        formRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     }
 
     function cancel() {
+        setOpen(false);
         setForm(EMPTY_FORM);
         setEditing(false);
         setErrors({});
@@ -123,17 +134,26 @@ function WeatherScreen({ guardRef }) {
         <div className="content">
             <p className="screen-title">{t('weatherScreen.title')}</p>
 
-            <form ref={formRef} className="card" style={{ marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); save(); }}>
-                <p className="screen-sub" style={{ marginBottom: 12 }}>{editing ? t('weatherScreen.formEdit', { date: formatDate(form.date) }) : t('weatherScreen.formAdd')}</p>
-                <Field id="weather-date" label={t('weatherScreen.date')} type="date" min={MIN_DATE} max={today} disabled={editing} value={form.date} onChange={(v) => change('date', v)} error={errors.date}/>
-                <Field id="weather-tmin" label={t('weatherScreen.field.tmin')} type="number" step="any" value={form.tmin} onChange={(v) => change('tmin', v)} error={errors.tmin}/>
-                <Field id="weather-tmax" label={t('weatherScreen.field.tmax')} type="number" step="any" value={form.tmax} onChange={(v) => change('tmax', v)} error={errors.tmax || errors.range}/>
-                <Field id="weather-resume" label={t('weatherScreen.field.resume')} value={form.resume} onChange={(v) => change('resume', v)} error={errors.resume}/>
-                <Field id="weather-precipitations" label={t('weatherScreen.field.precipitations')} type="number" step="any" value={form.precipitations} onChange={(v) => change('precipitations', v)} error={errors.precipitations}/>
-                {saveError && <div className="invalid-feedback" role="alert">{t('adminList.saveError')}</div>}
-                <button type="submit" className="btn btn-accent-solid" disabled={saving}>{t(editing ? 'adminList.save' : 'adminList.add')}</button>
-                {editing && <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={cancel}>{t('adminList.cancel')}</button>}
-            </form>
+            <button type="button" className="btn btn-accent-solid" style={{ marginBottom: 16 }} onClick={openAdd}>{t('weatherScreen.formAdd')}</button>
+
+            {open && (
+                <FormDialog title={editing ? t('weatherScreen.formEdit', { date: formatDate(form.date) }) : t('weatherScreen.formAdd')} dirty={dirty} onSave={save} onClose={cancel}>
+                    {({ requestClose }) => (
+                        <form onSubmit={(e) => { e.preventDefault(); save(); }}>
+                            <Field id="weather-date" label={t('weatherScreen.date')} type="date" min={MIN_DATE} max={today} disabled={editing} value={form.date} onChange={(v) => change('date', v)} error={errors.date}/>
+                            <Field id="weather-tmin" label={t('weatherScreen.field.tmin')} type="number" step="any" value={form.tmin} onChange={(v) => change('tmin', v)} error={errors.tmin}/>
+                            <Field id="weather-tmax" label={t('weatherScreen.field.tmax')} type="number" step="any" value={form.tmax} onChange={(v) => change('tmax', v)} error={errors.tmax || errors.range}/>
+                            <Field id="weather-resume" label={t('weatherScreen.field.resume')} value={form.resume} onChange={(v) => change('resume', v)} error={errors.resume}/>
+                            <Field id="weather-precipitations" label={t('weatherScreen.field.precipitations')} type="number" step="any" value={form.precipitations} onChange={(v) => change('precipitations', v)} error={errors.precipitations}/>
+                            {saveError && <div className="invalid-feedback" role="alert">{t('adminList.saveError')}</div>}
+                            <div className="form-dialog-actions">
+                                <button type="button" className="btn" onClick={requestClose}>{t('adminList.cancel')}</button>
+                                <button type="submit" className="btn btn-accent-solid" disabled={saving}>{t(editing ? 'adminList.save' : 'adminList.add')}</button>
+                            </div>
+                        </form>
+                    )}
+                </FormDialog>
+            )}
 
             <ListToolbar query={query} onQuery={setQuery} year={year} onYear={setYear} years={list.years} total={list.total}/>
 

@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import moment from 'moment';
 import usePagedList from '../Hook/usePagedList';
 import useNavigationGuard from '../Hook/useNavigationGuard';
 import Field from '../Form/Field';
+import FormDialog from '../Form/FormDialog';
 import ListToolbar from '../List/ListToolbar';
 import Pager from '../List/Pager';
 import useSaveAction from '../List/useSaveAction';
@@ -73,6 +74,8 @@ function toPayload(form) {
 function EventScreen({ guardRef }) {
     const { t } = useTranslation();
     const [form, setForm] = useState(EMPTY_FORM);
+    const [open, setOpen] = useState(false);
+    const [snapshot, setSnapshot] = useState(JSON.stringify(EMPTY_FORM));
     const [errors, setErrors] = useState({});
     const [saveError, setSaveError] = useState(false);
     const [removeError, setRemoveError] = useState(false);
@@ -81,7 +84,6 @@ function EventScreen({ guardRef }) {
     const [query, setQuery] = useState('');
     const [year, setYear] = useState(null);
     const [tag, setTag] = useState(null);
-    const formRef = useRef(null);
     const { saving, start } = useSaveAction();
 
     const list = usePagedList(
@@ -98,7 +100,7 @@ function EventScreen({ guardRef }) {
     const canonical = (name) => tagNames.find((n) => n.toLowerCase() === String(name).trim().toLowerCase()) ?? name;
 
     const editing = form.id !== null;
-    const dirty = editing || JSON.stringify({ ...form, score: undefined }) !== JSON.stringify({ ...EMPTY_FORM, score: undefined });
+    const dirty = open && JSON.stringify(form) !== snapshot;
 
     function change(field, value) {
         setForm({ ...form, [field]: value });
@@ -130,19 +132,28 @@ function EventScreen({ guardRef }) {
         const payload = toPayload(form);
         return start(
             () => window.electronAPI.datedEventSave(payload),
-            () => { setForm(EMPTY_FORM); setErrors({}); },
+            cancel,
             () => setSaveError(true),
         );
     }
 
+    function openAdd() {
+        cancel();
+        setSnapshot(JSON.stringify(EMPTY_FORM));
+        setOpen(true);
+    }
+
     function edit(event) {
-        setForm(toForm(event, canonical));
+        const next = toForm(event, canonical);
+        setForm(next);
+        setSnapshot(JSON.stringify(next));
+        setOpen(true);
         setErrors({});
         setSaveError(false);
-        formRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     }
 
     function cancel() {
+        setOpen(false);
         setForm(EMPTY_FORM);
         setErrors({});
         setSaveError(false);
@@ -169,37 +180,44 @@ function EventScreen({ guardRef }) {
         <div className="content">
             <p className="screen-title">{t('eventScreen.title')}</p>
 
-            <form ref={formRef} className="card" style={{ marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); save(); }}>
-                <p className="screen-sub" style={{ marginBottom: 12 }}>{t(editing ? 'eventScreen.formEdit' : 'eventScreen.formAdd')}</p>
-                <Field id="event-titre" label={t('eventScreen.field.titre')} value={form.titre} onChange={(v) => change('titre', v)} error={errors.titre}/>
-                <Field id="event-description" label={t('eventScreen.field.description')} value={form.description} onChange={(v) => change('description', v)} error={errors.description}/>
-                <div style={PAIR}>
-                    <Field id="event-debut" label={t('eventScreen.field.debut')} type="date" value={form.debut} onChange={(v) => change('debut', v)} error={errors.debut}/>
-                    <Field id="event-heure-debut" label={t('eventScreen.field.heureDebut')} type="time" value={form.heureDebut} onChange={(v) => change('heureDebut', v)} error={errors.heureDebut}/>
-                </div>
-                <div style={PAIR}>
-                    <Field id="event-fin" label={t('eventScreen.field.fin')} type="date" value={form.fin} onChange={(v) => change('fin', v)} error={errors.fin}/>
-                    <Field id="event-heure-fin" label={t('eventScreen.field.heureFin')} type="time" value={form.heureFin} onChange={(v) => change('heureFin', v)} error={errors.heureFin}/>
-                </div>
-                <div style={PAIR}>
-                    <Field id="event-afficher-du" label={t('eventScreen.field.afficherDu')} type="date" value={form.afficherDu} onChange={(v) => change('afficherDu', v)} error={errors.afficherDu}/>
-                    <Field id="event-afficher-au" label={t('eventScreen.field.afficherAu')} type="date" value={form.afficherAu} onChange={(v) => change('afficherAu', v)} error={errors.afficherAu}/>
-                </div>
-                <p className="screen-sub" style={{ marginTop: -4 }}>{t('eventScreen.windowHint')}</p>
-                <label htmlFor="event-tags" className="field-label">{t('eventScreen.field.tags')}</label>
-                <TagMultiSelect
-                    id="event-tags"
-                    tags={tagOptions}
-                    value={form.tags}
-                    onChange={(tags) => change('tags', tags)}
-                    onCreate={createTag}
-                />
-                {saveError && <div className="invalid-feedback" role="alert">{t('adminList.saveError')}</div>}
-                <div style={{ marginTop: 12 }}>
-                    <button type="submit" className="btn btn-accent-solid" disabled={saving}>{t(editing ? 'adminList.save' : 'adminList.add')}</button>
-                    {editing && <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={cancel}>{t('adminList.cancel')}</button>}
-                </div>
-            </form>
+            <button type="button" className="btn btn-accent-solid" style={{ marginBottom: 16 }} onClick={openAdd}>{t('eventScreen.formAdd')}</button>
+
+            {open && (
+                <FormDialog title={t(editing ? 'eventScreen.formEdit' : 'eventScreen.formAdd')} dirty={dirty} onSave={save} onClose={cancel}>
+                    {({ requestClose }) => (
+                        <form onSubmit={(e) => { e.preventDefault(); save(); }}>
+                            <Field id="event-titre" label={t('eventScreen.field.titre')} value={form.titre} onChange={(v) => change('titre', v)} error={errors.titre}/>
+                            <Field id="event-description" label={t('eventScreen.field.description')} value={form.description} onChange={(v) => change('description', v)} error={errors.description}/>
+                            <div style={PAIR}>
+                                <Field id="event-debut" label={t('eventScreen.field.debut')} type="date" value={form.debut} onChange={(v) => change('debut', v)} error={errors.debut}/>
+                                <Field id="event-heure-debut" label={t('eventScreen.field.heureDebut')} type="time" value={form.heureDebut} onChange={(v) => change('heureDebut', v)} error={errors.heureDebut}/>
+                            </div>
+                            <div style={PAIR}>
+                                <Field id="event-fin" label={t('eventScreen.field.fin')} type="date" value={form.fin} onChange={(v) => change('fin', v)} error={errors.fin}/>
+                                <Field id="event-heure-fin" label={t('eventScreen.field.heureFin')} type="time" value={form.heureFin} onChange={(v) => change('heureFin', v)} error={errors.heureFin}/>
+                            </div>
+                            <div style={PAIR}>
+                                <Field id="event-afficher-du" label={t('eventScreen.field.afficherDu')} type="date" value={form.afficherDu} onChange={(v) => change('afficherDu', v)} error={errors.afficherDu}/>
+                                <Field id="event-afficher-au" label={t('eventScreen.field.afficherAu')} type="date" value={form.afficherAu} onChange={(v) => change('afficherAu', v)} error={errors.afficherAu}/>
+                            </div>
+                            <p className="screen-sub" style={{ marginTop: -4 }}>{t('eventScreen.windowHint')}</p>
+                            <label htmlFor="event-tags" className="field-label">{t('eventScreen.field.tags')}</label>
+                            <TagMultiSelect
+                                id="event-tags"
+                                tags={tagOptions}
+                                value={form.tags}
+                                onChange={(tags) => change('tags', tags)}
+                                onCreate={createTag}
+                            />
+                            {saveError && <div className="invalid-feedback" role="alert">{t('adminList.saveError')}</div>}
+                            <div className="form-dialog-actions">
+                                <button type="button" className="btn" onClick={requestClose}>{t('adminList.cancel')}</button>
+                                <button type="submit" className="btn btn-accent-solid" disabled={saving}>{t(editing ? 'adminList.save' : 'adminList.add')}</button>
+                            </div>
+                        </form>
+                    )}
+                </FormDialog>
+            )}
 
             <ListToolbar query={query} onQuery={setQuery} year={year} onYear={setYear} years={list.years} total={list.total}/>
 

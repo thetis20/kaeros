@@ -535,18 +535,23 @@
       },
       "artiste": "Artiste",
       "titre": "Titre",
-      "annee": "Année"
+      "annee": "Année",
+      "editTitle": "Modifier le morceau",
+      "cancel": "Annuler"
     },
     "edit": "Modifier",
     "remove": "Supprimer",
     "empty": "Aucun morceau dans cette catégorie.",
     "semainesN1Short_one": "{{count}} sem. n°1",
-    "semainesN1Short_other": "{{count}} sem. n°1"
+    "semainesN1Short_other": "{{count}} sem. n°1",
+    "add": "Ajouter un morceau"
   },
   "bruitage": {
     "title": "Bruitages",
     "formTitle": "Ajouter un bruitage",
-    "empty": "Aucun bruitage dans cette catégorie."
+    "empty": "Aucun bruitage dans cette catégorie.",
+    "add": "Ajouter un bruitage",
+    "editTitle": "Modifier le bruitage"
   },
   "track": {
     "tag": {
@@ -610,7 +615,9 @@
     "confirm": {
       "title": "Supprimer le thème",
       "message": "Supprimer le thème « {{name}} » ? Les sessions qui l'utilisent retrouveront les fonds par défaut."
-    }
+    },
+    "editTitle": "Modifier le thème",
+    "createTitle": "Nouveau thème"
   },
   "sessionCreation": {
     "theme": "Thème",

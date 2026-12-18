@@ -2,7 +2,7 @@ const MEDIA_TYPES = ['image', 'video', 'dubbing-video'];
 
 /**
  * @param {import('./Step')} step
- * @returns {{id: string, kind: 'step', stepId: string, name: string, src: string, role?: 'reveal', type?: 'image'}[]}
+ * @returns {{id: string, kind: 'step', stepId: string, name: string, src: string, role?: 'reveal'|'cut', type?: 'image'|'video'}[]}
  */
 function sourcesFromStep(step) {
     if (!step || !MEDIA_TYPES.includes(step.type)) {
@@ -26,6 +26,18 @@ function sourcesFromStep(step) {
             src: step.revealSrc,
             role: 'reveal',
             type: 'image',
+        });
+    }
+
+    if (step.type === 'dubbing-video' && step.cutSrc) {
+        sources.push({
+            id: `${step.id}:cut`,
+            kind: 'step',
+            stepId: step.id,
+            name: step.name,
+            src: step.cutSrc,
+            role: 'cut',
+            type: 'video',
         });
     }
 

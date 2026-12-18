@@ -3,35 +3,37 @@ import { useTranslation } from 'react-i18next';
 import { IconUpload, IconSettings } from '@tabler/icons-react';
 import { getFilename, hasSource, resolveAutoFillName } from '../../lib/filename';
 import { probeDurationMs } from '../../lib/mediaProbe';
-import { extractDurationMs, formatMs, formatRoundedDuration } from '../../lib/duration';
-import OffsetDialog from './OffsetDialog';
+import { segmentsDurationMs, segmentErrors, formatMs, formatRoundedDuration } from '../../lib/duration';
+import DubbingCutDialog from './DubbingCutDialog';
 import ImagePreviewDialog from './ImagePreviewDialog';
 
 export function validate(value, t) {
     const errors = {};
     if (!hasSource(value)) errors.file = t('step.form.error.file');
     if (!value.time || !value.time.trim()) errors.time = t('step.form.error.time');
-    if (value.startOffsetMs !== undefined && value.startOffsetMs !== null && value.startOffsetMs !== '' && (!Number.isInteger(Number(value.startOffsetMs)) || Number(value.startOffsetMs) < 0)) {
-        errors.startOffsetMs = t('step.form.error.startOffset');
-    }
-    if (value.endOffsetMs !== undefined && value.endOffsetMs !== null && value.endOffsetMs !== '' && (!Number.isInteger(Number(value.endOffsetMs)) || Number(value.endOffsetMs) <= Number(value.startOffsetMs || 0))) {
-        errors.endOffsetMs = t('step.form.error.endOffset');
-    }
-    if (value.fadeOutMs !== undefined && value.fadeOutMs !== null && value.fadeOutMs !== '' && (!Number.isInteger(Number(value.fadeOutMs)) || Number(value.fadeOutMs) < 0)) {
-        errors.fadeOutMs = t('step.form.error.fadeOut');
-    }
-    if (value.fadeInMs !== undefined && value.fadeInMs !== null && value.fadeInMs !== '' && (!Number.isInteger(Number(value.fadeInMs)) || Number(value.fadeInMs) < 0)) {
-        errors.fadeInMs = t('step.form.error.fadeIn');
+    const segments = Array.isArray(value.segments) ? value.segments : [];
+    // A legacy step converted by the main process may end at "end of file" (null end); it still plays uncut.
+    const invalid = segments.length === 0 || segments.some((s) => {
+        const legacyOpenEnd = !value.file && !value.cutSrc && (s.endOffsetMs === null || s.endOffsetMs === undefined || s.endOffsetMs === '');
+        const errs = segmentErrors(legacyOpenEnd ? {...s, endOffsetMs: Number.MAX_SAFE_INTEGER} : s);
+        return Object.keys(errs).length > 0;
+    });
+    if (invalid) {
+        errors.segments = t('step.form.error.segments');
+    } else if (value.file && !value.cutSrc) {
+        errors.cut = t('step.form.error.cut');
     }
     return errors;
 }
 
 function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }) {
     const { t } = useTranslation();
-    const [dialog, setDialog] = useState(null);
+    const [cutOpen, setCutOpen] = useState(false);
     const [revealPreview, setRevealPreview] = useState(false);
     const hasReveal = hasSource({file: value.revealFile, src: value.revealSrc});
     const [mediaDurationMs, setMediaDurationMs] = useState(null);
+    const segments = Array.isArray(value.segments) ? value.segments : [];
+    const segmentsKey = segments.map(s => `${s.startOffsetMs}-${s.endOffsetMs}`).join(',');
     // An existing step keeps its saved time until the user changes the source or the offsets.
     const autoTimeArmed = useRef(!value.time);
 
@@ -51,12 +53,12 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
             autoTimeArmed.current = true;
             return;
         }
-        const time = formatRoundedDuration(extractDurationMs(value, mediaDurationMs));
+        const time = formatRoundedDuration(segmentsDurationMs(segments, mediaDurationMs));
         if (time && time !== value.time) {
             setValue({...value, time});
             if (errors.time) setErrors({...errors, time: undefined});
         }
-    }, [mediaDurationMs, value.startOffsetMs, value.endOffsetMs]);
+    }, [mediaDurationMs, segmentsKey]);
 
     function handleFile(e) {
         const file = e.target.files[0];
@@ -66,9 +68,18 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
         setValue({
             ...value,
             file,
-            name
+            name,
+            segments: [],
+            cutSrc: null
         })
-        if (errors.file) setErrors({...errors, file: undefined})
+        setErrors({...errors, file: undefined, segments: undefined, cut: undefined})
+        setCutOpen(true);
+    }
+
+    function handleCutValidate({segments: nextSegments, cutSrc}) {
+        setValue({...value, segments: nextSegments, cutSrc});
+        setErrors({...errors, segments: undefined, cut: undefined});
+        setCutOpen(false);
     }
 
     function handleChange(e) {
@@ -78,22 +89,6 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
             [name]: e.target.value
         })
         if (errors[name]) setErrors({...errors, [name]: undefined})
-    }
-
-    function setField(name, fieldValue) {
-        setValue({
-            ...value,
-            [name]: fieldValue
-        })
-        if (errors[name]) setErrors({...errors, [name]: undefined})
-    }
-
-    function openEnd() {
-        setDialog('end');
-        const endUnset = value.endOffsetMs === '' || value.endOffsetMs === null || value.endOffsetMs === undefined;
-        if (endUnset && mediaDurationMs) {
-            setValue({...value, endOffsetMs: mediaDurationMs});
-        }
     }
 
     return <Fragment>
@@ -112,30 +107,18 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
         {errors.file && <div className="invalid-feedback">{errors.file}</div>}
 
         <div className="file-row">
-            <span>{t('step.form.startOffsetValue', {time: formatMs(value.startOffsetMs || 0)})}</span>
-            <span>{Number(value.fadeInMs ?? 1000) > 0 ? t('step.form.fadeInValue', {time: formatMs(value.fadeInMs ?? 1000)}) : t('step.form.fadeInNone')}</span>
+            <span>{t('step.form.cut.summary', {count: segments.length, time: formatMs(segmentsDurationMs(segments, mediaDurationMs) || 0)})}</span>
+            <span className="badge">{value.cutSrc ? t('step.form.cut.cut') : t('step.form.cut.notCut')}</span>
             <button
                 type="button"
                 className="btn btn-icon"
-                aria-label={t('step.form.configureStart')}
-                onClick={() => setDialog('start')}
+                aria-label={t('step.form.cut.configure')}
+                disabled={!hasSource(value)}
+                onClick={() => setCutOpen(true)}
             ><IconSettings/></button>
         </div>
-        {errors.startOffsetMs && <div className="invalid-feedback">{errors.startOffsetMs}</div>}
-        {errors.fadeInMs && <div className="invalid-feedback">{errors.fadeInMs}</div>}
-
-        <div className="file-row">
-            <span>{value.endOffsetMs ? t('step.form.endOffsetValue', {time: formatMs(value.endOffsetMs)}) : t('step.form.endOffsetNone')}</span>
-            <span>{Number(value.fadeOutMs ?? 1000) > 0 ? t('step.form.fadeOutValue', {time: formatMs(value.fadeOutMs ?? 1000)}) : t('step.form.fadeOutNone')}</span>
-            <button
-                type="button"
-                className="btn btn-icon"
-                aria-label={t('step.form.configureEnd')}
-                onClick={openEnd}
-            ><IconSettings/></button>
-        </div>
-        {errors.endOffsetMs && <div className="invalid-feedback">{errors.endOffsetMs}</div>}
-        {errors.fadeOutMs && <div className="invalid-feedback">{errors.fadeOutMs}</div>}
+        {errors.segments && <div className="invalid-feedback">{errors.segments}</div>}
+        {errors.cut && <div className="invalid-feedback">{errors.cut}</div>}
 
         <label htmlFor={`step-time-${value.id}`} className="field-label">{t('step.form.time')}</label>
         <input
@@ -200,14 +183,11 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
             onClose={() => setRevealPreview(false)}
         />}
 
-        {dialog && (
-            <OffsetDialog
-                anchor={dialog}
+        {cutOpen && (
+            <DubbingCutDialog
                 value={value}
-                onValueChange={setField}
-                error={dialog === 'start' ? errors.startOffsetMs : errors.endOffsetMs}
-                fadeError={dialog === 'start' ? errors.fadeInMs : errors.fadeOutMs}
-                onClose={() => setDialog(null)}
+                onValidate={handleCutValidate}
+                onClose={() => setCutOpen(false)}
             />
         )}
     </Fragment>

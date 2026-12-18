@@ -153,19 +153,40 @@
         "label": "Joueurs",
         "help": "Séparer les jouers par un ;"
       },
-      "startOffset": "Début de l'extrait",
-      "endOffset": "Fin de l'extrait (vide = jusqu'à la fin)",
-      "startOffsetValue": "Début : {{time}}",
-      "endOffsetValue": "Fin : {{time}}",
-      "endOffsetNone": "Fin : jusqu'à la fin de la vidéo",
-      "fadeOut": "Fondu noir (avant la fin)",
-      "fadeOutValue": "fondu sortant : {{time}}",
-      "fadeOutNone": "sans fondu sortant",
-      "fadeIn": "Fondu noir (après le début)",
-      "fadeInValue": "fondu entrant : {{time}}",
-      "fadeInNone": "sans fondu entrant",
-      "configureStart": "Configurer le début de l'extrait",
-      "configureEnd": "Configurer la fin de l'extrait",
+      "cut": {
+        "title": "Découpage",
+        "currentPosition": "Position actuelle",
+        "addSegment": "Ajouter une séquence",
+        "selectSegment": "Afficher la séquence {{n}}",
+        "duration": "Durée",
+        "close": "Fermer le découpage",
+        "removeSegment": "Supprimer la séquence {{n}}",
+        "segment": "Séquence {{n}}",
+        "start": "Début",
+        "end": "Fin",
+        "fadeIn": "Fondu entrant (ms)",
+        "fadeOut": "Fondu sortant (ms)",
+        "test": "Tester",
+        "playAll": "Tout lire",
+        "stop": "Arrêter",
+        "total": "Durée totale : {{time}}",
+        "validate": "Valider",
+        "cancel": "Annuler",
+        "cutting": "Découpage en cours…",
+        "cut": "Coupée",
+        "notCut": "Non coupée",
+        "summary_one": "{{count}} séquence · {{time}}",
+        "summary_other": "{{count}} séquences · {{time}}",
+        "configure": "Configurer le découpage",
+        "error": {
+          "none": "Ajoutez au moins une séquence.",
+          "start": "Le début doit être une durée positive (millisecondes entières).",
+          "end": "La fin doit être supérieure au début.",
+          "endTooLate": "La fin dépasse la durée de la vidéo.",
+          "fade": "Les fondus doivent être des durées positives (millisecondes entières).",
+          "fadeSum": "Les fondus ne peuvent pas dépasser la durée de la séquence."
+        }
+      },
       "close": "Fermer",
       "test": "Tester",
       "submit": "Enregistrer",
@@ -177,10 +198,8 @@
         "impro": "Doit être un nombre entier positif (1 ou plus).",
         "minutes": "Doit être un nombre entier positif (1 ou plus).",
         "players": "Merci d'indiquer au moins un nom de joueur (séparés par ;).",
-        "startOffset": "Le début doit être une durée positive (millisecondes entières).",
-        "endOffset": "La fin doit être supérieure au début.",
-        "fadeOut": "Le fondu doit être une durée positive (millisecondes entières).",
-        "fadeIn": "Le fondu doit être une durée positive (millisecondes entières)."
+        "segments": "Le découpage est invalide : vérifiez les séquences.",
+        "cut": "La vidéo n'est pas coupée : ouvrez le découpage et validez."
       }
     }
   },
@@ -612,10 +631,5 @@
       "time": "Nouveau time",
       "battle-royal": "Nouveau battle royal"
     }
-  },
-  "duration": {
-    "minutes": "Minutes",
-    "seconds": "Secondes",
-    "milliseconds": "Millisecondes"
   }
 }

@@ -12,44 +12,19 @@ class ValidStepUseCase {
         }
 
         if (step.type === 'dubbing-video') {
-            if (step.startOffsetMs === undefined || step.startOffsetMs === null || step.startOffsetMs === '') {
-                step.startOffsetMs = 0;
-            } else {
-                const startOffsetMs = Number(step.startOffsetMs);
-                if (!Number.isInteger(startOffsetMs) || startOffsetMs < 0) {
-                    throw new Error('Invalid dubbing start offset');
-                }
-                step.startOffsetMs = startOffsetMs;
+            if (step.segments === undefined || step.segments === null) {
+                step.segments = [];
             }
-
-            if (step.endOffsetMs === undefined || step.endOffsetMs === null || step.endOffsetMs === '') {
-                step.endOffsetMs = null;
-            } else {
-                const endOffsetMs = Number(step.endOffsetMs);
-                if (!Number.isInteger(endOffsetMs) || endOffsetMs < 0) {
-                    throw new Error('Invalid dubbing end offset');
-                }
-                step.endOffsetMs = endOffsetMs;
+            if (!Array.isArray(step.segments)) {
+                throw new Error('Invalid dubbing segments');
             }
+            step.segments = step.segments.map((segment) => this.validSegment(segment));
 
-            if (step.fadeOutMs === undefined || step.fadeOutMs === null || step.fadeOutMs === '') {
-                step.fadeOutMs = 1000;
-            } else {
-                const fadeOutMs = Number(step.fadeOutMs);
-                if (!Number.isInteger(fadeOutMs) || fadeOutMs < 0) {
-                    throw new Error('Invalid dubbing fade out');
-                }
-                step.fadeOutMs = fadeOutMs;
+            if (step.cutSrc === undefined || step.cutSrc === '') {
+                step.cutSrc = null;
             }
-
-            if (step.fadeInMs === undefined || step.fadeInMs === null || step.fadeInMs === '') {
-                step.fadeInMs = 1000;
-            } else {
-                const fadeInMs = Number(step.fadeInMs);
-                if (!Number.isInteger(fadeInMs) || fadeInMs < 0) {
-                    throw new Error('Invalid dubbing fade in');
-                }
-                step.fadeInMs = fadeInMs;
+            if (step.cutSrc !== null && typeof step.cutSrc !== 'string') {
+                throw new Error('Invalid dubbing cut source');
             }
 
             if (step.revealSrc === undefined || step.revealSrc === null || step.revealSrc === '') {
@@ -64,10 +39,6 @@ class ValidStepUseCase {
                     throw new Error('Invalid dubbing reveal scale');
                 }
                 step.revealScale = revealScale;
-            }
-
-            if (step.endOffsetMs !== null && step.endOffsetMs <= step.startOffsetMs) {
-                throw new Error('Invalid dubbing offsets range');
             }
         }
 
@@ -85,6 +56,33 @@ class ValidStepUseCase {
         }
 
         return step;
+    }
+
+    validSegment(segment) {
+        if (!segment || typeof segment !== 'object') {
+            throw new Error('Invalid dubbing segment');
+        }
+        const read = (value, fallback, message, nullable = false) => {
+            if (value === undefined || value === null || value === '') {
+                return nullable ? null : fallback;
+            }
+            const number = Number(value);
+            if (!Number.isInteger(number) || number < 0) {
+                throw new Error(message);
+            }
+            return number;
+        };
+        const startOffsetMs = read(segment.startOffsetMs, 0, 'Invalid dubbing start offset');
+        const endOffsetMs = read(segment.endOffsetMs, null, 'Invalid dubbing end offset', true);
+        if (endOffsetMs !== null && endOffsetMs <= startOffsetMs) {
+            throw new Error('Invalid dubbing offsets range');
+        }
+        return {
+            startOffsetMs,
+            endOffsetMs,
+            fadeInMs: read(segment.fadeInMs, 1000, 'Invalid dubbing fade in'),
+            fadeOutMs: read(segment.fadeOutMs, 1000, 'Invalid dubbing fade out'),
+        };
     }
 }
 

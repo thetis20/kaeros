@@ -8,24 +8,20 @@ class DubbingVideoStep extends Step {
      * @param {string} src
      * @param {string} description
      * @param {string} time
-     * @param {int} startOffsetMs
-     * @param {?int} endOffsetMs
-     * @param {int} fadeOutMs
-     * @param {int} fadeInMs
+     * @param {{startOffsetMs: int, endOffsetMs: ?int, fadeInMs: int, fadeOutMs: int}[]} segments
+     * @param {?string} cutSrc
      * @param {?string} revealSrc
      * @param {int} revealScale
      * @param {date} createdAt
      * @param {date} updatedAt
      */
-    constructor(id, name, src, description, time, startOffsetMs = 0, endOffsetMs = null, fadeOutMs = 1000, fadeInMs = 1000, revealSrc = null, revealScale = 80, createdAt, updatedAt) {
+    constructor(id, name, src, description, time, segments = [], cutSrc = null, revealSrc = null, revealScale = 80, createdAt, updatedAt) {
         super(id, name, "dubbing-video", createdAt, updatedAt);
         this.description = description;
         this.time = time;
         this.src = src;
-        this.startOffsetMs = startOffsetMs;
-        this.endOffsetMs = endOffsetMs;
-        this.fadeOutMs = fadeOutMs;
-        this.fadeInMs = fadeInMs;
+        this.segments = segments;
+        this.cutSrc = cutSrc;
         this.revealSrc = revealSrc;
         this.revealScale = revealScale;
     }

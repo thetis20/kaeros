@@ -59,7 +59,7 @@ describe('export/import round trip with real zip adapters', () => {
         expect(createdSteps.map((s) => s.name)).toEqual(['Cover', 'Timer', 'Clip']);
         expect(createdSteps.map((s) => s.id)).not.toContain('s1');
         expect(createdSteps[0]).toMatchObject({scale: 60});
-        expect(createdSteps[2]).toMatchObject({startOffsetMs: 100, endOffsetMs: 900, fadeInMs: 10, fadeOutMs: 20});
+        expect(createdSteps[2]).toMatchObject({segments: [{startOffsetMs: 100, endOffsetMs: 900, fadeInMs: 10, fadeOutMs: 20}]});
         expect(await fs.readFile(createdSteps[0].src)).toEqual(imgBytes);
         expect(await fs.readFile(createdSteps[2].src)).toEqual(vidBytes);
         expect(createdSteps[0].src.startsWith(path.join(base, 'imported', result.workflowId))).toBe(true);

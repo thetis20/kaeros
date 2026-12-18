@@ -173,6 +173,9 @@ class ImportWorkflowUseCase {
             if (stepData.revealSrc) {
                 stepData.revealSrc = await this._stageMedia(stepData.revealSrc, tmpDir, mediaDir, copies);
             }
+            if (stepData.cutSrc) {
+                stepData.cutSrc = await this._stageMedia(stepData.cutSrc, tmpDir, mediaDir, copies);
+            }
         }
 
         try {

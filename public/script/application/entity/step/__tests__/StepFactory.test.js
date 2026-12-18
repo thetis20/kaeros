@@ -9,7 +9,7 @@ describe('StepFactory', () => {
     const createdAt = new Date('2024-01-01T00:00:00.000Z');
     const updatedAt = new Date('2024-01-02T00:00:00.000Z');
 
-    it('reconstructs a dubbing-video step with its offsets when data carries them', () => {
+    it('builds one segment from the legacy offset fields', () => {
         const data = {
             type: 'dubbing-video',
             id: 's1',
@@ -28,13 +28,26 @@ describe('StepFactory', () => {
         const step = StepFactory.fromData(data);
 
         expect(step).toBeInstanceOf(DubbingVideoStep);
-        expect(step.startOffsetMs).toBe(250);
-        expect(step.endOffsetMs).toBe(5000);
-        expect(step.fadeOutMs).toBe(2000);
-        expect(step.fadeInMs).toBe(1500);
+        expect(step.segments).toEqual([{startOffsetMs: 250, endOffsetMs: 5000, fadeInMs: 1500, fadeOutMs: 2000}]);
+        expect(step.cutSrc).toBeNull();
+        expect(step.startOffsetMs).toBeUndefined();
     });
 
-    it('defaults startOffsetMs and endOffsetMs when data was stored before the fields existed', () => {
+    it('keeps segments and cutSrc when data carries them', () => {
+        const segments = [{startOffsetMs: 0, endOffsetMs: 1000, fadeInMs: 0, fadeOutMs: 0}];
+        const step = StepFactory.fromData({type: 'dubbing-video', id: 's1', name: 'Step One', src: '/tmp/video.mp4', segments, cutSrc: '/tmp/cut.mp4', startOffsetMs: 9});
+
+        expect(step.segments).toBe(segments);
+        expect(step.cutSrc).toBe('/tmp/cut.mp4');
+    });
+
+    it('creates no segment when there is no src and no segments', () => {
+        const step = StepFactory.fromData({type: 'dubbing-video', id: 's1', name: 'Step One', src: ''});
+
+        expect(step.segments).toEqual([]);
+    });
+
+    it('defaults the legacy segment when data was stored before the fields existed', () => {
         const data = {
             type: 'dubbing-video',
             id: 's1',
@@ -48,8 +61,7 @@ describe('StepFactory', () => {
 
         const step = StepFactory.fromData(data);
 
-        expect(step.startOffsetMs).toBe(0);
-        expect(step.endOffsetMs).toBeNull();
+        expect(step.segments).toEqual([{startOffsetMs: 0, endOffsetMs: null, fadeInMs: 1000, fadeOutMs: 1000}]);
     });
 
     it('preserves revealSrc and revealScale of a dubbing-video step, defaulting to null and 80', () => {

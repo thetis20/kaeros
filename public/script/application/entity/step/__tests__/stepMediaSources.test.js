@@ -51,4 +51,13 @@ describe('sourcesFromStep', () => {
             {id: 's3:reveal', kind: 'step', stepId: 's3', name: 'Dubbing', src: '/tmp/end.png', role: 'reveal', type: 'image'},
         ]);
     });
+
+    it('adds the cut file of a dubbing-video step as a video entry', () => {
+        const step = {id: 's3', type: 'dubbing-video', name: 'Dubbing', src: '/tmp/a.mov', cutSrc: '/tmp/cut.mp4'};
+
+        expect(sourcesFromStep(step)).toEqual([
+            {id: 's3', kind: 'step', stepId: 's3', name: 'Dubbing', src: '/tmp/a.mov'},
+            {id: 's3:cut', kind: 'step', stepId: 's3', name: 'Dubbing', src: '/tmp/cut.mp4', role: 'cut', type: 'video'},
+        ]);
+    });
 });

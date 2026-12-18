@@ -18,6 +18,7 @@ const CreateStepUseCase = require('../application/useCase/step/CreateStepUseCase
 const UpdateStepUseCase = require('../application/useCase/step/UpdateStepUseCase.js');
 const DeleteStepUseCase = require('../application/useCase/step/DeleteStepUseCase.js');
 const ListStepByWorkflowUseCase = require('../application/useCase/step/ListStepByWorkflowUseCase.js');
+const CutDubbingVideoUseCase = require('../application/useCase/step/CutDubbingVideoUseCase.js');
 
 const ListThemeUseCase = require('../application/useCase/theme/ListThemeUseCase.js');
 const SaveThemeUseCase = require('../application/useCase/theme/SaveThemeUseCase.js');
@@ -59,6 +60,13 @@ const MigrateHistoricalEventsUseCase = require('../application/useCase/datedEven
 
 const store = require('./repository/store.js');
 
+const FfmpegVideoCutter = require('./video/FfmpegVideoCutter.js');
+const FsDubbingCutStorage = require('./video/FsDubbingCutStorage.js');
+const FsWorkflowMediaStorage = require('./video/FsWorkflowMediaStorage.js');
+const FsManagedMediaFiles = require('./video/FsManagedMediaFiles.js');
+const RemoveUnusedThemeMediaUseCase = require('../application/useCase/theme/RemoveUnusedThemeMediaUseCase.js');
+const SweepWorkflowMediaUseCase = require('../application/useCase/workflow/SweepWorkflowMediaUseCase.js');
+
 const ArchiverZipWriter = require('./zip/ArchiverZipWriter.js');
 const ExtractZipReader = require('./zip/ExtractZipReader.js');
 
@@ -89,19 +97,42 @@ const updateTrackUseCase = new UpdateTrackUseCase(trackStoreRespository);
 const deleteTrackUseCase = new DeleteTrackUseCase(trackStoreRespository, cleanTagUseCase);
 const importTracksCsvUseCase = new ImportTracksCsvUseCase(trackStoreRespository, fs);
 
+const dubbingCutsDir = path.join(app.getPath('userData'), 'media', 'dubbing-cuts');
+const dubbingCutStorage = new FsDubbingCutStorage(dubbingCutsDir);
+const workflowMediaDir = (workflowId) => path.join(app.getPath('userData'), 'media', workflowId);
+const sweepWorkflowMediaUseCase = new SweepWorkflowMediaUseCase(
+    stepStoreRespository,
+    themeStoreRespository,
+    new FsWorkflowMediaStorage(workflowMediaDir)
+);
+
 const createWorkflowUseCase = new CreateWorkflowUseCase(workflowStoreRespository);
 const updateWorkflowUseCase = new UpdateWorkflowUseCase(workflowStoreRespository);
-const deleteWorkflowUseCase = new DeleteWorkflowUseCase(workflowStoreRespository);
+const deleteWorkflowUseCase = new DeleteWorkflowUseCase(workflowStoreRespository, stepStoreRespository, dubbingCutStorage, sweepWorkflowMediaUseCase);
 const listWorkflowUseCase = new ListWorkflowUseCase(workflowStoreRespository);
 
-const createStepUseCase = new CreateStepUseCase(stepStoreRespository);
+const createStepUseCase = new CreateStepUseCase(stepStoreRespository, dubbingCutStorage);
 const updateStepUseCase = new UpdateStepUseCase(stepStoreRespository);
-const deleteStepUseCase = new DeleteStepUseCase(stepStoreRespository);
+const deleteStepUseCase = new DeleteStepUseCase(stepStoreRespository, dubbingCutStorage, sweepWorkflowMediaUseCase);
 const listStepByWorkflowUseCase = new ListStepByWorkflowUseCase(stepStoreRespository);
 
+const cutDubbingVideoUseCase = new CutDubbingVideoUseCase(
+    new FfmpegVideoCutter(),
+    dubbingCutsDir
+);
+
 const listThemeUseCase = new ListThemeUseCase(themeStoreRespository);
-const saveThemeUseCase = new SaveThemeUseCase(themeStoreRespository);
-const deleteThemeUseCase = new DeleteThemeUseCase(themeStoreRespository);
+const removeUnusedThemeMediaUseCase = new RemoveUnusedThemeMediaUseCase(
+    themeStoreRespository,
+    workflowStoreRespository,
+    stepStoreRespository,
+    new FsManagedMediaFiles([
+        path.join(app.getPath('userData'), 'themes'),
+        path.join(app.getPath('userData'), 'media'),
+    ])
+);
+const saveThemeUseCase = new SaveThemeUseCase(themeStoreRespository, removeUnusedThemeMediaUseCase);
+const deleteThemeUseCase = new DeleteThemeUseCase(themeStoreRespository, removeUnusedThemeMediaUseCase);
 const getThemeUseCase = new GetThemeUseCase(themeStoreRespository);
 
 const createSessionUseCase = new CreateSessionUseCase(stepStoreRespository, getThemeUseCase);
@@ -122,7 +153,7 @@ const importWorkflowUseCase = new ImportWorkflowUseCase(
     createWorkflowUseCase,
     createStepUseCase,
     deleteWorkflowUseCase,
-    (workflowId) => path.join(app.getPath('userData'), 'media', workflowId),
+    workflowMediaDir,
     themeStoreRespository
 );
 const getHistoricalDayUseCase = new GetHistoricalDayUseCase(jsonHistoricalDayRepository);
@@ -199,6 +230,7 @@ module.exports = {
     updateStepUseCase,
     deleteStepUseCase,
     listStepByWorkflowUseCase,
+    cutDubbingVideoUseCase,
 
     createSessionUseCase,
 

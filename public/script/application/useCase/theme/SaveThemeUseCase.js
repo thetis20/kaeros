@@ -5,9 +5,11 @@ class SaveThemeUseCase {
 
     /**
      * @param {ThemeRepository} themeRepository
+     * @param {?{execute: (candidates: (?string)[]) => Promise<void>}} removeUnusedThemeMediaUseCase
      */
-    constructor(themeRepository) {
+    constructor(themeRepository, removeUnusedThemeMediaUseCase = null) {
         this.themeRepository = themeRepository;
+        this.removeUnusedThemeMediaUseCase = removeUnusedThemeMediaUseCase;
     }
 
     /**
@@ -29,6 +31,16 @@ class SaveThemeUseCase {
 
         const updated = new Theme(existing.id, name, theme.imageBackground, theme.dubbingBackground, existing.createdAt, new Date());
         await this.themeRepository.update(updated.id, updated);
+
+        const replaced = [existing.imageBackground, existing.dubbingBackground]
+            .filter((file) => file && file !== updated.imageBackground && file !== updated.dubbingBackground);
+        if (this.removeUnusedThemeMediaUseCase && replaced.length > 0) {
+            try {
+                await this.removeUnusedThemeMediaUseCase.execute(replaced);
+            } catch (error) {
+                console.error('Theme media cleanup failed', error);
+            }
+        }
         return updated;
     }
 }

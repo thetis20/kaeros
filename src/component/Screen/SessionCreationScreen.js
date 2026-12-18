@@ -69,7 +69,7 @@ function hydrateStepForEditing(step) {
 
 function newStep(type, t) {
     const base = {id: uuidv4(), type, name: t(`sessionCreation.newStepName.${type}`), open: false};
-    if (type === 'dubbing-video') return {...base, time: '', description: '', startOffsetMs: 0, endOffsetMs: '', revealScale: 80};
+    if (type === 'dubbing-video') return {...base, time: '', description: '', segments: [], cutSrc: null, revealScale: 80};
     if (type === 'video') return {...base, loop: false};
     if (type === 'time') return {...base, impro: '1', minutes: '2'};
     if (type === 'battle-royal') return {...base, players: ''};
@@ -113,7 +113,7 @@ function SessionCreationScreen({workflowId, onDone, guardRef}) {
         }
     }, [workflowId, fetchedSteps]);
 
-    const stepsSignature = steps.map(s => [s.id, s.src ?? '', s.file?.name ?? '', s.revealSrc ?? '', s.revealFile?.name ?? ''].join('|')).join(',');
+    const stepsSignature = steps.map(s => [s.id, s.src ?? '', s.cutSrc ?? '', s.file?.name ?? '', s.revealSrc ?? '', s.revealFile?.name ?? ''].join('|')).join(',');
 
     useEffect(() => {
         let cancelled = false;

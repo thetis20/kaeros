@@ -1,13 +1,10 @@
 import '../../../lib/i18n';
 import {render, screen, fireEvent, waitFor, act} from '@testing-library/react';
 import DubbingVideoStep, {validate} from '../DubbingVideoStep';
-import {previewWindow} from '../../../lib/mediaWindow';
 import {probeDurationMs} from '../../../lib/mediaProbe';
 
 jest.mock('../../../lib/mediaProbe');
 
-const mockPlay = jest.fn();
-jest.mock('../../Hook/useMediaPreview', () => () => ({mediaRef: {current: null}, play: mockPlay}));
 
 describe('DubbingVideoStep validate()', () => {
     it('requires both a source file and a time', () => {
@@ -21,81 +18,36 @@ describe('DubbingVideoStep validate()', () => {
         expect(errors.time).toBe('step.form.error.time');
     });
 
-    it('passes once a source and a time are set', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min'}, (key) => key);
+    const seg = {startOffsetMs: 0, endOffsetMs: 5000, fadeInMs: 1000, fadeOutMs: 1000};
+
+    it('requires at least one segment', () => {
+        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', segments: [], cutSrc: '/cut.mp4'}, (key) => key);
+        expect(errors.segments).toBe('step.form.error.segments');
+    });
+
+    it('rejects an invalid segment', () => {
+        const errors = validate({src: '/a.mp4', time: '2min', segments: [{...seg, endOffsetMs: 0}]}, (key) => key);
+        expect(errors.segments).toBe('step.form.error.segments');
+    });
+
+    it('requires a cut file when a new source file was chosen', () => {
+        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', segments: [seg], cutSrc: null}, (key) => key);
+        expect(errors.cut).toBe('step.form.error.cut');
+    });
+
+    it('accepts a legacy step that has segments but no cut file', () => {
+        const errors = validate({src: '/a.mp4', time: '2min', segments: [seg], cutSrc: null}, (key) => key);
         expect(errors).toEqual({});
     });
 
-    it('rejects a negative start offset', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', startOffsetMs: '-5'}, (key) => key);
-        expect(errors.startOffsetMs).toBe('step.form.error.startOffset');
+    it('accepts a legacy step whose segment runs to the end of the file', () => {
+        const errors = validate({src: '/a.mp4', time: '2min', segments: [{...seg, endOffsetMs: null}], cutSrc: null}, (key) => key);
+        expect(errors).toEqual({});
     });
 
-    it('rejects a decimal start offset', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', startOffsetMs: '1.5'}, (key) => key);
-        expect(errors.startOffsetMs).toBe('step.form.error.startOffset');
-    });
-
-    it('rejects an end offset lower than or equal to the start offset', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', startOffsetMs: '100', endOffsetMs: '100'}, (key) => key);
-        expect(errors.endOffsetMs).toBe('step.form.error.endOffset');
-    });
-
-    it('rejects an end offset when it is lower than the implicit zero start', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', endOffsetMs: '0'}, (key) => key);
-        expect(errors.endOffsetMs).toBe('step.form.error.endOffset');
-    });
-
-    it('accepts empty start and end offsets', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', startOffsetMs: '', endOffsetMs: ''}, (key) => key);
-        expect(errors.startOffsetMs).toBeUndefined();
-        expect(errors.endOffsetMs).toBeUndefined();
-    });
-
-    it('accepts a valid start/end offset pair', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', startOffsetMs: '100', endOffsetMs: '500'}, (key) => key);
-        expect(errors.startOffsetMs).toBeUndefined();
-        expect(errors.endOffsetMs).toBeUndefined();
-    });
-
-    it('accepts a fadeOutMs of 0 (hard cut)', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', fadeOutMs: '0'}, (key) => key);
-        expect(errors.fadeOutMs).toBeUndefined();
-    });
-
-    it('accepts a fadeOutMs of 2000', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', fadeOutMs: '2000'}, (key) => key);
-        expect(errors.fadeOutMs).toBeUndefined();
-    });
-
-    it('rejects a negative fadeOutMs', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', fadeOutMs: '-1'}, (key) => key);
-        expect(errors.fadeOutMs).toBe('step.form.error.fadeOut');
-    });
-
-    it('rejects a decimal fadeOutMs', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', fadeOutMs: '1.5'}, (key) => key);
-        expect(errors.fadeOutMs).toBe('step.form.error.fadeOut');
-    });
-
-    it('accepts a fadeInMs of 0 (hard cut)', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', fadeInMs: '0'}, (key) => key);
-        expect(errors.fadeInMs).toBeUndefined();
-    });
-
-    it('accepts a fadeInMs of 2000', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', fadeInMs: '2000'}, (key) => key);
-        expect(errors.fadeInMs).toBeUndefined();
-    });
-
-    it('rejects a negative fadeInMs', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', fadeInMs: '-1'}, (key) => key);
-        expect(errors.fadeInMs).toBe('step.form.error.fadeIn');
-    });
-
-    it('rejects a decimal fadeInMs', () => {
-        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', fadeInMs: '1.5'}, (key) => key);
-        expect(errors.fadeInMs).toBe('step.form.error.fadeIn');
+    it('accepts a cut step', () => {
+        const errors = validate({file: {name: 'clip.mp4'}, time: '2min', segments: [seg], cutSrc: '/cut.mp4'}, (key) => key);
+        expect(errors).toEqual({});
     });
 });
 
@@ -170,233 +122,81 @@ describe('DubbingVideoStep component', () => {
         expect(setErrors).not.toHaveBeenCalled();
     });
 
-    it('shows the current start offset value, defaulting to 0', () => {
-        renderStep();
-        expect(screen.getByText('Début : 0:00.000')).toBeTruthy();
-    });
+    it('picking a file clears segments and cutSrc and opens the cut dialog', () => {
+        const {setValue} = renderStep({segments: [{startOffsetMs: 0, endOffsetMs: 1000}], cutSrc: '/old.mp4'});
+        const file = new File(['vid'], 'clip.mp4', {type: 'video/mp4'});
+        fireEvent.change(screen.getByLabelText('Image'), {target: {files: [file]}});
 
-    it('shows the current end offset value when set', () => {
-        renderStep({endOffsetMs: '9000'});
-        expect(screen.getByText('Fin : 0:09.000')).toBeTruthy();
-    });
-
-    it('shows the "until the end" label when the end offset is empty', () => {
-        renderStep({endOffsetMs: ''});
-        expect(screen.getByText("Fin : jusqu'à la fin de la vidéo")).toBeTruthy();
-    });
-
-    it('does not render the offset fields or the popin while it is closed', () => {
-        renderStep();
-        expect(document.querySelector('input[name="startOffsetMs.min"]')).toBeNull();
-        expect(document.querySelector('input[name="endOffsetMs.min"]')).toBeNull();
-        expect(screen.queryByRole('dialog')).toBeNull();
-    });
-
-    it('opens the start offset popin when its gear button is clicked', () => {
-        renderStep();
-        fireEvent.click(screen.getByLabelText("Configurer le début de l'extrait"));
-
+        expect(setValue).toHaveBeenCalledWith(expect.objectContaining({file, segments: [], cutSrc: null}));
         expect(screen.getByRole('dialog')).toBeTruthy();
-        expect(document.querySelector('input[name="startOffsetMs.min"]')).toBeTruthy();
-        expect(document.querySelector('input[name="endOffsetMs.min"]')).toBeNull();
     });
 
-    it('opens the end offset popin when its gear button is clicked', () => {
-        renderStep();
-        fireEvent.click(screen.getByLabelText("Configurer la fin de l'extrait"));
+    it('shows the segments summary and the cut badge', () => {
+        renderStep({src: '/a.mp4', segments: [{startOffsetMs: 0, endOffsetMs: 5000}, {startOffsetMs: 10000, endOffsetMs: 15000}], cutSrc: '/cut.mp4'});
+        expect(screen.getByText('2 séquences · 0:10.000')).toBeTruthy();
+        expect(screen.getByText('Coupée')).toBeTruthy();
+    });
 
+    it('shows "Non coupée" when there is no cut file', () => {
+        renderStep({src: '/a.mp4', segments: [{startOffsetMs: 0, endOffsetMs: 5000}]});
+        expect(screen.getByText('1 séquence · 0:05.000')).toBeTruthy();
+        expect(screen.getByText('Non coupée')).toBeTruthy();
+    });
+
+    it('disables the settings button without a source and opens the dialog with one', () => {
+        const {unmount} = renderStep();
+        expect(screen.getByLabelText('Configurer le découpage').disabled).toBe(true);
+        unmount();
+        renderStep({src: '/a.mp4', segments: []});
+        fireEvent.click(screen.getByLabelText('Configurer le découpage'));
         expect(screen.getByRole('dialog')).toBeTruthy();
-        expect(document.querySelector('input[name="endOffsetMs.min"]')).toBeTruthy();
-        expect(document.querySelector('input[name="startOffsetMs.min"]')).toBeNull();
     });
 
-    it('closes the popin when its close button is clicked', () => {
-        renderStep();
-        fireEvent.click(screen.getByLabelText("Configurer le début de l'extrait"));
-        expect(screen.getByRole('dialog')).toBeTruthy();
+    it('stores segments and cutSrc when the dialog is validated, and clears their errors', async () => {
+        window.electronAPI = {dubbingCut: jest.fn().mockResolvedValue('/cut.mp4')};
+        const segment = {startOffsetMs: 0, endOffsetMs: 5000, fadeInMs: 1000, fadeOutMs: 1000};
+        const {setValue, setErrors} = renderStep({src: '/a.mp4', segments: [segment], errors: {segments: 'x', cut: 'y'}});
+        fireEvent.click(screen.getByLabelText('Configurer le découpage'));
+        fireEvent.click(screen.getByText('Valider'));
 
-        fireEvent.click(screen.getByText('Fermer'));
-        expect(screen.queryByRole('dialog')).toBeNull();
+        await waitFor(() => expect(setValue).toHaveBeenCalledWith(expect.objectContaining({segments: [segment], cutSrc: '/cut.mp4'})));
+        expect(setErrors).toHaveBeenCalledWith(expect.objectContaining({segments: undefined, cut: undefined}));
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 
-    it('editing the start offset field from the popin updates the value and clears its error', () => {
-        const {setValue, setErrors} = renderStep({startOffsetMs: '', errors: {startOffsetMs: 'missing'}});
-        fireEvent.click(screen.getByLabelText("Configurer le début de l'extrait"));
-        const startInput = document.querySelector('input[name="startOffsetMs.ms"]');
-        fireEvent.change(startInput, {target: {value: '100'}});
-
-        expect(setValue).toHaveBeenCalledWith(expect.objectContaining({startOffsetMs: 100}));
-        expect(setErrors).toHaveBeenCalledWith(expect.objectContaining({startOffsetMs: undefined}));
-    });
-
-    it('editing the end offset field from the popin updates the value and clears its error', () => {
-        const {setValue, setErrors} = renderStep({endOffsetMs: '', errors: {endOffsetMs: 'missing'}});
-        fireEvent.click(screen.getByLabelText("Configurer la fin de l'extrait"));
-        const endInput = document.querySelector('input[name="endOffsetMs.ms"]');
-        fireEvent.change(endInput, {target: {value: '500'}});
-
-        expect(setValue).toHaveBeenCalledWith(expect.objectContaining({endOffsetMs: 500}));
-        expect(setErrors).toHaveBeenCalledWith(expect.objectContaining({endOffsetMs: undefined}));
-    });
-
-    it('keeps the start offset error visible on the row while the popin is closed', () => {
-        renderStep({errors: {startOffsetMs: 'invalide'}});
-        expect(screen.getByText('invalide')).toBeTruthy();
-        expect(screen.queryByRole('dialog')).toBeNull();
-    });
-
-    it('keeps the end offset error visible on the row while the popin is closed', () => {
-        renderStep({errors: {endOffsetMs: 'invalide'}});
-        expect(screen.getByText('invalide')).toBeTruthy();
-        expect(screen.queryByRole('dialog')).toBeNull();
-    });
-
-    it('calls play() with a resolver producing start -> start+5s from the start popin', () => {
-        mockPlay.mockClear();
-        const {value} = renderStep({file: {name: 'clip.mp4'}, startOffsetMs: '2000'});
-        fireEvent.click(screen.getByLabelText("Configurer le début de l'extrait"));
-        fireEvent.click(screen.getByText('Tester'));
-
-        expect(mockPlay).toHaveBeenCalledWith(value, expect.any(Function));
-        const resolveWindow = mockPlay.mock.calls[0][1];
-
-        expect(resolveWindow(10)).toEqual(previewWindow(value, 'start', 10));
-        expect(resolveWindow(10)).toEqual({startSec: 2, endSec: 7});
-
-        // clamps to duration when the 5s window would run past the end of the media
-        expect(resolveWindow(5)).toEqual({startSec: 2, endSec: 5});
-    });
-
-    it('calls play() with a resolver producing end-5s -> end from the end popin', () => {
-        mockPlay.mockClear();
-        const {value} = renderStep({file: {name: 'clip.mp4'}, startOffsetMs: '0', endOffsetMs: '9000'});
-        fireEvent.click(screen.getByLabelText("Configurer la fin de l'extrait"));
-        fireEvent.click(screen.getByText('Tester'));
-
-        expect(mockPlay).toHaveBeenCalledWith(value, expect.any(Function));
-        const resolveWindow = mockPlay.mock.calls[0][1];
-
-        expect(resolveWindow(999)).toEqual(previewWindow(value, 'end', 999));
-        expect(resolveWindow(999)).toEqual({startSec: 4, endSec: 9});
-    });
-
-    it('falls back to the media duration from the end popin when no endOffsetMs is set', () => {
-        mockPlay.mockClear();
-        const {value} = renderStep({file: {name: 'clip.mp4'}, startOffsetMs: '0'});
-        fireEvent.click(screen.getByLabelText("Configurer la fin de l'extrait"));
-        fireEvent.click(screen.getByText('Tester'));
-
-        const resolveWindow = mockPlay.mock.calls[0][1];
-        expect(resolveWindow(12)).toEqual(previewWindow(value, 'end', 12));
-        expect(resolveWindow(12)).toEqual({startSec: 7, endSec: 12});
-    });
-
-    it('prefills the end offset with the probed media duration when opening the end popin with none set', async () => {
-        probeDurationMs.mockResolvedValue(12345);
-        const {value, setValue} = renderStep({file: {name: 'clip.mp4'}, time: '15s', endOffsetMs: ''});
-        await waitFor(() => expect(probeDurationMs).toHaveBeenCalledWith(value));
-        await act(async () => {});
-        setValue.mockClear();
-
-        fireEvent.click(screen.getByLabelText("Configurer la fin de l'extrait"));
-        expect(setValue).toHaveBeenCalledWith({...value, endOffsetMs: 12345});
-    });
-
-    it('does not prefill the end offset when the probe returns null', async () => {
-        probeDurationMs.mockResolvedValue(null);
-        const {setValue} = renderStep({file: {name: 'clip.mp4'}});
-        await waitFor(() => expect(probeDurationMs).toHaveBeenCalled());
-        await act(async () => {});
-
-        fireEvent.click(screen.getByLabelText("Configurer la fin de l'extrait"));
-        expect(setValue).not.toHaveBeenCalled();
-    });
-
-    it('does not overwrite an end offset that is already set', async () => {
-        probeDurationMs.mockResolvedValue(12345);
-        const {setValue} = renderStep({file: {name: 'clip.mp4'}, time: '15s', endOffsetMs: '9000'});
-        await act(async () => {});
-
-        fireEvent.click(screen.getByLabelText("Configurer la fin de l'extrait"));
-        expect(setValue).not.toHaveBeenCalled();
+    it('keeps segment errors visible on the row', () => {
+        renderStep({errors: {segments: 'segments invalides', cut: 'non coupée !'}});
+        expect(screen.getByText('segments invalides')).toBeTruthy();
+        expect(screen.getByText('non coupée !')).toBeTruthy();
     });
 
     it('does not probe when there is no source', () => {
-        renderStep({endOffsetMs: ''});
-        fireEvent.click(screen.getByLabelText("Configurer la fin de l'extrait"));
-
+        renderStep();
         expect(probeDurationMs).not.toHaveBeenCalled();
     });
 
-    it('fills the time with the extract duration rounded to 15 s when the step has no time yet', async () => {
+    it('fills the time with the sum of the segments rounded to 15 s when the step has no time yet', async () => {
         probeDurationMs.mockResolvedValue(200000);
+        const segments = [{startOffsetMs: 30000, endOffsetMs: 100000}, {startOffsetMs: 120000, endOffsetMs: 200000}];
         const {value, setValue, setErrors} = renderStep({
-            file: {name: 'clip.mp4'}, time: '', startOffsetMs: '30000', endOffsetMs: '', errors: {time: 'missing'},
+            file: {name: 'clip.mp4'}, time: '', segments, errors: {time: 'missing'},
         });
 
-        await waitFor(() => expect(setValue).toHaveBeenCalledWith({...value, time: '2min45'}));
+        await waitFor(() => expect(setValue).toHaveBeenCalledWith({...value, time: '2min30'}));
         expect(setErrors).toHaveBeenCalledWith(expect.objectContaining({time: undefined}));
     });
 
-    it('keeps the saved time of an existing step until its offsets change', async () => {
+    it('keeps the saved time of an existing step until its segments change', async () => {
         probeDurationMs.mockResolvedValue(200000);
         const setValue = jest.fn();
-        const base = {id: 'step-1', file: {name: 'clip.mp4'}, time: '5min', startOffsetMs: '0', endOffsetMs: ''};
+        const base = {id: 'step-1', file: {name: 'clip.mp4'}, time: '5min', segments: [{startOffsetMs: 0, endOffsetMs: 200000}]};
         const {rerender} = render(<DubbingVideoStep value={base} setValue={setValue}/>);
         await act(async () => {});
         expect(setValue).not.toHaveBeenCalled();
 
-        const moved = {...base, startOffsetMs: '110000'};
+        const moved = {...base, segments: [{startOffsetMs: 110000, endOffsetMs: 200000}]};
         rerender(<DubbingVideoStep value={moved} setValue={setValue}/>);
         expect(setValue).toHaveBeenCalledWith({...moved, time: '1min30'});
-    });
-
-    it('shows the default fade-out recap of 1000 ms when fadeOutMs is not set', () => {
-        renderStep();
-        expect(screen.getByText('fondu sortant : 0:01.000')).toBeTruthy();
-    });
-
-    it('shows "sans fondu sortant" when fadeOutMs is 0', () => {
-        renderStep({fadeOutMs: '0'});
-        expect(screen.getByText('sans fondu sortant')).toBeTruthy();
-    });
-
-    it('shows a custom fade-out recap when fadeOutMs is set', () => {
-        renderStep({fadeOutMs: '2000'});
-        expect(screen.getByText('fondu sortant : 0:02.000')).toBeTruthy();
-    });
-
-    it('keeps the fadeOutMs error visible on the row while the popin is closed', () => {
-        renderStep({errors: {fadeOutMs: 'invalide'}});
-        expect(screen.getByText('invalide')).toBeTruthy();
-        expect(screen.queryByRole('dialog')).toBeNull();
-    });
-
-    it('shows the default fade-in recap of 1000 ms when fadeInMs is not set', () => {
-        renderStep();
-        expect(screen.getByText('fondu entrant : 0:01.000')).toBeTruthy();
-    });
-
-    it('shows "sans fondu entrant" when fadeInMs is 0', () => {
-        renderStep({fadeInMs: '0'});
-        expect(screen.getByText('sans fondu entrant')).toBeTruthy();
-    });
-
-    it('shows a custom fade-in recap when fadeInMs is set', () => {
-        renderStep({fadeInMs: '2000'});
-        expect(screen.getByText('fondu entrant : 0:02.000')).toBeTruthy();
-    });
-
-    it('recaps both fades with distinct labels so the two rows cannot be confused', () => {
-        renderStep({fadeInMs: '500', fadeOutMs: '1500'});
-        expect(screen.getByText('fondu entrant : 0:00.500')).toBeTruthy();
-        expect(screen.getByText('fondu sortant : 0:01.500')).toBeTruthy();
-    });
-
-    it('keeps the fadeInMs error visible on the row while the popin is closed', () => {
-        renderStep({errors: {fadeInMs: 'invalide'}});
-        expect(screen.getByText('invalide')).toBeTruthy();
-        expect(screen.queryByRole('dialog')).toBeNull();
     });
 
     it('picking a reveal image sets revealFile without touching the main file', () => {

@@ -42,3 +42,63 @@ export function formatMs(value) {
     if (min === '') return '0:00.000';
     return `${min}:${sec.padStart(2, '0')}.${ms.padStart(3, '0')}`;
 }
+
+export function formatTimecode(value) {
+    const {min, sec, ms} = splitMs(value);
+    if (min === '') return '';
+    return `${min.padStart(2, '0')}:${sec.padStart(2, '0')}.${ms.padStart(3, '0')}`;
+}
+
+const TIMECODE = /^(?:(\d+):)?(\d+)(?:\.(\d{0,3}))?$/;
+
+export function parseTimecode(text) {
+    const trimmed = String(text ?? '').trim();
+    if (trimmed === '') return '';
+    const match = TIMECODE.exec(trimmed);
+    if (!match) return null;
+    const [, min, sec, frac] = match;
+    const seconds = Number(sec);
+    if (min !== undefined && seconds >= 60) return null;
+    const ms = frac ? Number(frac.padEnd(3, '0')) : 0;
+    return (Number(min) || 0) * 60000 + seconds * 1000 + ms;
+}
+
+function isUnset(v) {
+    return v === undefined || v === null || v === '';
+}
+
+export function segmentsDurationMs(segments, mediaDurationMs) {
+    if (!Array.isArray(segments) || segments.length === 0) return null;
+    const hasMedia = Number.isFinite(mediaDurationMs) && mediaDurationMs > 0;
+    let total = 0;
+    for (const segment of segments) {
+        const endMs = isUnset(segment.endOffsetMs) ? (hasMedia ? mediaDurationMs : NaN) : Number(segment.endOffsetMs);
+        const ms = endMs - (Number(segment.startOffsetMs) || 0);
+        if (!Number.isFinite(ms) || ms <= 0) return null;
+        total += ms;
+    }
+    return total;
+}
+
+// Returns the error keys of one segment ({start, end, fade}) -- empty when valid.
+export function segmentErrors(segment, mediaDurationMs) {
+    const errors = {};
+    const start = Number(segment?.startOffsetMs);
+    const end = Number(segment?.endOffsetMs);
+    const fadeIn = Number(segment?.fadeInMs ?? 0);
+    const fadeOut = Number(segment?.fadeOutMs ?? 0);
+    if (isUnset(segment?.startOffsetMs) || !Number.isInteger(start) || start < 0) {
+        errors.start = 'start';
+    }
+    if (isUnset(segment?.endOffsetMs) || !Number.isInteger(end) || end <= (Number.isInteger(start) ? start : 0)) {
+        errors.end = 'end';
+    } else if (Number.isFinite(mediaDurationMs) && mediaDurationMs > 0 && end > mediaDurationMs) {
+        errors.end = 'endTooLate';
+    }
+    if (!Number.isInteger(fadeIn) || fadeIn < 0 || !Number.isInteger(fadeOut) || fadeOut < 0) {
+        errors.fade = 'fade';
+    } else if (!errors.start && !errors.end && fadeIn + fadeOut > end - start) {
+        errors.fade = 'fadeSum';
+    }
+    return errors;
+}

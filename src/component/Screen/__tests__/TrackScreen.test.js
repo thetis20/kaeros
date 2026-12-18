@@ -39,8 +39,8 @@ describe('TrackScreen', () => {
         fireEvent.mouseDown(within(dropdown).getByRole('button', {name}));
     }
 
-    function setOffsetPart(part, value) {
-        fireEvent.change(document.querySelector(`input[name="startOffsetMs.${part}"]`), {target: {value}});
+    function setOffset(value) {
+        fireEvent.change(document.querySelector('input[name="startOffsetMs"]'), {target: {value}});
     }
 
     it('shows validation errors and does not save when the add form is submitted empty', () => {
@@ -53,18 +53,11 @@ describe('TrackScreen', () => {
         expect(window.electronAPI.trackSave).not.toHaveBeenCalled();
     });
 
-    it('shows a validation error and does not save when the start offset is negative', () => {
+    it('marks a start offset that is not a mm:ss.mmm time as invalid', () => {
         render(<TrackScreen kind="musique"/>);
-        seedTags(TAGS);
-        fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
-        selectTag('Disco');
-        const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
-        fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
-        setOffsetPart('ms', '-1');
-        fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
+        setOffset('-1');
 
-        expect(screen.getByText('Le point de départ doit être une durée positive (millisecondes entières).')).toBeTruthy();
-        expect(window.electronAPI.trackSave).not.toHaveBeenCalled();
+        expect(document.querySelector('input[name="startOffsetMs"]').className).toContain('is-invalid');
     });
 
     it('saves a new track with the entered start offset in milliseconds', () => {
@@ -74,7 +67,7 @@ describe('TrackScreen', () => {
         selectTag('Disco');
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
         fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
-        setOffsetPart('ms', '250');
+        setOffset('00:00.250');
         fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
 
         expect(window.electronAPI.trackSave).toHaveBeenCalledWith(expect.objectContaining({
@@ -82,15 +75,14 @@ describe('TrackScreen', () => {
         }));
     });
 
-    it('saves the start offset as milliseconds when entered in minutes and seconds', () => {
+    it('saves the start offset as milliseconds when entered as mm:ss.mmm', () => {
         render(<TrackScreen kind="musique"/>);
         seedTags(TAGS);
         fireEvent.change(screen.getByLabelText('Nom'), {target: {value: 'Générique'}});
         selectTag('Disco');
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
         fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
-        setOffsetPart('min', '1');
-        setOffsetPart('sec', '5');
+        setOffset('01:05.000');
         fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
 
         expect(window.electronAPI.trackSave).toHaveBeenCalledWith(expect.objectContaining({
@@ -98,16 +90,14 @@ describe('TrackScreen', () => {
         }));
     });
 
-    it('displays an existing start offset split into minutes, seconds and milliseconds', () => {
+    it('displays an existing start offset as mm:ss.mmm', () => {
         render(<TrackScreen kind="musique"/>);
         seedTracks([
             {id: 't1', name: 'Générique', src: '/tmp/t1.mp3', tags: ['tag1'], startOffsetMs: 250},
         ]);
         fireEvent.click(screen.getByRole('button', {name: 'Modifier'}));
 
-        expect(document.querySelector('input[name="startOffsetMs.min"]').value).toBe('0');
-        expect(document.querySelector('input[name="startOffsetMs.sec"]').value).toBe('0');
-        expect(document.querySelector('input[name="startOffsetMs.ms"]').value).toBe('250');
+        expect(document.querySelector('input[name="startOffsetMs"]').value).toBe('00:00.250');
     });
 
     it('does not show the test-playback button when no audio source is selected yet', () => {
@@ -121,7 +111,7 @@ describe('TrackScreen', () => {
         global.URL.revokeObjectURL = jest.fn();
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
         fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
-        setOffsetPart('ms', '250');
+        setOffset('00:00.250');
 
         fireEvent.click(screen.getByRole('button', {name: 'Tester'}));
         const previewEl = document.querySelector('audio');

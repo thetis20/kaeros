@@ -52,6 +52,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     workflowSave: (value) => ipcRenderer.send('workflow-save', value),
     stepFetch: (workflowId) => ipcRenderer.send('step-fetch', workflowId),
     stepRemove: (workflowId, id) => ipcRenderer.send('step-remove', workflowId, id),
+    dubbingCut: ({file, src, stepId, segments}) => ipcRenderer.invoke('dubbing-cut', {src: file ? webUtils.getPathForFile(file) : src, stepId, segments}),
     stepSave: ({workflowId, value, afterIndex}) => {
         if (value.file !== undefined) {
             value.src = webUtils.getPathForFile(value.file)

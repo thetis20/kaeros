@@ -103,6 +103,9 @@ class ExportWorkflowUseCase {
             if (step.revealSrc) {
                 data.revealSrc = relativeFor(step.revealSrc);
             }
+            if (step.cutSrc) {
+                data.cutSrc = relativeFor(step.cutSrc);
+            }
             return data;
         });
 

@@ -11,7 +11,7 @@ jest.mock('../../../lib/mediaCheck', () => {
     };
 });
 
-describe('Dashboard media check integration (real RegieScreen and WorkflowDashboard)', () => {
+describe('Dashboard media check integration (real RegieScreen)', () => {
     const workflow = {id: 'wf-1', name: 'Remise des diplômes', updatedAt: new Date().toISOString()};
 
     beforeEach(() => {
@@ -50,40 +50,11 @@ describe('Dashboard media check integration (real RegieScreen and WorkflowDashbo
         expect(screen.getByText(/Fichier introuvable : \/missing\.mp4/)).toBeTruthy();
     });
 
-    it('blocks playback and shows the dialog from the Sessions list entry point when a media is faulty', async () => {
-        checkWorkflowMedia.mockResolvedValue([
-            {id: 'e1', kind: 'audio', name: 'Ambiance', src: '/amb.mp3', code: 'empty'},
-        ]);
-        render(<Dashboard/>);
-        fireEvent.click(screen.getByRole('button', {name: /Sessions/}));
-        seedWorkflows([workflow]);
-
-        fireEvent.click(screen.getByRole('button', {name: 'Démarrer'}));
-
-        await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy());
-        expect(window.electronAPI.sessionPlay).not.toHaveBeenCalled();
-        expect(screen.getByText(/Ambiance/)).toBeTruthy();
-        expect(screen.getByText(/Fichier vide \(0 octet\) : \/amb\.mp3/)).toBeTruthy();
-    });
-
     it('plays directly with no dialog when the media check reports no issues (Régie)', async () => {
         checkWorkflowMedia.mockResolvedValue([{id: 'e1', kind: 'step', name: 'Etape 1', src: '/ok.mp4', code: 'ok'}]);
         render(<Dashboard/>);
         seedWorkflows([workflow]);
         fireEvent.click(screen.getByRole('button', {name: 'Session'}));
-
-        fireEvent.click(screen.getByRole('button', {name: 'Démarrer'}));
-
-        await waitFor(() => expect(window.electronAPI.sessionPlay).toHaveBeenCalledTimes(1));
-        expect(window.electronAPI.sessionPlay).toHaveBeenCalledWith(workflow);
-        expect(screen.queryByRole('dialog')).toBeNull();
-    });
-
-    it('plays directly with no dialog when the media check reports no issues (Sessions list)', async () => {
-        checkWorkflowMedia.mockResolvedValue([{id: 'e1', kind: 'step', name: 'Etape 1', src: '/ok.mp4', code: 'ok'}]);
-        render(<Dashboard/>);
-        fireEvent.click(screen.getByRole('button', {name: /Sessions/}));
-        seedWorkflows([workflow]);
 
         fireEvent.click(screen.getByRole('button', {name: 'Démarrer'}));
 

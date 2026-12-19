@@ -103,8 +103,6 @@ function Dashboard() {
                     <WorkflowDashboard
                         onCreateNew={createNew}
                         onEditWorkflow={editWorkflow}
-                        onPlay={launch}
-                        checking={checking}
                     />
                 )}
                 {screen === 'creation' && <SessionCreationScreen workflowId={editingWorkflowId} onDone={doneCreating} guardRef={guardRef}/>}

@@ -3,14 +3,10 @@ import useWorkflows from '../Hook/useWorkflows.js';
 import useThemes from '../Hook/useThemes.js';
 import WorkflowItem from '../Workflow/WorkflowItem.js';
 
-function WorkflowDashboard({ onCreateNew, onEditWorkflow, onPlay, checking }) {
+function WorkflowDashboard({ onCreateNew, onEditWorkflow }) {
   const { t } = useTranslation();
   const workflows = useWorkflows()
   const themes = useThemes()
-
-  function play(workflow) {
-    onPlay(workflow)
-  }
 
   function edit(workflow) {
     onEditWorkflow(workflow)
@@ -33,7 +29,7 @@ function WorkflowDashboard({ onCreateNew, onEditWorkflow, onPlay, checking }) {
           {workflows.map((workflow) => (
             <WorkflowItem key={workflow.id} workflow={workflow}
                           themeName={themes.find(theme => theme.id === workflow.themeId)?.name}
-                          onPlay={play} onEdit={edit} onRemove={remove} checking={checking}/>
+                          onEdit={edit} onRemove={remove}/>
           ))}
         </div>
       )}

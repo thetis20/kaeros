@@ -55,24 +55,11 @@ describe('WorkflowDashboard', () => {
         expect(window.electronAPI.workflowRemove).toHaveBeenCalledWith('wf-1');
     });
 
-    it('calls onPlay with the workflow when its Démarrer button is clicked', () => {
-        const onPlay = jest.fn();
-        render(<WorkflowDashboard onCreateNew={() => {}} onEditWorkflow={() => {}} onPlay={onPlay} checking={false}/>);
-        const workflow = {id: 'wf-1', name: 'Soirée'};
-        seedWorkflows([workflow]);
+    it('offers no play button on a session row', () => {
+        render(<WorkflowDashboard onCreateNew={() => {}} onEditWorkflow={() => {}}/>);
+        seedWorkflows([{id: 'wf-1', name: 'Soirée'}]);
 
-        fireEvent.click(screen.getByRole('button', {name: 'Démarrer'}));
-
-        expect(onPlay).toHaveBeenCalledWith(workflow);
-        expect(window.electronAPI.sessionPlay).not.toHaveBeenCalled();
-    });
-
-    it('disables the play button and shows the checking label while media is being checked', () => {
-        render(<WorkflowDashboard onCreateNew={() => {}} onEditWorkflow={() => {}} onPlay={() => {}} checking={true}/>);
-        const workflow = {id: 'wf-1', name: 'Soirée'};
-        seedWorkflows([workflow]);
-
-        expect(screen.getByRole('button', {name: 'Vérification des médias…'})).toBeDisabled();
+        expect(screen.queryByRole('button', {name: 'Démarrer'})).toBeNull();
     });
 
     it('no longer offers import or export buttons', () => {

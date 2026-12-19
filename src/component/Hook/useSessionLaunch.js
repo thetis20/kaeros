@@ -2,14 +2,14 @@ import {useCallback, useRef, useState} from 'react';
 import {checkWorkflowMedia} from '../../lib/mediaCheck';
 
 function useSessionLaunch() {
-    const [checking, setChecking] = useState(false);
+    const [checkingId, setCheckingId] = useState(null);
     const [issues, setIssues] = useState([]);
     const checkingRef = useRef(false);
 
     const launch = useCallback(async (workflow) => {
         if (checkingRef.current) return;
         checkingRef.current = true;
-        setChecking(true);
+        setCheckingId(workflow.id);
 
         try {
             const results = await checkWorkflowMedia(workflow.id);
@@ -31,7 +31,7 @@ function useSessionLaunch() {
             }]);
         } finally {
             checkingRef.current = false;
-            setChecking(false);
+            setCheckingId(null);
         }
     }, []);
 
@@ -39,7 +39,7 @@ function useSessionLaunch() {
         setIssues([]);
     }, []);
 
-    return {launch, checking, issues, dismiss};
+    return {launch, checking: checkingId !== null, checkingId, issues, dismiss};
 }
 
 export default useSessionLaunch;

@@ -34,7 +34,7 @@ describe('RegieScreen', () => {
     }
 
     it('shows the empty state with one card per workflow when no session is running', () => {
-        render(<RegieScreen onPlay={() => {}} checking={false}/>);
+        render(<RegieScreen onPlay={() => {}}/>);
         seedWorkflows([
             {id: 'wf-1', name: 'Remise des diplômes'},
             {id: 'wf-2', name: 'Gala annuel'},
@@ -49,7 +49,7 @@ describe('RegieScreen', () => {
 
     it('calls onPlay with the workflow whose card was clicked', () => {
         const onPlay = jest.fn();
-        render(<RegieScreen onPlay={onPlay} checking={false}/>);
+        render(<RegieScreen onPlay={onPlay}/>);
         const workflow = {id: 'wf-1', name: 'Remise des diplômes'};
         seedWorkflows([workflow]);
         openTab('Session');
@@ -60,12 +60,17 @@ describe('RegieScreen', () => {
         expect(window.electronAPI.sessionPlay).not.toHaveBeenCalled();
     });
 
-    it('disables the play button and shows the checking label while media is being checked', () => {
-        render(<RegieScreen onPlay={() => {}} checking={true}/>);
-        seedWorkflows([{id: 'wf-1', name: 'Remise des diplômes'}]);
+    it('shows the checking label only on the session being checked and disables every play button', () => {
+        render(<RegieScreen onPlay={() => {}} checkingId="wf-2"/>);
+        seedWorkflows([
+            {id: 'wf-1', name: 'Remise des diplômes'},
+            {id: 'wf-2', name: 'Gala annuel'},
+        ]);
         openTab('Session');
 
+        expect(screen.getAllByRole('button', {name: 'Vérification des médias…'})).toHaveLength(1);
         expect(screen.getByRole('button', {name: 'Vérification des médias…'})).toBeDisabled();
+        expect(screen.getByRole('button', {name: 'Démarrer'})).toBeDisabled();
     });
 
     it('renders the live session controller instead of the empty state once a session is running', () => {
@@ -74,7 +79,7 @@ describe('RegieScreen', () => {
             steps: [{id: 's1', name: 'Step 1'}],
             index: 0,
         };
-        render(<RegieScreen onPlay={() => {}} checking={false}/>);
+        render(<RegieScreen onPlay={() => {}}/>);
 
         expect(screen.queryByText('Aucune session en cours. Choisis une session à démarrer.')).toBeNull();
         expect(screen.getByText('Step 1')).toBeTruthy();

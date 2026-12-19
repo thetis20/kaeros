@@ -71,6 +71,7 @@ describe('useSessionLaunch', () => {
         });
 
         expect(result.current.checking).toBe(true);
+        expect(result.current.checkingId).toBe(workflow.id);
 
         await act(async () => {
             resolveCheck([{id: 'e1', kind: 'step', name: 'Etape 1', src: '/a.mp4', code: 'ok'}]);

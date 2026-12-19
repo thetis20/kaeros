@@ -25,7 +25,7 @@ function Dashboard() {
     const guardRef = useRef(null);
     const session = useSession();
     const audios = useAudios();
-    const {launch, checking, issues, dismiss} = useSessionLaunch();
+    const {launch, checkingId, issues, dismiss} = useSessionLaunch();
 
     function createNew() {
         setEditingWorkflowId(null);
@@ -85,7 +85,7 @@ function Dashboard() {
                     <AudioController/>
                 </div>
                 {issues.length > 0 && <MediaErrorDialog issues={issues} onClose={dismiss}/>}
-                {screen === 'regie' && <RegieScreen onPlay={launch} checking={checking}/>}
+                {screen === 'regie' && <RegieScreen onPlay={launch} checkingId={checkingId}/>}
                 {pendingScreen !== null && (
                     <UnsavedChangesDialog
                         onSave={saveAndContinue}

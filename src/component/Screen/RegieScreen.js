@@ -22,26 +22,21 @@ import useDatedEvents from '../Hook/useDatedEvents';
 
 const TABS = ['music', 'soundEffect', 'session', 'aCetteDate'];
 
-function RegieSessionCard({workflow, onPlay, checking}) {
+function RegieSessionRow({workflow, onPlay, checkingId}) {
     const {t} = useTranslation();
-
-    function start() {
-        onPlay(workflow);
-    }
+    const checking = checkingId === workflow.id;
 
     return (
-        <div className="workflow-card">
-            <div style={{display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10}}>
-                <p style={{fontSize: 13, fontWeight: 500, margin: 0, flex: 1}}>{workflow.name}</p>
-            </div>
-            <button className="btn btn-accent" style={{width: '100%'}} onClick={start} disabled={checking}>
+        <div className="step-row">
+            <span className="step-name">{workflow.name}</span>
+            <button type="button" className="btn btn-sm" onClick={() => onPlay(workflow)} disabled={checkingId !== null}>
                 {checking ? t('mediaCheck.checking') : t('workflow.play')}
             </button>
         </div>
     );
 }
 
-function RegieScreen({onPlay, checking}) {
+function RegieScreen({onPlay, checkingId = null}) {
     const {t} = useTranslation();
     const workflows = useWorkflows();
     const session = useSession();
@@ -126,9 +121,9 @@ function RegieScreen({onPlay, checking}) {
                 ) : (
                     <>
                         <p className="screen-sub" style={{margin: '0 0 12px'}}>{t('regie.empty.title')}</p>
-                        <div className="grid grid-cards">
+                        <div className="step-list">
                             {workflows.map((workflow) => (
-                                <RegieSessionCard key={workflow.id} workflow={workflow} onPlay={onPlay} checking={checking}/>
+                                <RegieSessionRow key={workflow.id} workflow={workflow} onPlay={onPlay} checkingId={checkingId}/>
                             ))}
                         </div>
                     </>

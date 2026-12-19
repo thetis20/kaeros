@@ -13,7 +13,6 @@ jest.mock('electron', () => ({
 
 jest.mock('../../infrastructure/useCase.js', () => ({
     checkWorkflowMediaUseCase: {execute: jest.fn()},
-    checkMediaFilesUseCase: {execute: jest.fn()},
     listWorkflowUseCase: {execute: jest.fn()},
     getExportOptionsUseCase: {execute: jest.fn()},
     exportDataUseCase: {execute: jest.fn()},
@@ -86,7 +85,6 @@ describe('MainWindow media-check IPC channels', () => {
         mw.initHandle();
 
         expect(ipcMain.handle).toHaveBeenCalledWith('media-check-workflow', expect.any(Function));
-        expect(ipcMain.handle).toHaveBeenCalledWith('media-check-paths', expect.any(Function));
     });
 
     it('delegates media-check-workflow to checkWorkflowMediaUseCase.execute with the workflowId', () => {
@@ -99,19 +97,6 @@ describe('MainWindow media-check IPC channels', () => {
         handler({}, 'wf1');
 
         expect(checkWorkflowMediaUseCase.execute).toHaveBeenCalledWith('wf1');
-    });
-
-    it('delegates media-check-paths to checkMediaFilesUseCase.execute with the items', () => {
-        const {checkMediaFilesUseCase} = require('../../infrastructure/useCase.js');
-        const mw = new MainWindow();
-        const items = [{id: '1', src: '/tmp/a'}];
-
-        mw.initHandle();
-
-        const handler = ipcMain.handle.mock.calls.find(([channel]) => channel === 'media-check-paths')[1];
-        handler({}, items);
-
-        expect(checkMediaFilesUseCase.execute).toHaveBeenCalledWith(items);
     });
 
     it('removes both media-check handlers when the window is closed', () => {
@@ -130,7 +115,6 @@ describe('MainWindow media-check IPC channels', () => {
         closedCallback();
 
         expect(ipcMain.removeHandler).toHaveBeenCalledWith('media-check-workflow');
-        expect(ipcMain.removeHandler).toHaveBeenCalledWith('media-check-paths');
     });
 });
 

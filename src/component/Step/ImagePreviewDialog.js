@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toFileUrl } from '../../lib/mediaUrl';
 import { ImageStage } from '../Session/ImageTrack';
+import { imageBackgroundUrl } from '../Session/backgrounds';
 
-function ImagePreviewDialog({ value, onChange, onClose }) {
+function ImagePreviewDialog({ value, theme = null, onChange, onClose }) {
     const { t } = useTranslation();
     const inputRef = useRef(null);
     const [blobUrl, setBlobUrl] = useState(null);
@@ -43,7 +44,7 @@ function ImagePreviewDialog({ value, onChange, onClose }) {
                 <h3>{value.name}</h3>
 
                 <div style={{width: 'min(80vw, 142vh)', aspectRatio: '16 / 9', marginBottom: 10}}>
-                    <ImageStage url={url} scale={scale} background={value.background !== false} alt={value.name} width="100%" height="100%"/>
+                    <ImageStage url={url} scale={scale} background={value.background !== false} backgroundUrl={imageBackgroundUrl(theme)} alt={value.name} width="100%" height="100%"/>
                 </div>
 
                 <div className="file-row">

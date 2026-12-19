@@ -50,18 +50,6 @@ describe('preload-main media check IPC methods', () => {
 
         expect(ipcRenderer.invoke).toHaveBeenCalledWith('media-check-workflow', 'wf1');
     });
-
-    it('invokes media-check-paths with the items', () => {
-        require('../preload-main.js');
-        const {ipcRenderer} = require('electron');
-        const items = [{id: '1', src: '/tmp/a'}];
-
-        expect(capturedApi.mediaCheckPaths).toEqual(expect.any(Function));
-
-        capturedApi.mediaCheckPaths(items);
-
-        expect(ipcRenderer.invoke).toHaveBeenCalledWith('media-check-paths', items);
-    });
 });
 
 describe('preload-main data export/import IPC methods', () => {

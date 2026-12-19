@@ -93,7 +93,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     },
     themeRemove: (id) => ipcRenderer.send('theme-remove', id),
     mediaCheckWorkflow: (workflowId) => ipcRenderer.invoke('media-check-workflow', workflowId),
-    mediaCheckPaths: (items) => ipcRenderer.invoke('media-check-paths', items),
     dataExportOptions: () => ipcRenderer.invoke('data-export-options'),
     dataExport: (selection) => ipcRenderer.invoke('data-export', selection),
     dataImport: () => ipcRenderer.invoke('data-import'),

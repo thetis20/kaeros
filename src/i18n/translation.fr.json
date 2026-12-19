@@ -126,7 +126,15 @@
       },
       "reveal": {
         "label": "Image de fin (optionnelle)",
+        "choose": "Choisir une image",
+        "replace": "Remplacer l'image",
         "remove": "Retirer"
+      },
+      "video": {
+        "label": "Vidéo",
+        "choose": "Choisir une vidéo",
+        "replace": "Remplacer la vidéo",
+        "preview": "Voir l'extrait"
       },
       "description": "Description de l'extrait",
       "type": {
@@ -172,10 +180,6 @@
         "validate": "Valider",
         "cancel": "Annuler",
         "cutting": "Découpage en cours…",
-        "cut": "Coupée",
-        "notCut": "Non coupée",
-        "summary_one": "{{count}} séquence · {{time}}",
-        "summary_other": "{{count}} séquences · {{time}}",
         "configure": "Configurer le découpage",
         "error": {
           "none": "Ajoutez au moins une séquence.",
@@ -581,8 +585,6 @@
       "imageBackground": "fond des images",
       "dubbingBackground": "fond du doublage"
     },
-    "badge": "Fichier inutilisable",
-    "banner": "{{count}} étape(s) ont un fichier inutilisable",
     "dialog": {
       "title": "La session ne peut pas démarrer",
       "message": "Des fichiers de cette session sont introuvables ou illisibles. Corrigez-les dans l'édition de la session avant de relancer.",

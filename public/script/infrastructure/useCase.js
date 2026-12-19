@@ -250,7 +250,6 @@ module.exports = {
     listTagUseCase,
     createTagUseCase,
 
-    checkMediaFilesUseCase,
     checkWorkflowMediaUseCase,
 
     exportWorkflowUseCase,

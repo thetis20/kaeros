@@ -10,7 +10,7 @@ export function validate(value, t) {
     return errors;
 }
 
-function ImageStep({ value, setValue, errors = {}, setErrors = () => {} }) {
+function ImageStep({ value, setValue, errors = {}, setErrors = () => {}, theme = null }) {
     const { t } = useTranslation();
     const [preview, setPreview] = useState(false);
 
@@ -66,6 +66,7 @@ function ImageStep({ value, setValue, errors = {}, setErrors = () => {} }) {
         </label>
         {preview && <ImagePreviewDialog
             value={value}
+            theme={theme}
             onChange={scale => setValue({...value, scale})}
             onClose={() => setPreview(false)}
         />}

@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
-import { IconUpload, IconSettings } from '@tabler/icons-react';
-import { getFilename, hasSource, resolveAutoFillName } from '../../lib/filename';
+import { IconSettings } from '@tabler/icons-react';
+import { hasSource, resolveAutoFillName } from '../../lib/filename';
 import { probeDurationMs } from '../../lib/mediaProbe';
-import { segmentsDurationMs, segmentErrors, formatMs, formatRoundedDuration } from '../../lib/duration';
+import { segmentsDurationMs, segmentErrors, formatRoundedDuration } from '../../lib/duration';
 import DubbingCutDialog from './DubbingCutDialog';
 import ImagePreviewDialog from './ImagePreviewDialog';
+import VideoPreviewDialog from './VideoPreviewDialog';
 
 export function validate(value, t) {
     const errors = {};
@@ -26,10 +27,11 @@ export function validate(value, t) {
     return errors;
 }
 
-function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }) {
+function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {}, theme = null }) {
     const { t } = useTranslation();
     const [cutOpen, setCutOpen] = useState(false);
     const [revealPreview, setRevealPreview] = useState(false);
+    const [previewOpen, setPreviewOpen] = useState(false);
     const hasReveal = hasSource({file: value.revealFile, src: value.revealSrc});
     const [mediaDurationMs, setMediaDurationMs] = useState(null);
     const segments = Array.isArray(value.segments) ? value.segments : [];
@@ -62,6 +64,7 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
 
     function handleFile(e) {
         const file = e.target.files[0];
+        e.target.value = '';
         if (!file) return;
         const defaultName = t(`sessionCreation.newStepName.${value.type}`);
         const name = resolveAutoFillName(value.name, defaultName, file.name);
@@ -99,31 +102,30 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
     }
 
     return <Fragment>
-        <label htmlFor={`step-file-${value.id}`} className="field-label">{t('step.form.src.label')}</label>
+        <label htmlFor={`step-file-${value.id}`} className="field-label">{t('step.form.video.label')}</label>
         <div className="file-row">
-            <div className="file-thumb"><IconUpload size={18}/></div>
             <input
                 type="file"
+                accept="video/*"
                 style={{display: 'none'}}
                 className={errors.file ? 'is-invalid' : undefined}
                 id={`step-file-${value.id}`}
                 onChange={handleFile}
             />
-            <label className="btn btn-sm" htmlFor={`step-file-${value.id}`}>{getFilename(value, t('step.form.src.placeholder'))}</label>
-        </div>
-        {errors.file && <div className="invalid-feedback">{errors.file}</div>}
-
-        <div className="file-row">
-            <span>{t('step.form.cut.summary', {count: segments.length, time: formatMs(segmentsDurationMs(segments, mediaDurationMs) || 0)})}</span>
-            <span className="badge">{value.cutSrc ? t('step.form.cut.cut') : t('step.form.cut.notCut')}</span>
-            <button
+            <label className="btn btn-sm" htmlFor={`step-file-${value.id}`}>{hasSource(value) ? t('step.form.video.replace') : t('step.form.video.choose')}</label>
+            {value.src && !value.file && <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setPreviewOpen(true)}
+            >{t('step.form.video.preview')}</button>}
+            {value.file && !value.cutSrc && <button
                 type="button"
                 className="btn btn-icon"
                 aria-label={t('step.form.cut.configure')}
-                disabled={!hasSource(value)}
                 onClick={() => setCutOpen(true)}
-            ><IconSettings/></button>
+            ><IconSettings/></button>}
         </div>
+        {errors.file && <div className="invalid-feedback">{errors.file}</div>}
         {errors.segments && <div className="invalid-feedback">{errors.segments}</div>}
         {errors.cut && <div className="invalid-feedback">{errors.cut}</div>}
 
@@ -150,7 +152,6 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
 
         <label htmlFor={`step-reveal-file-${value.id}`} className="field-label">{t('step.form.reveal.label')}</label>
         <div className="file-row">
-            <div className="file-thumb"><IconUpload size={18}/></div>
             <input
                 type="file"
                 accept="image/*"
@@ -158,10 +159,11 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
                 id={`step-reveal-file-${value.id}`}
                 onChange={e => {
                     const file = e.target.files[0];
+                    e.target.value = '';
                     if (file) setValue({...value, revealFile: file});
                 }}
             />
-            <label className="btn btn-sm" htmlFor={`step-reveal-file-${value.id}`}>{getFilename({file: value.revealFile, src: value.revealSrc}, t('step.form.src.placeholder'))}</label>
+            <label className="btn btn-sm" htmlFor={`step-reveal-file-${value.id}`}>{hasReveal ? t('step.form.reveal.replace') : t('step.form.reveal.choose')}</label>
             {hasReveal && <button
                 type="button"
                 className="btn btn-sm"
@@ -185,10 +187,13 @@ function DubbingVideoStep({ value, setValue, errors = {}, setErrors = () => {} }
             </div>
         </Fragment>}
         {revealPreview && <ImagePreviewDialog
-            value={{...value, file: value.revealFile, src: value.revealSrc, scale: value.revealScale ?? 80}}
+            value={{...value, file: value.revealFile, src: value.revealSrc, scale: value.revealScale ?? 80, background: true}}
+            theme={theme}
             onChange={revealScale => setValue({...value, revealScale})}
             onClose={() => setRevealPreview(false)}
         />}
+
+        {previewOpen && <VideoPreviewDialog value={value} onClose={() => setPreviewOpen(false)}/>}
 
         {cutOpen && (
             <DubbingCutDialog

@@ -66,15 +66,38 @@ describe('DubbingVideoStep component', () => {
         return {value, setValue, setErrors, errors, ...utils};
     }
 
-    it('shows the placeholder label when no file is set', () => {
+    it('shows the choose labels when no file is set', () => {
         renderStep();
-        expect(screen.getAllByText('Rechercher dans mes fichiers')).toHaveLength(2);
+        expect(screen.getByText('Choisir une vidéo')).toBeTruthy();
+        expect(screen.getByText('Choisir une image')).toBeTruthy();
+    });
+
+    it('offers to replace the video, without showing its file name, when a source exists', () => {
+        renderStep({src: '/media/clip.mp4'});
+        expect(screen.getByText('Remplacer la vidéo')).toBeTruthy();
+        expect(screen.queryByText('clip.mp4')).toBeNull();
+    });
+
+    it('shows "Voir l\'extrait" for a source step and opens the preview dialog', () => {
+        renderStep({src: '/media/clip.mp4', name: 'Clip'});
+        fireEvent.click(screen.getByText('Voir l\'extrait'));
+        expect(screen.getByRole('dialog')).toBeTruthy();
+    });
+
+    it('hides "Voir l\'extrait" without a source', () => {
+        renderStep();
+        expect(screen.queryByText('Voir l\'extrait')).toBeNull();
+    });
+
+    it('hides "Voir l\'extrait" while a picked file is pending', () => {
+        renderStep({src: '/media/clip.mp4', file: {name: 'new.mp4'}});
+        expect(screen.queryByText('Voir l\'extrait')).toBeNull();
     });
 
     it('picking a file updates the value and clears the file error', () => {
         const {setValue, setErrors} = renderStep({errors: {file: 'missing'}});
         const file = new File(['vid'], 'clip.mp4', {type: 'video/mp4'});
-        fireEvent.change(screen.getByLabelText('Image'), {target: {files: [file]}});
+        fireEvent.change(screen.getByLabelText('Vidéo'), {target: {files: [file]}});
 
         expect(setValue).toHaveBeenCalledWith(expect.objectContaining({file}));
         expect(setErrors).toHaveBeenCalledWith(expect.objectContaining({file: undefined}));
@@ -83,7 +106,7 @@ describe('DubbingVideoStep component', () => {
     it('fills the empty step name with the picked file name (without extension) when a file is picked', () => {
         const {setValue} = renderStep({type: 'dubbing-video', name: ''});
         const file = new File(['vid'], 'Sketch final.mp4', {type: 'video/mp4'});
-        fireEvent.change(screen.getByLabelText('Image'), {target: {files: [file]}});
+        fireEvent.change(screen.getByLabelText('Vidéo'), {target: {files: [file]}});
 
         expect(setValue).toHaveBeenCalledWith(expect.objectContaining({name: 'Sketch final'}));
     });
@@ -91,7 +114,7 @@ describe('DubbingVideoStep component', () => {
     it('does not overwrite an already-set step name when a file is picked', () => {
         const {setValue} = renderStep({type: 'dubbing-video', name: 'Mon étape'});
         const file = new File(['vid'], 'clip.mp4', {type: 'video/mp4'});
-        fireEvent.change(screen.getByLabelText('Image'), {target: {files: [file]}});
+        fireEvent.change(screen.getByLabelText('Vidéo'), {target: {files: [file]}});
 
         expect(setValue).toHaveBeenCalledWith(expect.objectContaining({name: 'Mon étape'}));
     });
@@ -99,7 +122,7 @@ describe('DubbingVideoStep component', () => {
     it('fills the step name when it still equals the type default name (untouched since creation)', () => {
         const {setValue} = renderStep({type: 'dubbing-video', name: 'Nouveau doublage'});
         const file = new File(['vid'], 'Sketch final.mp4', {type: 'video/mp4'});
-        fireEvent.change(screen.getByLabelText('Image'), {target: {files: [file]}});
+        fireEvent.change(screen.getByLabelText('Vidéo'), {target: {files: [file]}});
 
         expect(setValue).toHaveBeenCalledWith(expect.objectContaining({name: 'Sketch final'}));
     });
@@ -125,29 +148,28 @@ describe('DubbingVideoStep component', () => {
     it('picking a file clears segments and cutSrc and opens the cut dialog', () => {
         const {setValue} = renderStep({segments: [{startOffsetMs: 0, endOffsetMs: 1000}], cutSrc: '/old.mp4'});
         const file = new File(['vid'], 'clip.mp4', {type: 'video/mp4'});
-        fireEvent.change(screen.getByLabelText('Image'), {target: {files: [file]}});
+        fireEvent.change(screen.getByLabelText('Vidéo'), {target: {files: [file]}});
 
         expect(setValue).toHaveBeenCalledWith(expect.objectContaining({file, segments: [], cutSrc: null}));
         expect(screen.getByRole('dialog')).toBeTruthy();
     });
 
-    it('shows the segments summary and the cut badge', () => {
-        renderStep({src: '/a.mp4', segments: [{startOffsetMs: 0, endOffsetMs: 5000}, {startOffsetMs: 10000, endOffsetMs: 15000}], cutSrc: '/cut.mp4'});
-        expect(screen.getByText('2 séquences · 0:10.000')).toBeTruthy();
-        expect(screen.getByText('Coupée')).toBeTruthy();
+    it('shows no segments summary nor cut badge', () => {
+        renderStep({src: '/cut.mp4', segments: [{startOffsetMs: 0, endOffsetMs: 5000}], cutSrc: '/cut.mp4'});
+        expect(screen.queryByText(/séquence/)).toBeNull();
+        expect(screen.queryByText('Coupée')).toBeNull();
     });
 
-    it('shows "Non coupée" when there is no cut file', () => {
-        renderStep({src: '/a.mp4', segments: [{startOffsetMs: 0, endOffsetMs: 5000}]});
-        expect(screen.getByText('1 séquence · 0:05.000')).toBeTruthy();
-        expect(screen.getByText('Non coupée')).toBeTruthy();
-    });
-
-    it('disables the settings button without a source and opens the dialog with one', () => {
-        const {unmount} = renderStep();
-        expect(screen.getByLabelText('Configurer le découpage').disabled).toBe(true);
+    it('hides the settings button for a cut step and for a legacy step without a pending file', () => {
+        const {unmount} = renderStep({src: '/cut.mp4', cutSrc: '/cut.mp4', segments: []});
+        expect(screen.queryByLabelText('Configurer le découpage')).toBeNull();
         unmount();
         renderStep({src: '/a.mp4', segments: []});
+        expect(screen.queryByLabelText('Configurer le découpage')).toBeNull();
+    });
+
+    it('shows the settings button for a pending file without a cut and opens the dialog', () => {
+        renderStep({file: {name: 'a.mp4'}, segments: []});
         fireEvent.click(screen.getByLabelText('Configurer le découpage'));
         expect(screen.getByRole('dialog')).toBeTruthy();
     });
@@ -155,7 +177,7 @@ describe('DubbingVideoStep component', () => {
     it('stores segments and cutSrc when the dialog is validated, and clears their errors', async () => {
         window.electronAPI = {dubbingCut: jest.fn().mockResolvedValue('/cut.mp4')};
         const segment = {startOffsetMs: 0, endOffsetMs: 5000, fadeInMs: 1000, fadeOutMs: 1000};
-        const {setValue, setErrors} = renderStep({src: '/a.mp4', segments: [segment], errors: {segments: 'x', cut: 'y'}});
+        const {setValue, setErrors} = renderStep({file: {name: 'a.mp4'}, segments: [segment], errors: {segments: 'x', cut: 'y'}});
         fireEvent.click(screen.getByLabelText('Configurer le découpage'));
         fireEvent.click(screen.getByText('Valider'));
 
@@ -239,15 +261,26 @@ describe('DubbingVideoStep component', () => {
         expect(setValue.mock.calls[0][0].file).toBeUndefined();
     });
 
+    it.each(['step-file-step-1', 'step-reveal-file-step-1'])('clears %s after a pick so the same file can be chosen again', (id) => {
+        renderStep();
+        const input = document.getElementById(id);
+        const setInputValue = jest.fn();
+        Object.defineProperty(input, 'value', {configurable: true, get: () => '', set: setInputValue});
+        fireEvent.change(input, {target: {files: [new File(['x'], 'clip.mp4', {type: 'video/mp4'})]}});
+
+        expect(setInputValue).toHaveBeenCalledWith('');
+    });
+
     it('hides the reveal controls while no reveal image is set', () => {
         renderStep();
         expect(screen.queryByText('Retirer')).toBeNull();
         expect(document.getElementById('step-reveal-scale-step-1')).toBeNull();
     });
 
-    it('shows the reveal file name and the default scale of 80', () => {
+    it('offers to replace the reveal image without its file name, and shows the default scale of 80', () => {
         renderStep({revealSrc: '/media/fin.png'});
-        expect(screen.getByText('fin.png')).toBeTruthy();
+        expect(screen.getByText('Remplacer l\'image')).toBeTruthy();
+        expect(screen.queryByText('fin.png')).toBeNull();
         expect(document.getElementById('step-reveal-scale-step-1').value).toBe('80');
         expect(screen.getByText('80 %')).toBeTruthy();
     });

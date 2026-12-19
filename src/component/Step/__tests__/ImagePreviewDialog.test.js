@@ -1,6 +1,8 @@
 import '../../../lib/i18n';
 import {render, screen, fireEvent} from '@testing-library/react';
 import ImagePreviewDialog from '../ImagePreviewDialog';
+import {toFileUrl} from '../../../lib/mediaUrl';
+import {DEFAULT_IMAGE_BACKGROUND} from '../../Session/backgrounds';
 
 describe('ImagePreviewDialog', () => {
     afterEach(() => {
@@ -30,6 +32,16 @@ describe('ImagePreviewDialog', () => {
         expect(screen.getByRole('img').getAttribute('src')).toBe('blob:abc');
         unmount();
         expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:abc');
+    });
+
+    it('uses the theme image background behind the picture', () => {
+        const {container} = render(<ImagePreviewDialog value={{name: 'Photo', src: '/tmp/photo.png'}} theme={{imageBackground: '/themes/fond.png'}} onChange={jest.fn()} onClose={jest.fn()}/>);
+        expect(container.querySelector('img[alt=""]').getAttribute('src')).toBe(toFileUrl('/themes/fond.png'));
+    });
+
+    it('uses the default image background without a theme', () => {
+        const {container} = renderDialog({name: 'Photo', src: '/tmp/photo.png'});
+        expect(container.querySelector('img[alt=""]').getAttribute('src')).toBe(DEFAULT_IMAGE_BACKGROUND);
     });
 
     it('changing the range calls onChange with a number', () => {

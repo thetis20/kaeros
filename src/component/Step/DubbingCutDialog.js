@@ -7,6 +7,8 @@ import { fadeWindow, fadeOpacity, fadeInWindow, fadeInOpacity, previewWindow } f
 import { formatMs, segmentErrors } from '../../lib/duration';
 import BlackFadeOverlay from '../Media/BlackFadeOverlay';
 import DurationInput from '../Form/DurationInput';
+import CutTimeline from './CutTimeline';
+import { stepFrames } from '../../lib/timeline';
 
 const DEFAULT_FADE_MS = 1000;
 const DEFAULT_SEGMENT_MS = 10000;
@@ -28,11 +30,43 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
     const [cutting, setCutting] = useState(false);
     const [cutError, setCutError] = useState(null);
     const [playing, setPlaying] = useState(null);
+    const [videoPlaying, setVideoPlaying] = useState(false);
     const [overlayOpacity, setOverlayOpacity] = useState(0);
     const [selectedIndex, setSelectedIndex] = useState(0);
     const [positionMs, setPositionMs] = useState(0);
+    const [zoom, setZoom] = useState(1);
+    const [fps, setFps] = useState(25);
     const playRef = useRef(null);
+    const dialogRef = useRef(null);
+    const timelineRef = useRef(null);
     const selected = segments[selectedIndex] ? selectedIndex : Math.max(0, segments.length - 1);
+
+    useEffect(() => {
+        const dialog = dialogRef.current;
+        if (dialog && !dialog.contains(document.activeElement)) dialog.focus();
+    }, []);
+
+    useEffect(() => {
+        let stale = false;
+        const request = window.electronAPI?.dubbingVideoInfo?.({ file: value.file, src: value.src });
+        Promise.resolve(request).then(result => {
+            if (stale) return;
+            if (Number.isFinite(result.fps) && result.fps > 0) setFps(result.fps);
+        }).catch(() => {});
+        return () => { stale = true; };
+    }, [value.file, value.src]);
+
+    useEffect(() => {
+        const video = videoRef.current;
+        if (!video || typeof video.requestVideoFrameCallback !== 'function') return undefined;
+        let handle;
+        const onFrame = (now, metadata) => {
+            setPositionMs(Math.round(metadata.mediaTime * 1000));
+            handle = video.requestVideoFrameCallback(onFrame);
+        };
+        handle = video.requestVideoFrameCallback(onFrame);
+        return () => video.cancelVideoFrameCallback?.(handle);
+    }, []);
 
     useEffect(() => {
         const video = videoRef.current;
@@ -61,6 +95,52 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
     function handleKeyDown(event) {
         event.stopPropagation();
         if (event.key === 'Escape' && !cutting) onClose();
+        if (cutting) return;
+        const target = event.target;
+        if (target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName)) return;
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        const video = videoRef.current;
+        const clampMs = (ms) => Math.min(Math.max(ms, 0), mediaDurationMs || 0);
+        switch (event.key) {
+            case 'ArrowLeft':
+            case 'ArrowRight': {
+                if (!video || !mediaDurationMs) return;
+                const direction = event.key === 'ArrowRight' ? 1 : -1;
+                if (playRef.current !== null) stopPlayback();
+                else if (!video.paused) video.pause();
+                seek(clampMs(event.shiftKey ? currentPositionMs() + direction * 1000 : stepFrames(currentPositionMs(), direction, fps)));
+                break;
+            }
+            case ' ':
+                if (!video) return;
+                togglePlay();
+                break;
+            case 'i':
+            case 'I':
+            case 'o':
+            case 'O':
+                if (!segments[selected]) return;
+                updateSegment(selected, { [event.key.toLowerCase() === 'i' ? 'startOffsetMs' : 'endOffsetMs']: currentPositionMs() });
+                break;
+            case '+':
+            case '=':
+                timelineRef.current?.zoomIn();
+                break;
+            case '-':
+                timelineRef.current?.zoomOut();
+                break;
+            default:
+                return;
+        }
+        event.preventDefault();
+    }
+
+    function togglePlay() {
+        const video = videoRef.current;
+        if (!video) return;
+        if (playRef.current !== null) stopPlayback();
+        else if (video.paused) video.play?.()?.catch?.(() => {});
+        else video.pause();
     }
 
     function handleOverlayClick() {
@@ -110,15 +190,6 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
         stopPlayback();
         setSelectedIndex(index);
         seek(Number(segments[index]?.startOffsetMs) || 0);
-    }
-
-    function handleTimelineClick(e) {
-        if (cutting || !mediaDurationMs) return;
-        const rect = e.currentTarget.getBoundingClientRect();
-        if (!rect.width) return;
-        stopPlayback();
-        const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-        seek(Math.round(ratio * mediaDurationMs));
     }
 
     function stopPlayback() {
@@ -292,7 +363,7 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
 
     return (
         <div className="confirm-dialog-overlay" onClick={handleOverlayClick} onKeyDown={handleKeyDown}>
-            <div className="cut-dialog" role="dialog" aria-modal="true" aria-labelledby="cut-dialog-title" aria-busy={cutting} onClick={(e) => e.stopPropagation()}>
+            <div ref={dialogRef} tabIndex={-1} style={{ outline: 'none' }} className="cut-dialog" role="dialog" aria-modal="true" aria-labelledby="cut-dialog-title" aria-busy={cutting} onClick={(e) => e.stopPropagation()}>
                 <div className="cut-dialog-header">
                     <h3 id="cut-dialog-title">{t('step.form.cut.title')}</h3>
                     <button type="button" className="btn btn-icon" disabled={cutting} aria-label={t('step.form.cut.close')} onClick={onClose}><IconX size={18}/></button>
@@ -302,7 +373,11 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
                     <div className="cut-video">
                         <video
                             ref={videoRef}
-                            controls={playing === null || playing === 'all'}
+                            style={{ cursor: 'pointer' }}
+                            onClick={togglePlay}
+                            onPlay={() => setVideoPlaying(true)}
+                            onPause={() => setVideoPlaying(false)}
+                            onEnded={() => setVideoPlaying(false)}
                             onLoadedMetadata={handleLoadedMetadata}
                             onTimeUpdate={handleTimeUpdate}
                         />
@@ -312,25 +387,34 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
                     </div>
 
                     {mediaDurationMs > 0 && (
-                        <div className="cut-timeline" data-testid="cut-timeline" onClick={handleTimelineClick}>
-                            {segments.map((segment, index) => {
-                                const start = Math.max(0, Number(segment.startOffsetMs) || 0);
-                                const end = Math.min(mediaDurationMs, Number(segment.endOffsetMs) || 0);
-                                if (end <= start) return null;
-                                return (
-                                    <button
-                                        type="button"
-                                        key={index}
-                                        className={`cut-timeline-block${index === selected ? ' is-selected' : ''}`}
-                                        style={{left: `${start / mediaDurationMs * 100}%`, width: `${(end - start) / mediaDurationMs * 100}%`}}
-                                        aria-label={t('step.form.cut.segment', { n: index + 1 })}
-                                        disabled={cutting}
-                                        onClick={(e) => { e.stopPropagation(); selectSegment(index); }}
-                                    >{index + 1}</button>
-                                );
-                            })}
-                            <div className="cut-timeline-playhead" style={{left: `${Math.min(100, positionMs / mediaDurationMs * 100)}%`}}/>
-                        </div>
+                        <>
+                            <CutTimeline
+                                ref={timelineRef}
+                                durationMs={mediaDurationMs}
+                                positionMs={positionMs}
+                                segments={segments}
+                                selected={selected}
+                                fps={fps}
+                                disabled={cutting}
+                                zoom={zoom}
+                                onZoomChange={setZoom}
+                                onSeek={(ms) => { stopPlayback(); seek(ms); }}
+                                onSelect={selectSegment}
+                                onSegmentChange={(index, patch) => { setSelectedIndex(index); updateSegment(index, patch); }}
+                                onDragStart={stopPlayback}
+                                playing={videoPlaying || playing !== null}
+                                onTogglePlay={togglePlay}
+                                labels={{
+                                    play: t('step.form.cut.play'),
+                                    stop: t('step.form.cut.stop'),
+                                    zoomIn: t('step.form.cut.zoomIn'),
+                                    zoomOut: t('step.form.cut.zoomOut'),
+                                    zoomFit: t('step.form.cut.zoomFit'),
+                                    segment: (n) => t('step.form.cut.segment', { n }),
+                                }}
+                            />
+                            <div className="cut-shortcuts">{t('step.form.cut.shortcuts')}</div>
+                        </>
                     )}
 
                     <div className="cut-tabs" role="tablist">

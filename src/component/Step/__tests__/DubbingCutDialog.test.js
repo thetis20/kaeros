@@ -21,8 +21,22 @@ function loadMetadata(duration, currentTime = 0) {
 }
 
 describe('DubbingCutDialog', () => {
+    beforeAll(() => {
+        if (typeof window.PointerEvent === 'undefined' || new window.PointerEvent('pointerdown', {clientX: 5}).clientX !== 5) {
+            window.PointerEvent = class PointerEvent extends window.MouseEvent {
+                constructor(type, init = {}) {
+                    super(type, init);
+                    this.pointerId = init.pointerId ?? 1;
+                }
+            };
+        }
+    });
+
     beforeEach(() => {
-        window.electronAPI = {dubbingCut: jest.fn().mockResolvedValue('/cut.mp4')};
+        window.electronAPI = {
+            dubbingCut: jest.fn().mockResolvedValue('/cut.mp4'),
+            dubbingVideoInfo: jest.fn().mockResolvedValue({fps: 25}),
+        };
     });
 
     it('shows one tab per segment, edits the first one and gives the total', () => {
@@ -48,11 +62,74 @@ describe('DubbingCutDialog', () => {
         loadMetadata(60);
         const blocks = screen.getByTestId('cut-timeline').querySelectorAll('.cut-timeline-block');
         expect(blocks).toHaveLength(2);
-        expect(blocks[1].style.left).toBe('50%');
-        expect(blocks[1].style.width).toBe('50%');
-        fireEvent.click(blocks[1]);
+        expect(parseFloat(blocks[1].style.left)).toBeCloseTo(parseFloat(blocks[1].style.width));
+        fireEvent.pointerDown(blocks[1], {clientX: 600, pointerId: 1});
+        fireEvent.pointerUp(blocks[1], {clientX: 600, pointerId: 1});
         expect(blocks[1].className).toContain('is-selected');
         expect(screen.getByText('Séquence 2')).toBeTruthy();
+    });
+
+    describe('keyboard and video info', () => {
+        const press = (key, init = {}, target = screen.getByRole('dialog')) => fireEvent.keyDown(target, {key, ...init});
+
+        it('requests the video info for the file and source', async () => {
+            const file = new File(['x'], 'a.mp4');
+            renderDialog({file});
+            await waitFor(() => expect(window.electronAPI.dubbingVideoInfo).toHaveBeenCalledWith({file, src: '/a.mp4'}));
+        });
+
+        it('steps one frame with the arrow keys at the probed fps', async () => {
+            renderDialog();
+            const video = loadMetadata(60, 1);
+            await waitFor(() => expect(window.electronAPI.dubbingVideoInfo).toHaveBeenCalled());
+            press('ArrowRight');
+            expect(video.currentTime).toBeCloseTo(1.04);
+            press('ArrowLeft');
+            expect(video.currentTime).toBeCloseTo(1);
+        });
+
+        it('steps one second with shift', () => {
+            renderDialog();
+            const video = loadMetadata(60, 5);
+            press('ArrowRight', {shiftKey: true});
+            expect(video.currentTime).toBe(6);
+            press('ArrowLeft', {shiftKey: true});
+            expect(video.currentTime).toBe(5);
+        });
+
+        it('sets the start with i and the end with o from the current position', () => {
+            renderDialog({segments: [seg(0, 50000)]});
+            loadMetadata(60, 3);
+            press('i');
+            expect(document.querySelector('input[name="startOffsetMs.0"]').value).toBe('00:03.000');
+            loadMetadata(60, 20);
+            press('O');
+            expect(document.querySelector('input[name="endOffsetMs.0"]').value).toBe('00:20.000');
+        });
+
+        it('toggles playback with space', () => {
+            renderDialog();
+            const video = loadMetadata(60);
+            mockPlayback(video);
+            press(' ');
+            expect(video.play).toHaveBeenCalled();
+        });
+
+        it('ignores the shortcuts while typing in a field', () => {
+            renderDialog();
+            const video = loadMetadata(60, 5);
+            const input = document.querySelector('input[name="fadeInMs.0"]');
+            press('ArrowRight', {}, input);
+            press('i', {}, input);
+            expect(video.currentTime).toBe(5);
+            expect(document.querySelector('input[name="startOffsetMs.0"]').value).toBe('00:00.000');
+        });
+
+        it('shows the shortcuts hint', () => {
+            renderDialog();
+            loadMetadata(60);
+            expect(document.querySelector('.cut-shortcuts')).toBeTruthy();
+        });
     });
 
     it('selects the first invalid segment on validate', () => {
@@ -172,17 +249,70 @@ describe('DubbingCutDialog', () => {
         expect(endButton().disabled).toBe(false);
     });
 
-    it('hides the video controls during a preview only', () => {
+    it('never shows the native video controls', () => {
         renderDialog({segments: [seg(10000, 30000)]});
         const video = loadMetadata(60);
         mockPlayback(video);
-        expect(video.controls).toBe(true);
-
-        fireEvent.click(screen.getByLabelText('Tester les 5 dernières secondes (Fin 1)'));
         expect(video.controls).toBe(false);
 
         fireEvent.click(screen.getByLabelText('Tester les 5 dernières secondes (Fin 1)'));
-        expect(video.controls).toBe(true);
+        expect(video.controls).toBe(false);
+        fireEvent.click(screen.getByLabelText('Tester les 5 dernières secondes (Fin 1)'));
+
+        fireEvent.click(screen.getByText('Tout lire'));
+        expect(video.controls).toBe(false);
+    });
+
+    describe('timeline play button and video click', () => {
+        function setPaused(video, paused) {
+            Object.defineProperty(video, 'paused', {value: paused, configurable: true});
+        }
+
+        it('plays from the cursor when paused, then shows stop and pauses', () => {
+            renderDialog();
+            const video = loadMetadata(60);
+            mockPlayback(video);
+            setPaused(video, true);
+
+            fireEvent.click(screen.getByLabelText('Lire depuis le curseur'));
+            expect(video.play).toHaveBeenCalledTimes(1);
+
+            setPaused(video, false);
+            fireEvent.play(video);
+            fireEvent.click(screen.getByLabelText('Arrêter'));
+            expect(video.pause).toHaveBeenCalledTimes(1);
+
+            fireEvent.pause(video);
+            expect(screen.getByLabelText('Lire depuis le curseur')).toBeTruthy();
+        });
+
+        it('toggles playback when clicking the video', () => {
+            renderDialog();
+            const video = loadMetadata(60);
+            mockPlayback(video);
+            setPaused(video, true);
+            fireEvent.click(video);
+            expect(video.play).toHaveBeenCalledTimes(1);
+
+            setPaused(video, false);
+            fireEvent.click(video);
+            expect(video.pause).toHaveBeenCalledTimes(1);
+        });
+
+        it('stops an edge preview when clicking the video', () => {
+            renderDialog({segments: [seg(10000, 30000)]});
+            const video = loadMetadata(60);
+            mockPlayback(video);
+            setPaused(video, true);
+            const startButton = () => screen.getByLabelText('Tester les 5 premières secondes (Début 1)');
+
+            fireEvent.click(startButton());
+            expect(screen.getByLabelText('Arrêter')).toBeTruthy();
+            fireEvent.click(video);
+            expect(video.pause).toHaveBeenCalled();
+            expect(screen.getByLabelText('Lire depuis le curseur')).toBeTruthy();
+            expect(screen.getByLabelText('Tester les 5 dernières secondes (Fin 1)').disabled).toBe(false);
+        });
     });
 
     it('skips invalid segments when playing everything', () => {

@@ -14,6 +14,7 @@ const {
     updateStepUseCase,
     deleteStepUseCase,
     cutDubbingVideoUseCase,
+    getDubbingVideoInfoUseCase,
     createSessionUseCase,
     listTagUseCase,
     createTagUseCase,
@@ -106,6 +107,7 @@ class MainWindow {
             ipcMain.removeListener('theme-save', this.themeSave)
             ipcMain.removeListener('theme-remove', this.themeRemove)
             ipcMain.removeHandler('dubbing-cut')
+            ipcMain.removeHandler('dubbing-video-info')
             ipcMain.removeHandler('media-check-workflow')
             ipcMain.removeHandler('data-export-options')
             ipcMain.removeHandler('data-export')
@@ -147,6 +149,7 @@ class MainWindow {
         ipcMain.addListener('theme-save', this.themeSave)
         ipcMain.addListener('theme-remove', this.themeRemove)
         ipcMain.handle('dubbing-cut', (event, payload) => cutDubbingVideoUseCase.execute(payload))
+        ipcMain.handle('dubbing-video-info', (event, payload) => getDubbingVideoInfoUseCase.execute(payload))
         ipcMain.handle('media-check-workflow', (event, workflowId) => checkWorkflowMediaUseCase.execute(workflowId))
         ipcMain.handle('historical-day-fetch', (event, date) => getHistoricalDayUseCase.execute(date))
         ipcMain.handle('historical-entries-fetch', (event, date) => getHistoricalEntriesUseCase.execute(date))

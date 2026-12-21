@@ -19,6 +19,7 @@ const UpdateStepUseCase = require('../application/useCase/step/UpdateStepUseCase
 const DeleteStepUseCase = require('../application/useCase/step/DeleteStepUseCase.js');
 const ListStepByWorkflowUseCase = require('../application/useCase/step/ListStepByWorkflowUseCase.js');
 const CutDubbingVideoUseCase = require('../application/useCase/step/CutDubbingVideoUseCase.js');
+const GetDubbingVideoInfoUseCase = require('../application/useCase/step/GetDubbingVideoInfoUseCase.js');
 
 const ListThemeUseCase = require('../application/useCase/theme/ListThemeUseCase.js');
 const SaveThemeUseCase = require('../application/useCase/theme/SaveThemeUseCase.js');
@@ -61,6 +62,7 @@ const MigrateHistoricalEventsUseCase = require('../application/useCase/datedEven
 const store = require('./repository/store.js');
 
 const FfmpegVideoCutter = require('./video/FfmpegVideoCutter.js');
+const FfmpegVideoProbe = require('./video/FfmpegVideoProbe.js');
 const FsDubbingCutStorage = require('./video/FsDubbingCutStorage.js');
 const FsWorkflowMediaStorage = require('./video/FsWorkflowMediaStorage.js');
 const FsManagedMediaFiles = require('./video/FsManagedMediaFiles.js');
@@ -137,6 +139,8 @@ const cutDubbingVideoUseCase = new CutDubbingVideoUseCase(
     new FfmpegVideoCutter(),
     dubbingCutsDir
 );
+
+const getDubbingVideoInfoUseCase = new GetDubbingVideoInfoUseCase(new FfmpegVideoProbe());
 
 const listThemeUseCase = new ListThemeUseCase(themeStoreRespository);
 const saveThemeUseCase = new SaveThemeUseCase(themeStoreRespository, removeUnusedMediaUseCase, managedMediaFiles);
@@ -239,6 +243,7 @@ module.exports = {
     deleteStepUseCase,
     listStepByWorkflowUseCase,
     cutDubbingVideoUseCase,
+    getDubbingVideoInfoUseCase,
 
     createSessionUseCase,
 

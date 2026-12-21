@@ -666,44 +666,9 @@ input[type="color"] {
   pointer-events: none;
 }
 
-.cut-timeline {
-  position: relative;
-  height: 32px;
-  background: var(--surface-0);
-  border: 0.5px solid var(--border);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.cut-timeline-block {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  min-width: 6px;
-  padding: 0;
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-  background: var(--accent-bg);
-  color: var(--accent-dark);
+.cut-shortcuts {
   font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.cut-timeline-block.is-selected {
-  background: var(--accent);
-  color: #fff;
-}
-
-.cut-timeline-playhead {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--danger);
-  pointer-events: none;
+  color: var(--text-muted);
 }
 
 .cut-tabs {

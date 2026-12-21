@@ -1,0 +1,160 @@
+.cut-timeline {
+  position: relative;
+  background: var(--surface-0);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  height: auto;
+  cursor: default;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: none;
+}
+
+.cut-timeline.is-disabled {
+  opacity: .6;
+  pointer-events: none;
+}
+
+.cut-timeline-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 6px;
+  border-bottom: 0.5px solid var(--border);
+}
+
+.cut-timeline-zoom {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.cut-timeline-play {
+  display: inline-flex;
+  align-items: center;
+}
+
+.cut-timeline-total {
+  opacity: .6;
+}
+
+.cut-timeline-time {
+  display: flex;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+.cut-timeline-frame {
+  opacity: .6;
+}
+
+.cut-timeline-viewport {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.cut-timeline-track {
+  position: relative;
+  height: 88px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.cut-timeline-ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 24px;
+  border-bottom: 0.5px solid var(--border);
+}
+
+.cut-timeline-tick {
+  position: absolute;
+  bottom: 0;
+  height: 6px;
+  border-left: 1px solid var(--border);
+}
+
+.cut-timeline-tick.is-major {
+  height: 12px;
+}
+
+.cut-timeline-tick-label {
+  position: absolute;
+  bottom: 100%;
+  left: 3px;
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: .7;
+  pointer-events: none;
+}
+
+.cut-timeline-segments {
+  position: absolute;
+  top: 24px;
+  left: 0;
+  right: 0;
+  height:  64px;
+}
+
+.cut-timeline .cut-timeline-block {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 12px;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-bg);
+  color: var(--accent-dark);
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.cut-timeline .cut-timeline-block.is-selected {
+  background: var(--accent);
+  color: #fff;
+}
+
+.cut-timeline .cut-timeline-block:active {
+  cursor: grabbing;
+}
+
+.cut-timeline-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  background: var(--accent);
+  cursor: ew-resize;
+}
+
+.cut-timeline-block.is-selected .cut-timeline-handle {
+  background: var(--accent-dark);
+}
+
+.cut-timeline-handle.is-start {
+  left: 0;
+}
+
+.cut-timeline-handle.is-end {
+  right: 0;
+}
+
+.cut-timeline .cut-timeline-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--danger);
+  pointer-events: none;
+  z-index: 2;
+}

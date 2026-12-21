@@ -36,6 +36,8 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
     const [positionMs, setPositionMs] = useState(0);
     const [zoom, setZoom] = useState(1);
     const [fps, setFps] = useState(25);
+    const [volume, setVolume] = useState(1);
+    const [muted, setMuted] = useState(false);
     const playRef = useRef(null);
     const dialogRef = useRef(null);
     const timelineRef = useRef(null);
@@ -147,7 +149,26 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
         if (!cutting) onClose();
     }
 
+    useEffect(() => {
+        const video = videoRef.current;
+        if (!video) return;
+        video.volume = volume;
+        video.muted = muted;
+    }, [volume, muted]);
+
+    function applyAudio(video) {
+        if (!video) return;
+        video.volume = volume;
+        video.muted = muted;
+    }
+
+    function handleVolumeChange(v) {
+        setVolume(v);
+        if (v > 0 && muted) setMuted(false);
+    }
+
     function handleLoadedMetadata(e) {
+        applyAudio(e.target);
         const d = e.target.duration;
         if (Number.isFinite(d) && d > 0) setMediaDurationMs(Math.round(d * 1000));
     }
@@ -404,12 +425,19 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
                                 onDragStart={stopPlayback}
                                 playing={videoPlaying || playing !== null}
                                 onTogglePlay={togglePlay}
+                                volume={volume}
+                                muted={muted}
+                                onVolumeChange={handleVolumeChange}
+                                onToggleMute={() => setMuted(m => !m)}
                                 labels={{
                                     play: t('step.form.cut.play'),
                                     stop: t('step.form.cut.stop'),
                                     zoomIn: t('step.form.cut.zoomIn'),
                                     zoomOut: t('step.form.cut.zoomOut'),
                                     zoomFit: t('step.form.cut.zoomFit'),
+                                    volume: t('step.form.cut.volume'),
+                                    mute: t('step.form.cut.mute'),
+                                    unmute: t('step.form.cut.unmute'),
                                     segment: (n) => t('step.form.cut.segment', { n }),
                                 }}
                             />

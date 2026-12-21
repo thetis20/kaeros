@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState} from 'react';
-import {IconPlayerPlay, IconPlayerStop} from '@tabler/icons-react';
+import {IconPlayerPlay, IconPlayerStop, IconVolume, IconVolumeOff} from '@tabler/icons-react';
 import './CutTimeline.css';
 import {applyDrag, formatTimecode, frameIndex, frameMs, snap, tickStep} from '../../lib/timeline';
 
@@ -35,6 +35,10 @@ export default function CutTimeline({
     onZoomChange,
     playing = false,
     onTogglePlay,
+    volume = 1,
+    muted = false,
+    onVolumeChange,
+    onToggleMute,
     labels = {},
     ref,
 }) {
@@ -241,6 +245,26 @@ export default function CutTimeline({
                     <span className="cut-timeline-timecode">{formatTimecode(positionMs)}</span>
                     <span className="cut-timeline-total">/ {formatTimecode(durationMs)}</span>
                     <span className="cut-timeline-frame">#{frameIndex(positionMs, fps)}</span>
+                </div>
+                <div className="cut-timeline-volume">
+                    <button
+                        type="button"
+                        className="btn btn-sm cut-timeline-mute"
+                        aria-label={muted ? labels.unmute : labels.mute}
+                        aria-pressed={muted}
+                        disabled={disabled}
+                        onClick={() => onToggleMute?.()}
+                    >{muted ? <IconVolumeOff size={16}/> : <IconVolume size={16}/>}</button>
+                    <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={muted ? 0 : Math.round(volume * 100)}
+                        aria-label={labels.volume}
+                        title={labels.volume}
+                        disabled={disabled}
+                        onChange={(event) => onVolumeChange?.(Number(event.target.value) / 100)}
+                    />
                 </div>
                 <div className="cut-timeline-zoom">
                     <button type="button" className="btn btn-sm" aria-label={labels.zoomOut} disabled={disabled || effectiveZoom <= 1} onClick={() => zoomBy(1 / ZOOM_BUTTON_FACTOR)}>−</button>

@@ -69,6 +69,17 @@ describe('DubbingCutDialog', () => {
         expect(screen.getByText('Séquence 2')).toBeTruthy();
     });
 
+    it('applies the volume slider and the mute button to the video', () => {
+        renderDialog();
+        const video = loadMetadata(60);
+        fireEvent.change(screen.getByRole('slider', {name: 'Volume'}), {target: {value: '50'}});
+        expect(video.volume).toBe(0.5);
+        fireEvent.click(screen.getByRole('button', {name: 'Couper le son'}));
+        expect(video.muted).toBe(true);
+        fireEvent.click(screen.getByRole('button', {name: 'Rétablir le son'}));
+        expect(video.muted).toBe(false);
+    });
+
     describe('keyboard and video info', () => {
         const press = (key, init = {}, target = screen.getByRole('dialog')) => fireEvent.keyDown(target, {key, ...init});
 

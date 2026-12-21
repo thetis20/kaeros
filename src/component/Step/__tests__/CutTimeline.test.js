@@ -12,11 +12,11 @@ beforeAll(() => {
     }
 });
 
-const labels = {play: 'Lire', stop: 'Arrêter', zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', zoomFit: 'Tout voir', segment: (n) => `Séquence ${n}`};
+const labels = {play: 'Lire', stop: 'Arrêter', zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', zoomFit: 'Tout voir', volume: 'Volume', mute: 'Couper le son', unmute: 'Rétablir le son', segment: (n) => `Séquence ${n}`};
 const seg = (start, end) => ({startOffsetMs: start, endOffsetMs: end, fadeInMs: 0, fadeOutMs: 0});
 
 function setup(props = {}) {
-    const handlers = {onSeek: jest.fn(), onSelect: jest.fn(), onSegmentChange: jest.fn(), onDragStart: jest.fn(), onZoomChange: jest.fn()};
+    const handlers = {onSeek: jest.fn(), onSelect: jest.fn(), onSegmentChange: jest.fn(), onDragStart: jest.fn(), onZoomChange: jest.fn(), onVolumeChange: jest.fn(), onToggleMute: jest.fn()};
     render(
         <CutTimeline
             durationMs={10000}
@@ -167,5 +167,35 @@ describe('CutTimeline', () => {
         expect(onSeek).not.toHaveBeenCalled();
         expect(onSegmentChange).not.toHaveBeenCalled();
         expect(onZoomChange).not.toHaveBeenCalled();
+    });
+
+    it('renders the mute button and the volume slider', () => {
+        setup({volume: 0.8});
+        expect(screen.getByLabelText('Couper le son').getAttribute('aria-pressed')).toBe('false');
+        expect(screen.getByLabelText('Volume').value).toBe('80');
+    });
+
+    it('toggles mute from the button', () => {
+        const {onToggleMute} = setup();
+        fireEvent.click(screen.getByLabelText('Couper le son'));
+        expect(onToggleMute).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports the volume as a 0..1 ratio', () => {
+        const {onVolumeChange} = setup();
+        fireEvent.change(screen.getByLabelText('Volume'), {target: {value: '50'}});
+        expect(onVolumeChange).toHaveBeenCalledWith(0.5);
+    });
+
+    it('shows a muted state with an empty slider', () => {
+        setup({muted: true, volume: 0.8});
+        expect(screen.getByLabelText('Rétablir le son').getAttribute('aria-pressed')).toBe('true');
+        expect(screen.getByLabelText('Volume').value).toBe('0');
+    });
+
+    it('disables the volume controls', () => {
+        setup({disabled: true});
+        expect(screen.getByLabelText('Couper le son').disabled).toBe(true);
+        expect(screen.getByLabelText('Volume').disabled).toBe(true);
     });
 });

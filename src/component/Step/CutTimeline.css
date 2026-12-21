@@ -30,9 +30,20 @@
   margin-left: auto;
 }
 
-.cut-timeline-play {
+.cut-timeline-play,
+.cut-timeline-mute {
   display: inline-flex;
   align-items: center;
+}
+
+.cut-timeline-volume {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cut-timeline-volume input[type="range"] {
+  width: 90px;
 }
 
 .cut-timeline-total {

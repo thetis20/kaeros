@@ -91,6 +91,100 @@ describe('DubbingCutDialog', () => {
         expect(screen.getByText('Tout lire')).toBeTruthy();
     });
 
+    const overlayOpacity = () => Number(screen.getByTestId('black-fade-overlay').style.opacity);
+
+    it('no longer offers a per-segment Tester button', () => {
+        renderDialog();
+        expect(screen.queryByText('Tester')).toBeNull();
+        expect(screen.queryByRole('button', {name: 'Tester'})).toBeNull();
+    });
+
+    it('previews the first 5 seconds of the segment with the fade in', () => {
+        renderDialog({segments: [seg(10000, 30000)]});
+        const video = loadMetadata(60);
+        mockPlayback(video);
+
+        fireEvent.click(screen.getByLabelText('Tester les 5 premières secondes (Début 1)'));
+        expect(video.currentTime).toBe(10);
+        expect(video.play).toHaveBeenCalled();
+        expect(overlayOpacity()).toBe(1);
+
+        timeUpdate(video, 12);
+        expect(overlayOpacity()).toBe(0);
+        timeUpdate(video, 14.9);
+        expect(video.pause).not.toHaveBeenCalled();
+        timeUpdate(video, 15);
+        expect(video.pause).toHaveBeenCalled();
+        expect(screen.getByLabelText('Tester les 5 premières secondes (Début 1)').disabled).toBe(false);
+        expect(overlayOpacity()).toBe(0);
+    });
+
+    it('previews the last 5 seconds of the segment with the fade out', () => {
+        renderDialog({segments: [seg(10000, 30000)]});
+        const video = loadMetadata(60);
+        mockPlayback(video);
+
+        fireEvent.click(screen.getByLabelText('Tester les 5 dernières secondes (Fin 1)'));
+        expect(video.currentTime).toBe(25);
+        expect(overlayOpacity()).toBe(0);
+
+        timeUpdate(video, 28);
+        expect(overlayOpacity()).toBe(0);
+        timeUpdate(video, 29.5);
+        expect(overlayOpacity()).toBeCloseTo(0.5);
+        expect(video.pause).not.toHaveBeenCalled();
+        timeUpdate(video, 30);
+        expect(video.pause).toHaveBeenCalled();
+    });
+
+    it('starts the end preview at the segment start when it is shorter than 5 seconds', () => {
+        renderDialog({segments: [seg(10000, 13000)]});
+        const video = loadMetadata(60);
+        mockPlayback(video);
+
+        fireEvent.click(screen.getByLabelText('Tester les 5 dernières secondes (Fin 1)'));
+        expect(video.currentTime).toBe(10);
+    });
+
+    it('stops the start preview at the segment end when it is shorter than 5 seconds', () => {
+        renderDialog({segments: [seg(10000, 13000)]});
+        const video = loadMetadata(60);
+        mockPlayback(video);
+
+        fireEvent.click(screen.getByLabelText('Tester les 5 premières secondes (Début 1)'));
+        timeUpdate(video, 13);
+        expect(video.pause).toHaveBeenCalled();
+    });
+
+    it('stops a preview when its button is clicked again and locks the other edge meanwhile', () => {
+        renderDialog({segments: [seg(10000, 30000)]});
+        const video = loadMetadata(60);
+        mockPlayback(video);
+        const startButton = () => screen.getByLabelText('Tester les 5 premières secondes (Début 1)');
+        const endButton = () => screen.getByLabelText('Tester les 5 dernières secondes (Fin 1)');
+
+        fireEvent.click(startButton());
+        expect(endButton().disabled).toBe(true);
+        expect(startButton().disabled).toBe(false);
+
+        fireEvent.click(startButton());
+        expect(video.pause).toHaveBeenCalled();
+        expect(endButton().disabled).toBe(false);
+    });
+
+    it('hides the video controls during a preview only', () => {
+        renderDialog({segments: [seg(10000, 30000)]});
+        const video = loadMetadata(60);
+        mockPlayback(video);
+        expect(video.controls).toBe(true);
+
+        fireEvent.click(screen.getByLabelText('Tester les 5 dernières secondes (Fin 1)'));
+        expect(video.controls).toBe(false);
+
+        fireEvent.click(screen.getByLabelText('Tester les 5 dernières secondes (Fin 1)'));
+        expect(video.controls).toBe(true);
+    });
+
     it('skips invalid segments when playing everything', () => {
         renderDialog({segments: [seg(9000, 8000), seg(10000, 12000)]});
         const video = loadMetadata(60);

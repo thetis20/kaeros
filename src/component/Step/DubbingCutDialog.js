@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconTrash, IconX, IconPlayerPlay, IconPlayerStop, IconPlus, IconCurrentLocation } from '@tabler/icons-react';
 import { toFileUrl } from '../../lib/mediaUrl';
-import { fadeWindow, fadeOpacity, fadeInWindow, fadeInOpacity } from '../../lib/mediaWindow';
+import { fadeWindow, fadeOpacity, fadeInWindow, fadeInOpacity, previewWindow } from '../../lib/mediaWindow';
 import { formatMs, segmentErrors } from '../../lib/duration';
 import BlackFadeOverlay from '../Media/BlackFadeOverlay';
 import DurationInput from '../Form/DurationInput';
@@ -129,29 +129,41 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
         if (wasPlaying) videoRef.current?.pause();
     }
 
-    function startQueueItem(video, queue, pos) {
+    function opacityAt(time, play, duration) {
+        const fadeIn = fadeInWindow(play.startSec, play.endSec, duration, play.fadeInMs);
+        const fadeOut = fadeWindow(play.startSec, play.endSec, duration, play.fadeOutMs);
+        return Math.max(fadeInOpacity(time, fadeIn), fadeOpacity(time, fadeOut));
+    }
+
+    function startQueueItem(video, queue, pos, windows) {
         const segment = segments[queue[pos]];
         const startSec = (Number(segment.startOffsetMs) || 0) / 1000;
         const endSec = (Number(segment.endOffsetMs) || 0) / 1000;
+        const playStartSec = windows?.[pos]?.startSec ?? startSec;
+        const playEndSec = windows?.[pos]?.endSec ?? endSec;
         const fadeInMs = segment.fadeInMs ?? DEFAULT_FADE_MS;
         const fadeOutMs = segment.fadeOutMs ?? DEFAULT_FADE_MS;
-        playRef.current = { queue, pos, startSec, endSec, fadeInMs, fadeOutMs };
-        setOverlayOpacity((Number(fadeInMs) || 0) > 0 ? 1 : 0);
-        video.currentTime = startSec;
+        const play = { queue, pos, windows, startSec, endSec, playStartSec, playEndSec, fadeInMs, fadeOutMs };
+        playRef.current = play;
+        setOverlayOpacity(opacityAt(playStartSec, play, video.duration));
+        video.currentTime = playStartSec;
     }
 
-    function playQueue(queue, mode) {
+    function playQueue(queue, mode, windows) {
         const video = videoRef.current;
         if (!video || queue.length === 0) return;
-        startQueueItem(video, queue, 0);
+        startQueueItem(video, queue, 0, windows);
         setPlaying(mode);
         if (mode === 'all') setSelectedIndex(queue[0]);
         video.play()?.catch(() => {});
     }
 
-    function testSegment(index) {
-        if (!segments[index]) return;
-        playQueue([index], index);
+    function testEdge(index, anchor) {
+        const segment = segments[index];
+        if (!segment) return;
+        const preview = previewWindow(segment, anchor, mediaDurationMs ? mediaDurationMs / 1000 : undefined);
+        const segmentEndSec = (Number(segment.endOffsetMs) || 0) / 1000;
+        playQueue([index], `${index}:${anchor}`, [{ startSec: preview.startSec, endSec: Math.min(preview.endSec, segmentEndSec) }]);
     }
 
     function playableIndices() {
@@ -174,19 +186,17 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
         setPositionMs(Math.round((video.currentTime || 0) * 1000));
         const current = playRef.current;
         if (!current) return;
-        if (video.currentTime >= current.endSec) {
+        if (video.currentTime >= current.playEndSec) {
             const nextPos = current.pos + 1;
             if (nextPos < current.queue.length) {
-                startQueueItem(video, current.queue, nextPos);
+                startQueueItem(video, current.queue, nextPos, current.windows);
                 setSelectedIndex(current.queue[nextPos]);
                 return;
             }
             stopPlayback();
             return;
         }
-        const fadeIn = fadeInWindow(current.startSec, current.endSec, video.duration, current.fadeInMs);
-        const fadeOut = fadeWindow(current.startSec, current.endSec, video.duration, current.fadeOutMs);
-        setOverlayOpacity(Math.max(fadeInOpacity(video.currentTime, fadeIn), fadeOpacity(video.currentTime, fadeOut)));
+        setOverlayOpacity(opacityAt(video.currentTime, current, video.duration));
     }
 
     async function handleValidate() {
@@ -244,6 +254,9 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
     function timeField(index, field, label) {
         const errs = errorsByIndex[index] || {};
         const invalid = field === 'startOffsetMs' ? !!errs.start : !!errs.end;
+        const anchor = field === 'startOffsetMs' ? 'start' : 'end';
+        const previewKey = `${index}:${anchor}`;
+        const previewLabel = t(anchor === 'start' ? 'step.form.cut.testStart' : 'step.form.cut.testEnd');
         return (
             <div className="cut-field">
                 <span className="field-label">{label}</span>
@@ -264,6 +277,14 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
                         aria-label={`${t('step.form.cut.currentPosition')} (${label} ${index + 1})`}
                         onClick={() => updateSegment(index, { [field]: currentPositionMs() })}
                     ><IconCurrentLocation size={16}/></button>
+                    <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={cutting || (playing !== null && playing !== previewKey)}
+                        title={previewLabel}
+                        aria-label={`${previewLabel} (${label} ${index + 1})`}
+                        onClick={() => playing === previewKey ? stopPlayback() : testEdge(index, anchor)}
+                    >{playing === previewKey ? <IconPlayerStop size={16}/> : <IconPlayerPlay size={16}/>}</button>
                 </div>
             </div>
         );
@@ -281,7 +302,7 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
                     <div className="cut-video">
                         <video
                             ref={videoRef}
-                            controls
+                            controls={playing === null || playing === 'all'}
                             onLoadedMetadata={handleLoadedMetadata}
                             onTimeUpdate={handleTimeUpdate}
                         />
@@ -351,7 +372,6 @@ function DubbingCutDialog({ value, onValidate, onClose }) {
                                     {fadeInput(selected, 'fadeInMs', t('step.form.cut.fadeIn'))}
                                     {fadeInput(selected, 'fadeOutMs', t('step.form.cut.fadeOut'))}
                                     <div className="cut-field cut-editor-actions">
-                                        <button type="button" className="btn btn-sm" disabled={cutting || (playing !== null && playing !== selected)} onClick={() => testSegment(selected)}><IconPlayerPlay size={16}/>{t('step.form.cut.test')}</button>
                                         <button type="button" className="btn btn-icon" disabled={cutting} aria-label={t('step.form.cut.removeSegment', { n: selected + 1 })} onClick={() => removeSegment(selected)}><IconTrash size={18}/></button>
                                     </div>
                                 </div>

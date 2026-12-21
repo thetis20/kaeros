@@ -11,8 +11,8 @@ describe('ImagePreviewDialog', () => {
     });
 
     function renderDialog(value) {
-        const onChange = jest.fn();
-        const onClose = jest.fn();
+        const onChange = vi.fn();
+        const onClose = vi.fn();
         const utils = render(<ImagePreviewDialog value={value} onChange={onChange} onClose={onClose}/>);
         return {...utils, onChange, onClose};
     }
@@ -23,8 +23,8 @@ describe('ImagePreviewDialog', () => {
     });
 
     it('uses a blob url for a picked file and revokes it on unmount', () => {
-        URL.createObjectURL = jest.fn(() => 'blob:abc');
-        URL.revokeObjectURL = jest.fn();
+        URL.createObjectURL = vi.fn(() => 'blob:abc');
+        URL.revokeObjectURL = vi.fn();
         const file = new File(['img'], 'photo.png', {type: 'image/png'});
         const {unmount} = renderDialog({name: 'Photo', file});
 
@@ -35,7 +35,7 @@ describe('ImagePreviewDialog', () => {
     });
 
     it('uses the theme image background behind the picture', () => {
-        const {container} = render(<ImagePreviewDialog value={{name: 'Photo', src: '/tmp/photo.png'}} theme={{imageBackground: '/themes/fond.png'}} onChange={jest.fn()} onClose={jest.fn()}/>);
+        const {container} = render(<ImagePreviewDialog value={{name: 'Photo', src: '/tmp/photo.png'}} theme={{imageBackground: '/themes/fond.png'}} onChange={vi.fn()} onClose={vi.fn()}/>);
         expect(container.querySelector('img[alt=""]').getAttribute('src')).toBe(toFileUrl('/themes/fond.png'));
     });
 

@@ -8,15 +8,15 @@ class FakeAudio {
         this.listeners = {};
         this.currentTime = 0;
         this.calls = [];
-        this.pause = jest.fn(() => {
+        this.pause = vi.fn(() => {
             this.calls.push('pause');
             if (this.pendingPlay) this.pendingPlay.reject(new DOMException('aborted', 'AbortError'));
         });
-        this.play = jest.fn(() => {
+        this.play = vi.fn(() => {
             this.calls.push('play');
             return new Promise((resolve, reject) => { this.pendingPlay = {resolve, reject}; });
         });
-        this.setSinkId = jest.fn(() => {
+        this.setSinkId = vi.fn(() => {
             this.calls.push('setSinkId');
             return Promise.resolve();
         });
@@ -41,7 +41,7 @@ async function flush() {
 }
 
 function setup(initial = {outputs: [USB, OTHER], selectedId: 'usb'}) {
-    const refresh = jest.fn(() => Promise.resolve(initial.outputs));
+    const refresh = vi.fn(() => Promise.resolve(initial.outputs));
     const hook = renderHook((props) => useCuePreview({refresh, ...props}), {initialProps: initial});
     return {...hook, refresh, audio: () => audios[0]};
 }
@@ -93,7 +93,7 @@ describe('useCuePreview', () => {
         global.Audio = class extends FakeAudio {
             constructor() {
                 super();
-                this.setSinkId = jest.fn(() => Promise.reject(new Error('NotAllowed')));
+                this.setSinkId = vi.fn(() => Promise.reject(new Error('NotAllowed')));
             }
         };
         await start(h);
@@ -255,7 +255,7 @@ describe('useCuePreview', () => {
     });
 
     it('pauses on unmount and updates no state afterwards', async () => {
-        const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
         const h = setup();
         await start(h);
         const audio = h.audio();

@@ -11,7 +11,7 @@ describe('CueButton', () => {
     });
 
     it('calls onToggle with the track on click', () => {
-        const onToggle = jest.fn();
+        const onToggle = vi.fn();
         render(<CueButton track={track} previewId={null} onToggle={onToggle}/>);
         fireEvent.click(screen.getByRole('button', {name: 'Pré-écouter'}));
         expect(onToggle).toHaveBeenCalledWith(track);

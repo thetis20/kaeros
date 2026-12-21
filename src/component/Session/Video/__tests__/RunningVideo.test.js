@@ -4,7 +4,7 @@ import VideoTrack from '../../../../entity/VideoTrack';
 
 describe('RunningVideo', () => {
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn()};
     });
 
     it('plays with sound (no muted attribute), unlike the muted dubbing-video player', () => {
@@ -43,7 +43,7 @@ describe('RunningVideo', () => {
     });
 
     it('syncs currentTime/duration over IPC once per second so the regie panel can reflect real playback progress', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const track = new VideoTrack({src: '/tmp/video.mp4', paused: false});
         const {container} = render(<RunningVideo track={track}/>);
         const video = container.querySelector('video');
@@ -51,10 +51,10 @@ describe('RunningVideo', () => {
         Object.defineProperty(video, 'duration', {value: 120, configurable: true});
 
         act(() => {
-            jest.advanceTimersByTime(1000);
+            vi.advanceTimersByTime(1000);
         });
 
         expect(window.electronAPI.trackChange).toHaveBeenCalledWith({currentTime: 5, duration: 120});
-        jest.useRealTimers();
+        vi.useRealTimers();
     });
 });

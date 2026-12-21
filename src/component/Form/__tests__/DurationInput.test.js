@@ -19,21 +19,21 @@ describe('DurationInput', () => {
     });
 
     it('emits the total in milliseconds while typing', () => {
-        const onChange = jest.fn();
+        const onChange = vi.fn();
         render(<DurationInput name="offset" label="Début" value={0} onChange={onChange}/>);
         fireEvent.change(input(), {target: {value: '20:36.378'}});
         expect(onChange).toHaveBeenLastCalledWith(1236378);
     });
 
     it('emits an empty string when cleared', () => {
-        const onChange = jest.fn();
+        const onChange = vi.fn();
         render(<DurationInput name="offset" label="Fin" value={3000} onChange={onChange}/>);
         fireEvent.change(input(), {target: {value: ''}});
         expect(onChange).toHaveBeenLastCalledWith('');
     });
 
     it('does not emit invalid text and marks it invalid', () => {
-        const onChange = jest.fn();
+        const onChange = vi.fn();
         render(<DurationInput name="offset" label="Fin" value={3000} onChange={onChange}/>);
         fireEvent.change(input(), {target: {value: 'abc'}});
         expect(onChange).not.toHaveBeenCalled();

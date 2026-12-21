@@ -13,10 +13,10 @@ function saveViaGuard(guardRef) {
 describe('RadioScreen', () => {
     beforeEach(() => {
         window.electronAPI = {
-            historicalEntriesList: jest.fn().mockResolvedValue({items: [ITEM], total: 1, page: 1, pageSize: 50, years: [1981]}),
-            historicalEntriesFetch: jest.fn(),
-            numberOneRunSave: jest.fn().mockResolvedValue({manifest: {}}),
-            trackFetch: jest.fn(),
+            historicalEntriesList: vi.fn().mockResolvedValue({items: [ITEM], total: 1, page: 1, pageSize: 50, years: [1981]}),
+            historicalEntriesFetch: vi.fn(),
+            numberOneRunSave: vi.fn().mockResolvedValue({manifest: {}}),
+            trackFetch: vi.fn(),
         };
     });
 

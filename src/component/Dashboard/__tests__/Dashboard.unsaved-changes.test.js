@@ -2,22 +2,22 @@ import '../../../lib/i18n';
 import {render, screen, fireEvent} from '@testing-library/react';
 import Dashboard from '../Dashboard';
 
-const mockGuard = {dirty: false, saveResult: true, save: jest.fn()};
+const mockGuard = {dirty: false, saveResult: true, save: vi.fn()};
 
-jest.mock('../../Screen/RegieScreen', () => function FakeRegieScreen() { return <div>regie-stub</div>; });
-jest.mock('../WorkflowDashboard', () => function FakeWorkflowDashboard() { return <div>sessions-stub</div>; });
-jest.mock('../../Screen/SessionCreationScreen', () => function FakeSessionCreationScreen() { return <div>creation-stub</div>; });
-jest.mock('../../Screen/TrackScreen', () => function FakeTrackScreen({kind, guardRef}) {
+vi.mock('../../Screen/RegieScreen', () => ({default: function FakeRegieScreen() { return <div>regie-stub</div>; }}));
+vi.mock('../WorkflowDashboard', () => ({default: function FakeWorkflowDashboard() { return <div>sessions-stub</div>; }}));
+vi.mock('../../Screen/SessionCreationScreen', () => ({default: function FakeSessionCreationScreen() { return <div>creation-stub</div>; }}));
+vi.mock('../../Screen/TrackScreen', () => ({default: function FakeTrackScreen({kind, guardRef}) {
     guardRef.current = {isDirty: () => mockGuard.dirty, save: mockGuard.save};
     return <div>{kind}-stub</div>;
-});
+}}));
 
 describe('Dashboard - unsaved changes guard', () => {
     beforeEach(() => {
-        window.electronAPI = {workflowFetch: jest.fn(), trackPlay: jest.fn(), trackEnd: jest.fn()};
+        window.electronAPI = {workflowFetch: vi.fn(), trackPlay: vi.fn(), trackEnd: vi.fn()};
         delete window.session;
         mockGuard.dirty = false;
-        mockGuard.save = jest.fn(() => true);
+        mockGuard.save = vi.fn(() => true);
     });
 
     function openMusiqueThenClickRegie() {
@@ -67,7 +67,7 @@ describe('Dashboard - unsaved changes guard', () => {
 
     it('stays on the screen and closes the dialog when save is invalid', () => {
         mockGuard.dirty = true;
-        mockGuard.save = jest.fn(() => false);
+        mockGuard.save = vi.fn(() => false);
         openMusiqueThenClickRegie();
         fireEvent.click(screen.getByRole('button', {name: 'Continuer en enregistrant'}));
 

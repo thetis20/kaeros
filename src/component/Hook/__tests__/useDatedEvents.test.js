@@ -3,7 +3,7 @@ import useDatedEvents from '../useDatedEvents';
 
 describe('useDatedEvents', () => {
     beforeEach(() => {
-        window.electronAPI = {datedEventsForDate: jest.fn()};
+        window.electronAPI = {datedEventsForDate: vi.fn()};
     });
 
     it('does not call the API without a date', () => {

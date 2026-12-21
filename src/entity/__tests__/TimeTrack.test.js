@@ -2,7 +2,7 @@ import TimeTrack, {STATUS_PRESENTATION, STATUS_RUNNING} from '../TimeTrack';
 
 describe('TimeTrack', () => {
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn()};
     });
 
     const build = (overrides = {}) => new TimeTrack({

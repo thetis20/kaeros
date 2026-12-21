@@ -35,7 +35,7 @@ describe('MediaErrorDialog', () => {
     });
 
     it('closes when the close button is clicked', () => {
-        const onClose = jest.fn();
+        const onClose = vi.fn();
         render(<MediaErrorDialog issues={[{id: 'e1', kind: 'step', name: 'Etape 1', src: '/a', code: 'missing'}]} onClose={onClose}/>);
 
         fireEvent.click(screen.getByRole('button', {name: 'Fermer'}));
@@ -44,7 +44,7 @@ describe('MediaErrorDialog', () => {
     });
 
     it('closes on Escape', () => {
-        const onClose = jest.fn();
+        const onClose = vi.fn();
         render(<MediaErrorDialog issues={[{id: 'e1', kind: 'step', name: 'Etape 1', src: '/a', code: 'missing'}]} onClose={onClose}/>);
 
         fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
@@ -53,7 +53,7 @@ describe('MediaErrorDialog', () => {
     });
 
     it('closes when the overlay backdrop is clicked, but not when clicking inside the box', () => {
-        const onClose = jest.fn();
+        const onClose = vi.fn();
         const {container} = render(
             <MediaErrorDialog issues={[{id: 'e1', kind: 'step', name: 'Etape 1', src: '/a', code: 'missing'}]} onClose={onClose}/>
         );

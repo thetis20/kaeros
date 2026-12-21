@@ -1,14 +1,14 @@
 import {checkWorkflowMedia, hasIssues, issueName, messageKeyFor} from '../mediaCheck';
 import {probeAll} from '../mediaProbe';
 
-jest.mock('../mediaProbe', () => ({
-    probeAll: jest.fn(),
+vi.mock('../mediaProbe', () => ({
+    probeAll: vi.fn(),
 }));
 
 describe('mediaCheck', () => {
     beforeEach(() => {
         window.electronAPI = {
-            mediaCheckWorkflow: jest.fn(),
+            mediaCheckWorkflow: vi.fn(),
         };
         probeAll.mockReset();
         probeAll.mockImplementation(async (items) => items.map((item) => ({...item, code: 'ok'})));

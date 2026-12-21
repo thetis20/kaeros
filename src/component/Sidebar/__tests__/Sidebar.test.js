@@ -5,17 +5,17 @@ import Sidebar from '../Sidebar';
 describe('Sidebar', () => {
     beforeEach(() => {
         window.electronAPI = {
-            appUninstall: jest.fn().mockResolvedValue({ok: true, mode: 'mac-trash'}),
-            dataImport: jest.fn(),
-            dataExport: jest.fn(),
-            dataExportOptions: jest.fn().mockResolvedValue({
+            appUninstall: vi.fn().mockResolvedValue({ok: true, mode: 'mac-trash'}),
+            dataImport: vi.fn(),
+            dataExport: vi.fn(),
+            dataExportOptions: vi.fn().mockResolvedValue({
                 meteo: true, hits: false, musiques: 0, bruitages: 0, sessions: [],
             }),
         };
     });
 
     it('highlights the active screen and calls onNavigate when clicking another item', () => {
-        const onNavigate = jest.fn();
+        const onNavigate = vi.fn();
         render(<Sidebar screen="regie" onNavigate={onNavigate} sessionRunning={false} musicPlaying={false}/>);
 
         expect(screen.getByRole('button', {name: /Régie/})).toHaveClass('active');

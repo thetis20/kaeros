@@ -4,7 +4,7 @@ import AudioController from '../AudioController';
 
 describe('AudioController', () => {
     beforeEach(() => {
-        window.electronAPI = {trackPlay: jest.fn(), trackEnd: jest.fn()};
+        window.electronAPI = {trackPlay: vi.fn(), trackEnd: vi.fn()};
     });
 
     function play(audio) {
@@ -50,7 +50,7 @@ describe('AudioController', () => {
         play({id: 'a1', name: 'Track One', src: '/tmp/track1.mp3', startOffsetMs: 5000});
 
         const audioEl = document.querySelector('audio');
-        const playSpy = jest.spyOn(audioEl, 'play').mockImplementation(() => Promise.resolve());
+        const playSpy = vi.spyOn(audioEl, 'play').mockImplementation(() => Promise.resolve());
         fireEvent(audioEl, new Event('loadedmetadata'));
 
         expect(audioEl.currentTime).toBe(5);
@@ -62,7 +62,7 @@ describe('AudioController', () => {
         play({id: 'a1', name: 'Track One', src: '/tmp/track1.mp3'});
 
         const audioEl = document.querySelector('audio');
-        jest.spyOn(audioEl, 'play').mockImplementation(() => Promise.resolve());
+        vi.spyOn(audioEl, 'play').mockImplementation(() => Promise.resolve());
         fireEvent(audioEl, new Event('loadedmetadata'));
 
         expect(audioEl.currentTime).toBe(0);
@@ -73,8 +73,8 @@ describe('AudioController', () => {
         play({id: 'a1', name: 'Track One', src: '/tmp/track1.mp3'});
 
         const audioEl = document.querySelector('audio');
-        const rejectedPlayResult = {catch: jest.fn(() => rejectedPlayResult)};
-        jest.spyOn(audioEl, 'play').mockReturnValue(rejectedPlayResult);
+        const rejectedPlayResult = {catch: vi.fn(() => rejectedPlayResult)};
+        vi.spyOn(audioEl, 'play').mockReturnValue(rejectedPlayResult);
 
         fireEvent(audioEl, new Event('loadedmetadata'));
 
@@ -97,19 +97,19 @@ describe('AudioController', () => {
         const track = {id: 'a1', name: 'Track One', src: '/tmp/track1.mp3', startOffsetMs: 5000};
 
         beforeEach(() => {
-            jest.useFakeTimers();
-            jest.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(function () {
+            vi.useFakeTimers();
+            vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(function () {
                 fireEvent(this, new Event('play'));
                 return Promise.resolve();
             });
-            jest.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(function () {
+            vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(function () {
                 fireEvent(this, new Event('pause'));
             });
         });
 
         afterEach(() => {
-            jest.useRealTimers();
-            jest.restoreAllMocks();
+            vi.useRealTimers();
+            vi.restoreAllMocks();
         });
 
         function startTrack(audio = track) {
@@ -122,7 +122,7 @@ describe('AudioController', () => {
 
         function advance(ms) {
             act(() => {
-                jest.advanceTimersByTime(ms);
+                vi.advanceTimersByTime(ms);
             });
         }
 

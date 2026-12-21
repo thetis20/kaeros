@@ -3,7 +3,7 @@ import useSteps from '../useSteps';
 
 describe('useSteps', () => {
     beforeEach(() => {
-        window.electronAPI = {stepFetch: jest.fn()};
+        window.electronAPI = {stepFetch: vi.fn()};
     });
 
     it('starts empty and requests steps for the given workflow on mount', () => {

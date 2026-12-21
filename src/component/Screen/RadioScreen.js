@@ -187,7 +187,7 @@ function RadioScreen({guardRef}) {
                     title={editing ? t('radioScreen.formEdit', {date: formatDate(form.date)}) : t('radioScreen.formAdd')}
                     dirty={dirty} onSave={save} onClose={cancel}>
                     {({requestClose}) => (
-                        <form onSubmit={(e) => {
+                        <form noValidate onSubmit={(e) => {
                             e.preventDefault();
                             save();
                         }}>

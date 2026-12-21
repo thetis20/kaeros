@@ -3,18 +3,18 @@ import {act, renderHook} from '@testing-library/react';
 import useSessionLaunch from '../useSessionLaunch';
 import {checkWorkflowMedia} from '../../../lib/mediaCheck';
 
-jest.mock('../../../lib/mediaCheck', () => ({
-    checkWorkflowMedia: jest.fn(),
-    hasIssues: jest.fn((results) => results.some((result) => result.code !== 'ok')),
-    messageKeyFor: jest.fn((code) => `mediaCheck.error.${code}`),
-    issueName: jest.fn((issue) => issue.name),
+vi.mock('../../../lib/mediaCheck', () => ({
+    checkWorkflowMedia: vi.fn(),
+    hasIssues: vi.fn((results) => results.some((result) => result.code !== 'ok')),
+    messageKeyFor: vi.fn((code) => `mediaCheck.error.${code}`),
+    issueName: vi.fn((issue) => issue.name),
 }));
 
 describe('useSessionLaunch', () => {
     const workflow = {id: 'wf-1', name: 'Remise des diplômes'};
 
     beforeEach(() => {
-        window.electronAPI = {sessionPlay: jest.fn()};
+        window.electronAPI = {sessionPlay: vi.fn()};
         checkWorkflowMedia.mockReset();
     });
 

@@ -18,8 +18,8 @@ describe('ConfirmDialog', () => {
     });
 
     it('calls onConfirm (not onCancel) when the confirm button is clicked', () => {
-        const onConfirm = jest.fn();
-        const onCancel = jest.fn();
+        const onConfirm = vi.fn();
+        const onCancel = vi.fn();
         render(
             <ConfirmDialog
                 title="t"
@@ -36,8 +36,8 @@ describe('ConfirmDialog', () => {
     });
 
     it('calls onCancel (not onConfirm) when the cancel button is clicked', () => {
-        const onConfirm = jest.fn();
-        const onCancel = jest.fn();
+        const onConfirm = vi.fn();
+        const onCancel = vi.fn();
         render(
             <ConfirmDialog
                 title="t"
@@ -54,8 +54,8 @@ describe('ConfirmDialog', () => {
     });
 
     it('calls onCancel when Escape is pressed', () => {
-        const onConfirm = jest.fn();
-        const onCancel = jest.fn();
+        const onConfirm = vi.fn();
+        const onCancel = vi.fn();
         render(
             <ConfirmDialog
                 title="t"
@@ -72,7 +72,7 @@ describe('ConfirmDialog', () => {
     });
 
     it('does not let a keydown fired inside the dialog reach a document-level keydown listener', () => {
-        const documentHandler = jest.fn();
+        const documentHandler = vi.fn();
         document.addEventListener('keydown', documentHandler);
         try {
             render(
@@ -93,8 +93,8 @@ describe('ConfirmDialog', () => {
     });
 
     it('calls onCancel when the overlay backdrop is clicked', () => {
-        const onConfirm = jest.fn();
-        const onCancel = jest.fn();
+        const onConfirm = vi.fn();
+        const onCancel = vi.fn();
         const {container} = render(
             <ConfirmDialog
                 title="t"
@@ -111,8 +111,8 @@ describe('ConfirmDialog', () => {
     });
 
     it('does not call onCancel when clicking inside the inner box', () => {
-        const onConfirm = jest.fn();
-        const onCancel = jest.fn();
+        const onConfirm = vi.fn();
+        const onCancel = vi.fn();
         render(
             <ConfirmDialog
                 title="t"

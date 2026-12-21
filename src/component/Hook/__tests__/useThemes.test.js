@@ -3,7 +3,7 @@ import useThemes from '../useThemes';
 
 describe('useThemes', () => {
     beforeEach(() => {
-        window.electronAPI = {themeFetch: jest.fn()};
+        window.electronAPI = {themeFetch: vi.fn()};
     });
 
     it('starts empty and requests themes on mount', () => {

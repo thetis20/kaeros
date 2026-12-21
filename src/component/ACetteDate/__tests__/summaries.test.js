@@ -44,7 +44,7 @@ describe('RadioSummary', () => {
     });
 
     it('plays the matching track for the current and previous hits', () => {
-        const onPlayTrack = jest.fn();
+        const onPlayTrack = vi.fn();
         render(<RadioSummary radio={radio} tracks={[goldman, aziza]} onPlayTrack={onPlayTrack}/>);
 
         const buttons = screen.getAllByRole('button', {name: '▶ Écouter'});
@@ -62,8 +62,8 @@ describe('RadioSummary', () => {
     });
 
     it('puts the cue button before the live button and does not start the track live', () => {
-        const onTogglePreview = jest.fn();
-        const onPlayTrack = jest.fn();
+        const onTogglePreview = vi.fn();
+        const onPlayTrack = vi.fn();
         render(<RadioSummary radio={radio} tracks={[goldman]} onTogglePreview={onTogglePreview} onPlayTrack={onPlayTrack}/>);
 
         const cue = screen.getByRole('button', {name: 'Pré-écouter'});

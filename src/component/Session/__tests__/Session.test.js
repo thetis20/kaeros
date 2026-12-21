@@ -3,8 +3,8 @@ import Session from '../Session';
 import useSession from '../../Hook/useSession';
 import {STATUS_DESCRIPTION} from '../../../entity/DubbingVideoTrack';
 
-jest.mock('../../Hook/useSession');
-jest.mock('../../Controller/SessionController', () => () => null);
+vi.mock('../../Hook/useSession');
+vi.mock('../../Controller/SessionController', () => ({default: () => null}));
 
 describe('Session', () => {
     it('counts only dubbing-video steps up to the current one', () => {

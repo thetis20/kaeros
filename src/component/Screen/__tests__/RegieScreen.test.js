@@ -5,14 +5,14 @@ import RegieScreen from '../RegieScreen';
 describe('RegieScreen', () => {
     beforeEach(() => {
         window.electronAPI = {
-            workflowFetch: jest.fn(),
-            sessionPlay: jest.fn(),
-            trackFetch: jest.fn(),
-            trackChange: jest.fn(),
-            sessionNext: jest.fn(),
-            sessionPrevious: jest.fn(),
-            sessionToStep: jest.fn(),
-            tagFetch: jest.fn(),
+            workflowFetch: vi.fn(),
+            sessionPlay: vi.fn(),
+            trackFetch: vi.fn(),
+            trackChange: vi.fn(),
+            sessionNext: vi.fn(),
+            sessionPrevious: vi.fn(),
+            sessionToStep: vi.fn(),
+            tagFetch: vi.fn(),
         };
         delete window.session;
     });
@@ -48,7 +48,7 @@ describe('RegieScreen', () => {
     });
 
     it('calls onPlay with the workflow whose card was clicked', () => {
-        const onPlay = jest.fn();
+        const onPlay = vi.fn();
         render(<RegieScreen onPlay={onPlay}/>);
         const workflow = {id: 'wf-1', name: 'Remise des diplômes'};
         seedWorkflows([workflow]);
@@ -185,10 +185,10 @@ describe('RegieScreen', () => {
 describe('RegieScreen À cette date tab', () => {
     beforeEach(() => {
         window.electronAPI = {
-            workflowFetch: jest.fn(), sessionPlay: jest.fn(), trackFetch: jest.fn(), trackChange: jest.fn(), tagFetch: jest.fn(),
-            historicalDayFetch: jest.fn().mockResolvedValue({date: '1991-12-01', meteo: null, radio: null}),
-            datedEventsForDate: jest.fn().mockResolvedValue({date: '1991-12-01', enCours: [], bientot: [], avant: []}),
-            numberOneRunsFetch: jest.fn().mockResolvedValue([
+            workflowFetch: vi.fn(), sessionPlay: vi.fn(), trackFetch: vi.fn(), trackChange: vi.fn(), tagFetch: vi.fn(),
+            historicalDayFetch: vi.fn().mockResolvedValue({date: '1991-12-01', meteo: null, radio: null}),
+            datedEventsForDate: vi.fn().mockResolvedValue({date: '1991-12-01', enCours: [], bientot: [], avant: []}),
+            numberOneRunsFetch: vi.fn().mockResolvedValue([
                 {date: '1985-04-20', artiste: 'A', titre: 'Ancien', semaines: 2, trackId: 't1'},
                 {date: '2010-05-01', artiste: 'B', titre: 'Récent', semaines: 1, trackId: null},
             ]),

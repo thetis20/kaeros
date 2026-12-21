@@ -13,9 +13,9 @@ function saveViaGuard(guardRef) {
 describe('WeatherScreen', () => {
     beforeEach(() => {
         window.electronAPI = {
-            historicalEntriesList: jest.fn().mockResolvedValue({items: [ITEM], total: 1, page: 1, pageSize: 50, years: [1981]}),
-            historicalEntriesFetch: jest.fn().mockResolvedValue({date: '1990-01-02', meteo: null, hit: null}),
-            historicalEntriesSave: jest.fn().mockResolvedValue({}),
+            historicalEntriesList: vi.fn().mockResolvedValue({items: [ITEM], total: 1, page: 1, pageSize: 50, years: [1981]}),
+            historicalEntriesFetch: vi.fn().mockResolvedValue({date: '1990-01-02', meteo: null, hit: null}),
+            historicalEntriesSave: vi.fn().mockResolvedValue({}),
         };
     });
 

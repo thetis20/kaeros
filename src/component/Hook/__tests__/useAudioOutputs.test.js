@@ -21,9 +21,9 @@ const HEADPHONES_DEFAULT = [
 function mockDevices(initial) {
     const target = new EventTarget();
     const mediaDevices = {
-        enumerateDevices: jest.fn(() => Promise.resolve(initial)),
+        enumerateDevices: vi.fn(() => Promise.resolve(initial)),
         addEventListener: (...args) => target.addEventListener(...args),
-        removeEventListener: jest.fn((...args) => target.removeEventListener(...args)),
+        removeEventListener: vi.fn((...args) => target.removeEventListener(...args)),
     };
     Object.defineProperty(navigator, 'mediaDevices', {value: mediaDevices, configurable: true});
     return {

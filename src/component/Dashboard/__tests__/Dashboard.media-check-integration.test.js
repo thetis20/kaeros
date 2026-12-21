@@ -3,11 +3,11 @@ import {act, render, screen, fireEvent, waitFor, within} from '@testing-library/
 import Dashboard from '../Dashboard';
 import {checkWorkflowMedia} from '../../../lib/mediaCheck';
 
-jest.mock('../../../lib/mediaCheck', () => {
-    const actual = jest.requireActual('../../../lib/mediaCheck');
+vi.mock('../../../lib/mediaCheck', async () => {
+    const actual = await vi.importActual('../../../lib/mediaCheck');
     return {
         ...actual,
-        checkWorkflowMedia: jest.fn(),
+        checkWorkflowMedia: vi.fn(),
     };
 });
 
@@ -16,12 +16,12 @@ describe('Dashboard media check integration (real RegieScreen)', () => {
 
     beforeEach(() => {
         window.electronAPI = {
-            workflowFetch: jest.fn(),
-            workflowRemove: jest.fn(),
-            sessionPlay: jest.fn(),
-            trackFetch: jest.fn(),
-            tagFetch: jest.fn(),
-            themeFetch: jest.fn(),
+            workflowFetch: vi.fn(),
+            workflowRemove: vi.fn(),
+            sessionPlay: vi.fn(),
+            trackFetch: vi.fn(),
+            tagFetch: vi.fn(),
+            themeFetch: vi.fn(),
         };
         delete window.session;
         checkWorkflowMedia.mockReset();

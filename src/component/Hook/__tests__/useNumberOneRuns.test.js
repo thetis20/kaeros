@@ -5,7 +5,7 @@ const RUNS = [{date: '1985-04-20', artiste: 'A', titre: 'T', semaines: 2, trackI
 
 describe('useNumberOneRuns', () => {
     beforeEach(() => {
-        window.electronAPI = {numberOneRunsFetch: jest.fn().mockResolvedValue(RUNS)};
+        window.electronAPI = {numberOneRunsFetch: vi.fn().mockResolvedValue(RUNS)};
     });
 
     it('is empty while loading then exposes the runs', async () => {
@@ -50,7 +50,7 @@ describe('useNumberOneRuns', () => {
     });
 
     it('does not set state after unmount', async () => {
-        const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
         let resolveFetch;
         window.electronAPI.numberOneRunsFetch.mockReturnValue(new Promise((resolve) => { resolveFetch = resolve; }));
         const {result, unmount} = renderHook(() => useNumberOneRuns());

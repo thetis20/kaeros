@@ -4,7 +4,7 @@ import UnsavedChangesDialog from '../UnsavedChangesDialog';
 
 describe('UnsavedChangesDialog', () => {
     function setup() {
-        const handlers = {onSave: jest.fn(), onDiscard: jest.fn(), onCancel: jest.fn()};
+        const handlers = {onSave: vi.fn(), onDiscard: vi.fn(), onCancel: vi.fn()};
         render(<UnsavedChangesDialog {...handlers}/>);
         return handlers;
     }

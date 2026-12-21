@@ -2,7 +2,7 @@ import VideoTrack from '../VideoTrack';
 
 describe('VideoTrack', () => {
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn()};
     });
 
     it('defaults loop to false and paused/currentTime/duration to false/0/0 when absent', () => {

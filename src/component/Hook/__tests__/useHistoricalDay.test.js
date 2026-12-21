@@ -3,7 +3,7 @@ import useHistoricalDay from '../useHistoricalDay';
 
 describe('useHistoricalDay', () => {
     beforeEach(() => {
-        window.electronAPI = {historicalDayFetch: jest.fn()};
+        window.electronAPI = {historicalDayFetch: vi.fn()};
     });
 
     it('does not call the API without a date', () => {

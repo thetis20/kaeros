@@ -17,7 +17,7 @@ describe('CueOutputBar', () => {
     });
 
     it('lists outputs in a labelled select and reports the choice', () => {
-        const onSelect = jest.fn();
+        const onSelect = vi.fn();
         render(<CueOutputBar outputs={outputs} selectedId="a" onSelect={onSelect}/>);
         const select = screen.getByLabelText('Pré-écoute');
         expect(select).toHaveValue('a');

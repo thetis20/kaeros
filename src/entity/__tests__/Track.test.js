@@ -2,7 +2,7 @@ import Track from '../Track';
 
 describe('Track', () => {
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn()};
     });
 
     it('stores constructor fields', () => {

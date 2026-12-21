@@ -16,7 +16,7 @@ const labels = {play: 'Lire', stop: 'Arrêter', zoomIn: 'Zoom avant', zoomOut: '
 const seg = (start, end) => ({startOffsetMs: start, endOffsetMs: end, fadeInMs: 0, fadeOutMs: 0});
 
 function setup(props = {}) {
-    const handlers = {onSeek: jest.fn(), onSelect: jest.fn(), onSegmentChange: jest.fn(), onDragStart: jest.fn(), onZoomChange: jest.fn(), onVolumeChange: jest.fn(), onToggleMute: jest.fn()};
+    const handlers = {onSeek: vi.fn(), onSelect: vi.fn(), onSegmentChange: vi.fn(), onDragStart: vi.fn(), onZoomChange: vi.fn(), onVolumeChange: vi.fn(), onToggleMute: vi.fn()};
     render(
         <CutTimeline
             durationMs={10000}
@@ -143,7 +143,7 @@ describe('CutTimeline', () => {
     });
 
     it('toggles playback from the play button and switches its label', () => {
-        const onTogglePlay = jest.fn();
+        const onTogglePlay = vi.fn();
         const {rerender} = render(
             <CutTimeline durationMs={10000} segments={[]} labels={labels} onTogglePlay={onTogglePlay}/>
         );

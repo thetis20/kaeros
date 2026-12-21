@@ -33,7 +33,7 @@ describe('RegieTrackPicker', () => {
     });
 
     it('calls onStart with the matching track when its start button is clicked', () => {
-        const onStart = jest.fn();
+        const onStart = vi.fn();
         render(<RegieTrackPicker tracks={tracks} tags={tags} playingIds={[]} onStart={onStart}/>);
         const row = screen.getByText('Générique').closest('.step-row');
         fireEvent.click(within(row).getByRole('button', {name: 'Démarrer'}));
@@ -190,8 +190,8 @@ describe('RegieTrackPicker', () => {
         });
 
         it('calls onTogglePreview without starting the track, even when it plays live', () => {
-            const onStart = jest.fn();
-            const onTogglePreview = jest.fn();
+            const onStart = vi.fn();
+            const onTogglePreview = vi.fn();
             render(<RegieTrackPicker tracks={tracks} tags={tags} playingIds={['t1']} onStart={onStart} onTogglePreview={onTogglePreview}/>);
             const row = screen.getByText('Générique').closest('.step-row');
             fireEvent.click(within(row).getByRole('button', {name: 'Pré-écouter'}));

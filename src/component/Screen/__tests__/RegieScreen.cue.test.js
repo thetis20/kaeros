@@ -23,28 +23,28 @@ describe('RegieScreen private preview', () => {
         localStorage.clear();
         delete window.session;
         window.electronAPI = {
-            workflowFetch: jest.fn(),
-            trackFetch: jest.fn(),
-            tagFetch: jest.fn(),
-            historicalDayFetch: jest.fn(() => Promise.resolve({
+            workflowFetch: vi.fn(),
+            trackFetch: vi.fn(),
+            tagFetch: vi.fn(),
+            historicalDayFetch: vi.fn(() => Promise.resolve({
                 meteo: null,
                 radio: {actuel: {artiste: 'ABBA', titre: 'Waterloo', semaines: 2}, precedents: []},
             })),
-            historicalDataStatus: jest.fn(() => Promise.resolve({imported: true, manifest: {musique: {debut: '1970', fin: '2020'}}})),
+            historicalDataStatus: vi.fn(() => Promise.resolve({imported: true, manifest: {musique: {debut: '1970', fin: '2020'}}})),
         };
         mediaDevices = new EventTarget();
-        mediaDevices.enumerateDevices = jest.fn(() => Promise.resolve(devices));
+        mediaDevices.enumerateDevices = vi.fn(() => Promise.resolve(devices));
         Object.defineProperty(navigator, 'mediaDevices', {configurable: true, value: mediaDevices});
         players = [];
         window.Audio = function FakeAudio() {
             const el = document.createElement('audio');
-            el.setSinkId = jest.fn(() => Promise.resolve());
-            el.play = jest.fn(() => Promise.resolve());
-            el.pause = jest.fn();
+            el.setSinkId = vi.fn(() => Promise.resolve());
+            el.play = vi.fn(() => Promise.resolve());
+            el.pause = vi.fn();
             players.push(el);
             return el;
         };
-        onAudioPlay = jest.fn();
+        onAudioPlay = vi.fn();
         document.addEventListener('audio-play', onAudioPlay);
     });
 

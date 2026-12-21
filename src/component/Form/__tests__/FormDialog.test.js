@@ -4,7 +4,7 @@ import FormDialog from '../FormDialog';
 
 describe('FormDialog', () => {
     function setup({dirty = false, children} = {}) {
-        const handlers = {onSave: jest.fn(), onClose: jest.fn()};
+        const handlers = {onSave: vi.fn(), onClose: vi.fn()};
         render(
             <FormDialog title="Ajouter une musique" dirty={dirty} {...handlers}>
                 {children ?? (({requestClose}) => (

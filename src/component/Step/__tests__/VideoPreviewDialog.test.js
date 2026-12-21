@@ -7,17 +7,17 @@ describe('VideoPreviewDialog', () => {
     const value = {name: 'Extrait', src: '/tmp/mon extrait.mp4'};
 
     function renderDialog() {
-        const onClose = jest.fn();
+        const onClose = vi.fn();
         render(<VideoPreviewDialog value={value} onClose={onClose}/>);
         return {onClose};
     }
 
     beforeEach(() => {
-        jest.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+        vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
     });
 
     afterEach(() => {
-        jest.restoreAllMocks();
+        vi.restoreAllMocks();
     });
 
     it('shows the name and plays the video from its file url', () => {

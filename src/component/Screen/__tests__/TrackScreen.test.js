@@ -11,11 +11,11 @@ const TAGS = [
 describe('TrackScreen', () => {
     beforeEach(() => {
         window.electronAPI = {
-            trackFetch: jest.fn(),
-            trackSave: jest.fn(),
-            trackRemove: jest.fn(),
-            tagFetch: jest.fn(),
-            tagCreate: jest.fn(),
+            trackFetch: vi.fn(),
+            trackSave: vi.fn(),
+            trackRemove: vi.fn(),
+            tagFetch: vi.fn(),
+            tagCreate: vi.fn(),
         };
     });
 
@@ -180,15 +180,15 @@ describe('TrackScreen', () => {
     it('seeks the preview player to the entered offset and plays it when Tester is clicked', () => {
         render(<TrackScreen kind="musique"/>);
         openAdd();
-        global.URL.createObjectURL = jest.fn(() => 'blob:mock-url');
-        global.URL.revokeObjectURL = jest.fn();
+        global.URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+        global.URL.revokeObjectURL = vi.fn();
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
         fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
         setOffset('00:00.250');
 
         fireEvent.click(screen.getByRole('button', {name: 'Tester'}));
         const previewEl = document.querySelector('audio');
-        const playSpy = jest.spyOn(previewEl, 'play').mockImplementation(() => Promise.resolve());
+        const playSpy = vi.spyOn(previewEl, 'play').mockImplementation(() => Promise.resolve());
         fireEvent(previewEl, new Event('loadedmetadata'));
 
         expect(global.URL.createObjectURL).toHaveBeenCalledWith(file);
@@ -199,15 +199,15 @@ describe('TrackScreen', () => {
     it('does not leave the play() promise unhandled when playback is interrupted by a pause', () => {
         render(<TrackScreen kind="musique"/>);
         openAdd();
-        global.URL.createObjectURL = jest.fn(() => 'blob:mock-url');
-        global.URL.revokeObjectURL = jest.fn();
+        global.URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+        global.URL.revokeObjectURL = vi.fn();
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
         fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
         fireEvent.click(screen.getByRole('button', {name: 'Tester'}));
 
         const previewEl = document.querySelector('audio');
-        const rejectedPlayResult = {catch: jest.fn(() => rejectedPlayResult)};
-        jest.spyOn(previewEl, 'play').mockReturnValue(rejectedPlayResult);
+        const rejectedPlayResult = {catch: vi.fn(() => rejectedPlayResult)};
+        vi.spyOn(previewEl, 'play').mockReturnValue(rejectedPlayResult);
 
         fireEvent(previewEl, new Event('loadedmetadata'));
 
@@ -217,8 +217,8 @@ describe('TrackScreen', () => {
     it('does not stack a second play() when Tester is clicked again before metadata has loaded', () => {
         render(<TrackScreen kind="musique"/>);
         openAdd();
-        global.URL.createObjectURL = jest.fn(() => 'blob:mock-url');
-        global.URL.revokeObjectURL = jest.fn();
+        global.URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+        global.URL.revokeObjectURL = vi.fn();
         const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
         fireEvent.change(screen.getByLabelText('Fichier audio'), {target: {files: [file]}});
 
@@ -226,7 +226,7 @@ describe('TrackScreen', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Tester'}));
 
         const previewEl = document.querySelector('audio');
-        const playSpy = jest.spyOn(previewEl, 'play').mockImplementation(() => Promise.resolve());
+        const playSpy = vi.spyOn(previewEl, 'play').mockImplementation(() => Promise.resolve());
         fireEvent(previewEl, new Event('loadedmetadata'));
 
         expect(playSpy).toHaveBeenCalledTimes(1);
@@ -498,7 +498,7 @@ describe('TrackScreen', () => {
         });
 
         it('renders the track label with artiste, titre, year and weeks computed from the number one runs', async () => {
-            window.electronAPI.numberOneRunsFetch = jest.fn().mockResolvedValue([
+            window.electronAPI.numberOneRunsFetch = vi.fn().mockResolvedValue([
                 {date: '1985-04-20', artiste: 'Goldman', titre: 'Je te donne', semaines: 2, trackId: null},
                 {date: '1985-07-06', artiste: 'Goldman', titre: 'Je te donne', semaines: 1, trackId: 't1'},
             ]);
@@ -509,7 +509,7 @@ describe('TrackScreen', () => {
         });
 
         it('does not show the number one fields and edits from the raw track without sending derived fields', async () => {
-            window.electronAPI.numberOneRunsFetch = jest.fn().mockResolvedValue([
+            window.electronAPI.numberOneRunsFetch = vi.fn().mockResolvedValue([
                 {date: '1985-04-20', artiste: 'Goldman', titre: 'Je te donne', semaines: 3, trackId: 't1'},
             ]);
             render(<TrackScreen kind="musique"/>);

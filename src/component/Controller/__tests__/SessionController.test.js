@@ -5,10 +5,10 @@ import SessionController from '../SessionController';
 describe('SessionController', () => {
     beforeEach(() => {
         window.electronAPI = {
-            trackChange: jest.fn(),
-            sessionNext: jest.fn(),
-            sessionPrevious: jest.fn(),
-            sessionToStep: jest.fn(),
+            trackChange: vi.fn(),
+            sessionNext: vi.fn(),
+            sessionPrevious: vi.fn(),
+            sessionToStep: vi.fn(),
         };
         delete window.session;
     });
@@ -88,7 +88,7 @@ describe('SessionController', () => {
 
 describe('SessionController - stop session', () => {
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn(), sessionStop: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn(), sessionStop: vi.fn()};
     });
     afterEach(() => {
         delete window.session;
@@ -140,7 +140,7 @@ describe('SessionController - stop session', () => {
 
 describe('SessionController - Enter key', () => {
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn(), sessionStop: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn(), sessionStop: vi.fn()};
     });
     afterEach(() => {
         delete window.session;

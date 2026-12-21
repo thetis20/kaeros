@@ -6,8 +6,8 @@ import {toFileUrl} from '../../../lib/mediaUrl';
 const seg = (start, end) => ({startOffsetMs: start, endOffsetMs: end, fadeInMs: 1000, fadeOutMs: 1000});
 
 function renderDialog(value = {}, props = {}) {
-    const onValidate = jest.fn();
-    const onClose = jest.fn();
+    const onValidate = vi.fn();
+    const onClose = vi.fn();
     const utils = render(<DubbingCutDialog value={{id: 'step-1', src: '/a.mp4', segments: [seg(0, 5000)], ...value}} onValidate={onValidate} onClose={onClose} {...props}/>);
     return {onValidate, onClose, ...utils};
 }
@@ -34,8 +34,8 @@ describe('DubbingCutDialog', () => {
 
     beforeEach(() => {
         window.electronAPI = {
-            dubbingCut: jest.fn().mockResolvedValue('/cut.mp4'),
-            dubbingVideoInfo: jest.fn().mockResolvedValue({fps: 25}),
+            dubbingCut: vi.fn().mockResolvedValue('/cut.mp4'),
+            dubbingVideoInfo: vi.fn().mockResolvedValue({fps: 25}),
         };
     });
 
@@ -151,8 +151,8 @@ describe('DubbingCutDialog', () => {
     });
 
     function mockPlayback(video) {
-        video.play = jest.fn(() => Promise.resolve());
-        video.pause = jest.fn();
+        video.play = vi.fn(() => Promise.resolve());
+        video.pause = vi.fn();
     }
 
     function timeUpdate(video, seconds) {
@@ -350,7 +350,7 @@ describe('DubbingCutDialog', () => {
     });
 
     it('locks the whole dialog and pauses playback while cutting', async () => {
-        window.electronAPI.dubbingCut = jest.fn(() => new Promise(() => {}));
+        window.electronAPI.dubbingCut = vi.fn(() => new Promise(() => {}));
         renderDialog({segments: [seg(0, 5000), seg(10000, 12000)]});
         const video = loadMetadata(60);
         mockPlayback(video);

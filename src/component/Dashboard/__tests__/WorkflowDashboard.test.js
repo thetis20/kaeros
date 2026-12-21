@@ -5,10 +5,10 @@ import WorkflowDashboard from '../WorkflowDashboard';
 describe('WorkflowDashboard', () => {
     beforeEach(() => {
         window.electronAPI = {
-            workflowFetch: jest.fn(),
-            workflowRemove: jest.fn(),
-            themeFetch: jest.fn(),
-            sessionPlay: jest.fn(),
+            workflowFetch: vi.fn(),
+            workflowRemove: vi.fn(),
+            themeFetch: vi.fn(),
+            sessionPlay: vi.fn(),
         };
     });
 
@@ -19,7 +19,7 @@ describe('WorkflowDashboard', () => {
     }
 
     it('calls onCreateNew when the create button is clicked', () => {
-        const onCreateNew = jest.fn();
+        const onCreateNew = vi.fn();
         render(<WorkflowDashboard onCreateNew={onCreateNew} onEditWorkflow={() => {}}/>);
         fireEvent.click(screen.getByRole('button', {name: /Créer une session/}));
 
@@ -35,7 +35,7 @@ describe('WorkflowDashboard', () => {
     });
 
     it('calls onEditWorkflow with the workflow when its Modifier button is clicked', () => {
-        const onEditWorkflow = jest.fn();
+        const onEditWorkflow = vi.fn();
         render(<WorkflowDashboard onEditWorkflow={onEditWorkflow} onCreateNew={() => {}}/>);
         const workflow = {id: 'wf-1', name: 'Remise des diplômes'};
         seedWorkflows([workflow]);

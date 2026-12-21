@@ -4,11 +4,11 @@ import BattleRoyalTrack from '../../../entity/BattleRoyalTrack';
 
 describe('BattleRoyalStepController', () => {
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn()};
     });
 
     it('renders a plain clickable row when it is not the current step', () => {
-        const session = {index: 0, toStep: jest.fn()};
+        const session = {index: 0, toStep: vi.fn()};
         const {container} = render(<BattleRoyalStepController session={session} step={{id: 's1', name: 'BR Round'}} index={2}/>);
 
         const item = container.querySelector('.step-row');
@@ -24,7 +24,7 @@ describe('BattleRoyalStepController', () => {
                 {id: 'p2', name: 'Bob', score: 0, enabled: false},
             ],
         });
-        const session = {index: 0, track, toStep: jest.fn()};
+        const session = {index: 0, track, toStep: vi.fn()};
         const {container} = render(<BattleRoyalStepController session={session} step={{id: 's1', name: 'BR Round'}} index={0}/>);
 
         expect(container.querySelector('.step-row').className).toContain('current');
@@ -36,7 +36,7 @@ describe('BattleRoyalStepController', () => {
         const track = new BattleRoyalTrack({
             players: [{id: 'p1', name: 'Alice', score: 0, enabled: false}],
         });
-        const session = {index: 0, track, toStep: jest.fn()};
+        const session = {index: 0, track, toStep: vi.fn()};
         render(<BattleRoyalStepController session={session} step={{id: 's1', name: 'BR Round'}} index={0}/>);
 
         const incrementButton = screen.getByRole('button', {name: 'increment'});
@@ -49,7 +49,7 @@ describe('BattleRoyalStepController', () => {
         const track = new BattleRoyalTrack({
             players: [{id: 'p1', name: 'Alice', score: 0, enabled: true}],
         });
-        const session = {index: 0, track, toStep: jest.fn()};
+        const session = {index: 0, track, toStep: vi.fn()};
         render(<BattleRoyalStepController session={session} step={{id: 's1', name: 'BR Round'}} index={0}/>);
 
         const incrementButton = screen.getByRole('button', {name: 'increment'});
@@ -65,7 +65,7 @@ describe('BattleRoyalStepController', () => {
                 {id: 'p2', name: 'Bob', score: 0, enabled: false},
             ],
         });
-        const session = {index: 0, track, toStep: jest.fn()};
+        const session = {index: 0, track, toStep: vi.fn()};
         render(<BattleRoyalStepController session={session} step={{id: 's1', name: 'BR Round'}} index={0}/>);
 
         const incrementAlice = screen.getAllByRole('button', {name: 'increment'})[0];
@@ -86,7 +86,7 @@ describe('BattleRoyalStepController', () => {
                 {id: 'p2', name: 'Bob', score: 0, enabled: false},
             ],
         });
-        const session = {index: 0, track, toStep: jest.fn()};
+        const session = {index: 0, track, toStep: vi.fn()};
         render(<BattleRoyalStepController session={session} step={{id: 's1', name: 'BR Round'}} index={0}/>);
 
         const disableButtons = screen.getAllByRole('button', {name: 'disable'});

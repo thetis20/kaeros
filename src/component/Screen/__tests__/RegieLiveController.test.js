@@ -22,7 +22,7 @@ describe('RegieLiveController', () => {
 
 describe('RegieLiveController - video tab', () => {
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn()};
     });
     afterEach(() => {
         delete window.session;
@@ -78,7 +78,7 @@ describe('RegieLiveController - video tab', () => {
 
 describe('RegieLiveController - dubbing-video tab', () => {
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn()};
     });
     afterEach(() => {
         delete window.session;
@@ -122,7 +122,7 @@ describe('RegieLiveController - dubbing-video tab', () => {
 
 describe('RegieLiveController - time tab', () => {
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn()};
     });
     afterEach(() => {
         delete window.session;
@@ -170,7 +170,7 @@ describe('RegieLiveController - time tab', () => {
 
 describe('RegieLiveController - battle-royal tab', () => {
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn()};
     });
     afterEach(() => {
         delete window.session;
@@ -212,7 +212,7 @@ describe('RegieLiveController - dubbing-video reveal', () => {
     };
 
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn()};
     });
     afterEach(() => {
         delete window.session;

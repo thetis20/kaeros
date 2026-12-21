@@ -4,7 +4,7 @@ import DubbingVideoTrack from '../../../../entity/DubbingVideoTrack';
 
 describe('RunningDubbingVideo', () => {
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn()};
     });
 
     it('pauses the track when the video finishes playing', () => {
@@ -17,7 +17,7 @@ describe('RunningDubbingVideo', () => {
     });
 
     it('syncs currentTime/duration over IPC once per second, relative to the extract window, so the regie panel reflects real playback progress', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const track = new DubbingVideoTrack({
             src: '/tmp/video.mp4',
             paused: false,
@@ -30,25 +30,25 @@ describe('RunningDubbingVideo', () => {
         Object.defineProperty(video, 'duration', {value: 120, configurable: true});
 
         act(() => {
-            jest.advanceTimersByTime(1000);
+            vi.advanceTimersByTime(1000);
         });
 
         // startSec = 5, endSec = 115 => relative currentTime = 10 - 5 = 5, relative duration = 115 - 5 = 110
         expect(window.electronAPI.trackChange).toHaveBeenCalledWith({currentTime: 5, duration: 110});
-        jest.useRealTimers();
+        vi.useRealTimers();
     });
 
     it('skips the IPC sync while video metadata (duration) has not loaded yet', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         const track = new DubbingVideoTrack({src: '/tmp/video.mp4', paused: false});
         render(<RunningDubbingVideo track={track}/>);
 
         act(() => {
-            jest.advanceTimersByTime(1000);
+            vi.advanceTimersByTime(1000);
         });
 
         expect(window.electronAPI.trackChange).not.toHaveBeenCalled();
-        jest.useRealTimers();
+        vi.useRealTimers();
     });
 
     it('seeks to the extract start offset on loadedmetadata so autoPlay does not start from the beginning of the file', () => {
@@ -70,7 +70,7 @@ describe('RunningDubbingVideo', () => {
         });
         const {container} = render(<RunningDubbingVideo track={track}/>);
         const video = container.querySelector('video');
-        const pauseSpy = jest.spyOn(video, 'pause').mockImplementation(() => {});
+        const pauseSpy = vi.spyOn(video, 'pause').mockImplementation(() => {});
         Object.defineProperty(video, 'currentTime', {value: 10, configurable: true});
 
         fireEvent.timeUpdate(video);
@@ -83,7 +83,7 @@ describe('RunningDubbingVideo', () => {
         const track = new DubbingVideoTrack({src: '/tmp/video.mp4', paused: false, startOffsetMs: 0, endOffsetMs: null});
         const {container} = render(<RunningDubbingVideo track={track}/>);
         const video = container.querySelector('video');
-        const pauseSpy = jest.spyOn(video, 'pause').mockImplementation(() => {});
+        const pauseSpy = vi.spyOn(video, 'pause').mockImplementation(() => {});
         Object.defineProperty(video, 'currentTime', {value: 99999, configurable: true});
         Object.defineProperty(video, 'duration', {value: 120, configurable: true});
 

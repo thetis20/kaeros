@@ -29,7 +29,7 @@ const events = {
 };
 
 function setup(props = {}) {
-    const onDateChange = jest.fn();
+    const onDateChange = vi.fn();
     render(<RegieACetteDate date="2024-07-01" onDateChange={onDateChange} data={day} loading={false} error={null} events={events} status={status} {...props}/>);
     return onDateChange;
 }

@@ -3,7 +3,7 @@ import useTags from '../useTags';
 
 describe('useTags', () => {
     beforeEach(() => {
-        window.electronAPI = {tagFetch: jest.fn()};
+        window.electronAPI = {tagFetch: vi.fn()};
     });
 
     it('starts empty and requests tags on mount', () => {

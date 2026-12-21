@@ -12,11 +12,11 @@ describe('ExportDialog', () => {
     let onExported;
 
     beforeEach(() => {
-        onClose = jest.fn();
-        onExported = jest.fn();
+        onClose = vi.fn();
+        onExported = vi.fn();
         window.electronAPI = {
-            dataExportOptions: jest.fn().mockResolvedValue(FULL),
-            dataExport: jest.fn(),
+            dataExportOptions: vi.fn().mockResolvedValue(FULL),
+            dataExport: vi.fn(),
         };
     });
 

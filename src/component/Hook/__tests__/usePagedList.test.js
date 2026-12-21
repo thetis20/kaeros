@@ -5,7 +5,7 @@ const result = (over = {}) => ({items: [{id: 1}], total: 120, page: 1, pageSize:
 
 describe('usePagedList', () => {
     it('loads the first page and exposes the totals', async () => {
-        const fetcher = jest.fn().mockResolvedValue(result());
+        const fetcher = vi.fn().mockResolvedValue(result());
         const {result: hook} = renderHook(() => usePagedList(fetcher, 'x-change', {query: '', year: null, tag: null}));
 
         await waitFor(() => expect(hook.current.loading).toBe(false));
@@ -18,27 +18,27 @@ describe('usePagedList', () => {
     });
 
     it('debounces the text search', async () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
         try {
-            const fetcher = jest.fn().mockResolvedValue(result());
+            const fetcher = vi.fn().mockResolvedValue(result());
             const {rerender} = renderHook(({query}) => usePagedList(fetcher, null, {query}), {initialProps: {query: ''}});
             await act(async () => { await Promise.resolve(); });
             expect(fetcher).toHaveBeenCalledTimes(1);
 
             rerender({query: 'a'});
             rerender({query: 'ab'});
-            act(() => { jest.advanceTimersByTime(200); });
+            act(() => { vi.advanceTimersByTime(200); });
             expect(fetcher).toHaveBeenCalledTimes(1);
-            await act(async () => { jest.advanceTimersByTime(100); });
+            await act(async () => { vi.advanceTimersByTime(100); });
             expect(fetcher).toHaveBeenCalledTimes(2);
             expect(fetcher).toHaveBeenLastCalledWith({query: 'ab', year: null, tag: null, page: 1});
         } finally {
-            jest.useRealTimers();
+            vi.useRealTimers();
         }
     });
 
     it('goes back to page 1 when a filter changes', async () => {
-        const fetcher = jest.fn().mockImplementation(({page}) => Promise.resolve(result({page})));
+        const fetcher = vi.fn().mockImplementation(({page}) => Promise.resolve(result({page})));
         const {result: hook, rerender} = renderHook(({year}) => usePagedList(fetcher, null, {year}), {initialProps: {year: null}});
         await waitFor(() => expect(hook.current.loading).toBe(false));
 
@@ -54,7 +54,7 @@ describe('usePagedList', () => {
 
     it('ignores a stale response', async () => {
         let resolveFirst;
-        const fetcher = jest.fn()
+        const fetcher = vi.fn()
             .mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }))
             .mockResolvedValue(result({items: [{id: 'new'}]}));
         const {result: hook, rerender} = renderHook(({year}) => usePagedList(fetcher, null, {year}), {initialProps: {year: null}});
@@ -67,7 +67,7 @@ describe('usePagedList', () => {
     });
 
     it('reloads on the change event', async () => {
-        const fetcher = jest.fn().mockResolvedValue(result());
+        const fetcher = vi.fn().mockResolvedValue(result());
         const {result: hook} = renderHook(() => usePagedList(fetcher, 'x-change', {}));
         await waitFor(() => expect(hook.current.loading).toBe(false));
 
@@ -77,7 +77,7 @@ describe('usePagedList', () => {
     });
 
     it('follows the page number returned by the server', async () => {
-        const fetcher = jest.fn().mockImplementation(({page}) => Promise.resolve(result({page: Math.min(page, 3)})));
+        const fetcher = vi.fn().mockImplementation(({page}) => Promise.resolve(result({page: Math.min(page, 3)})));
         const {result: hook} = renderHook(() => usePagedList(fetcher, null, {}));
         await waitFor(() => expect(hook.current.loading).toBe(false));
 
@@ -89,7 +89,7 @@ describe('usePagedList', () => {
 
     it('exposes the error when the fetch rejects', async () => {
         const failure = new Error('boom');
-        const fetcher = jest.fn().mockRejectedValue(failure);
+        const fetcher = vi.fn().mockRejectedValue(failure);
         const {result: hook} = renderHook(() => usePagedList(fetcher, null, {}));
 
         await waitFor(() => expect(hook.current.error).toBe(failure));

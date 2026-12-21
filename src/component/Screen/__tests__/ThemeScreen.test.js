@@ -7,12 +7,12 @@ const noel = {id: 'th-1', name: 'Noël', imageBackground: '/tmp/noel image.png',
 describe('ThemeScreen', () => {
     beforeEach(() => {
         window.electronAPI = {
-            themeFetch: jest.fn(),
-            themeSave: jest.fn().mockResolvedValue(undefined),
-            themeRemove: jest.fn().mockResolvedValue(undefined),
+            themeFetch: vi.fn(),
+            themeSave: vi.fn().mockResolvedValue(undefined),
+            themeRemove: vi.fn().mockResolvedValue(undefined),
         };
-        global.URL.createObjectURL = jest.fn(() => 'blob:preview');
-        global.URL.revokeObjectURL = jest.fn();
+        global.URL.createObjectURL = vi.fn(() => 'blob:preview');
+        global.URL.revokeObjectURL = vi.fn();
     });
 
     function seed(themes) {

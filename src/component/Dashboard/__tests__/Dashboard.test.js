@@ -2,9 +2,9 @@ import '../../../lib/i18n';
 import {render, screen, fireEvent, act} from '@testing-library/react';
 import Dashboard from '../Dashboard';
 
-jest.mock('../../Screen/RegieScreen', () => function FakeRegieScreen() { return <div>regie-stub</div>; });
-jest.mock('../../Screen/TrackScreen', () => function FakeTrackScreen({kind}) { return <div>{kind}-stub</div>; });
-jest.mock('../WorkflowDashboard', () => function FakeWorkflowDashboard({onCreateNew, onEditWorkflow}) {
+vi.mock('../../Screen/RegieScreen', () => ({default: function FakeRegieScreen() { return <div>regie-stub</div>; }}));
+vi.mock('../../Screen/TrackScreen', () => ({default: function FakeTrackScreen({kind}) { return <div>{kind}-stub</div>; }}));
+vi.mock('../WorkflowDashboard', () => ({default: function FakeWorkflowDashboard({onCreateNew, onEditWorkflow}) {
     return (
         <div>
             sessions-stub
@@ -12,19 +12,19 @@ jest.mock('../WorkflowDashboard', () => function FakeWorkflowDashboard({onCreate
             <button onClick={() => onEditWorkflow({id: 'wf-9'})}>fake-edit</button>
         </div>
     );
-});
-jest.mock('../../Screen/SessionCreationScreen', () => function FakeSessionCreationScreen({workflowId, onDone}) {
+}}));
+vi.mock('../../Screen/SessionCreationScreen', () => ({default: function FakeSessionCreationScreen({workflowId, onDone}) {
     return (
         <div>
             creation-stub:{String(workflowId)}
             <button onClick={onDone}>fake-done</button>
         </div>
     );
-});
+}}));
 
 describe('Dashboard', () => {
     beforeEach(() => {
-        window.electronAPI = {workflowFetch: jest.fn(), trackPlay: jest.fn(), trackEnd: jest.fn()};
+        window.electronAPI = {workflowFetch: vi.fn(), trackPlay: vi.fn(), trackEnd: vi.fn()};
         delete window.session;
     });
 

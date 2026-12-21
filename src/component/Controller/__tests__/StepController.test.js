@@ -3,7 +3,7 @@ import StepController from '../StepController';
 
 describe('StepController', () => {
     function buildSession(index) {
-        return {index, toStep: jest.fn()};
+        return {index, toStep: vi.fn()};
     }
 
     it('renders the step name', () => {
@@ -43,7 +43,7 @@ describe('StepController', () => {
     });
 
     it('delegates battle-royal steps to BattleRoyalStepController', () => {
-        const session = {index: 0, track: {players: []}, toStep: jest.fn()};
+        const session = {index: 0, track: {players: []}, toStep: vi.fn()};
         const {container} = render(<StepController session={session} step={{id: 's4', name: 'BR', type: 'battle-royal'}} index={0}/>);
 
         expect(screen.getByText('BR')).toBeTruthy();

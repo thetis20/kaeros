@@ -2,7 +2,7 @@ import DubbingVideoTrack, {STATUS_DESCRIPTION, STATUS_RUNNING, STATUS_REVEAL} fr
 
 describe('DubbingVideoTrack', () => {
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn()};
     });
 
     it('defaults paused to false and status to STATUS_DESCRIPTION when absent', () => {

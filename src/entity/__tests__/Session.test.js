@@ -8,11 +8,11 @@ import BattleRoyalTrack from '../BattleRoyalTrack';
 describe('Session', () => {
     beforeEach(() => {
         window.electronAPI = {
-            trackChange: jest.fn(),
-            sessionNext: jest.fn(),
-            sessionPrevious: jest.fn(),
-            sessionToStep: jest.fn(),
-            sessionStop: jest.fn(),
+            trackChange: vi.fn(),
+            sessionNext: vi.fn(),
+            sessionPrevious: vi.fn(),
+            sessionToStep: vi.fn(),
+            sessionStop: vi.fn(),
         };
     });
 

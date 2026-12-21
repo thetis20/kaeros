@@ -3,7 +3,7 @@ import useHistoricalDataStatus from '../useHistoricalDataStatus';
 
 describe('useHistoricalDataStatus', () => {
     beforeEach(() => {
-        window.electronAPI = {historicalDataStatus: jest.fn().mockResolvedValue({imported: false, manifest: null})};
+        window.electronAPI = {historicalDataStatus: vi.fn().mockResolvedValue({imported: false, manifest: null})};
     });
 
     it('is null while loading then exposes the status', async () => {

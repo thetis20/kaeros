@@ -10,7 +10,7 @@ const tags = [
 
 describe('TagMultiSelect', () => {
     beforeEach(() => {
-        window.electronAPI = {tagCreate: jest.fn()};
+        window.electronAPI = {tagCreate: vi.fn()};
     });
 
     it('shows the selected tags as removable pills', () => {
@@ -22,7 +22,7 @@ describe('TagMultiSelect', () => {
     });
 
     it('removes a tag from the selection when its pill remove button is clicked', () => {
-        const onChange = jest.fn();
+        const onChange = vi.fn();
         render(<TagMultiSelect tags={tags} value={['tag1', 'tag2']} onChange={onChange}/>);
 
         fireEvent.click(screen.getByRole('button', {name: 'Retirer Musique'}));
@@ -41,7 +41,7 @@ describe('TagMultiSelect', () => {
     });
 
     it('adds an existing tag to the selection when clicked in the dropdown', () => {
-        const onChange = jest.fn();
+        const onChange = vi.fn();
         render(<TagMultiSelect tags={tags} value={[]} onChange={onChange}/>);
 
         fireEvent.focus(screen.getByPlaceholderText('Rechercher ou créer un tag'));
@@ -64,7 +64,7 @@ describe('TagMultiSelect', () => {
     });
 
     it('creates a new tag via electronAPI and auto-selects it once it appears in tags', () => {
-        const onChange = jest.fn();
+        const onChange = vi.fn();
         const {rerender} = render(<TagMultiSelect tags={tags} value={[]} onChange={onChange}/>);
         const input = screen.getByPlaceholderText('Rechercher ou créer un tag');
 
@@ -84,7 +84,7 @@ describe('TagMultiSelect', () => {
     });
 
     it('calls onCreate instead of electronAPI.tagCreate when provided', () => {
-        const onCreate = jest.fn();
+        const onCreate = vi.fn();
         render(<TagMultiSelect tags={tags} value={[]} onChange={() => {}} onCreate={onCreate}/>);
         const input = screen.getByPlaceholderText('Rechercher ou créer un tag');
 
@@ -100,7 +100,7 @@ describe('TagMultiSelect', () => {
 
 describe('TagMultiSelect Escape', () => {
     it('closes the suggestions on Escape without letting the key reach a parent', () => {
-        const onParentKeyDown = jest.fn();
+        const onParentKeyDown = vi.fn();
         render(<div onKeyDown={onParentKeyDown}><TagMultiSelect tags={tags} value={[]} onChange={() => {}}/></div>);
         const input = screen.getByPlaceholderText('Rechercher ou créer un tag');
 
@@ -114,7 +114,7 @@ describe('TagMultiSelect Escape', () => {
     });
 
     it('lets Escape reach a parent once the suggestions are closed', () => {
-        const onParentKeyDown = jest.fn();
+        const onParentKeyDown = vi.fn();
         render(<div onKeyDown={onParentKeyDown}><TagMultiSelect tags={tags} value={[]} onChange={() => {}}/></div>);
         const input = screen.getByPlaceholderText('Rechercher ou créer un tag');
 

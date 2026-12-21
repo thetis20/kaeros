@@ -1,5 +1,5 @@
 const fs = require('fs');
-const archiver = require('archiver');
+const {ZipArchive} = require('archiver');
 
 class ArchiverZipWriter {
     /**
@@ -13,7 +13,7 @@ class ArchiverZipWriter {
         try {
             await new Promise((resolve, reject) => {
                 const output = fs.createWriteStream(tmpPath);
-                const archive = archiver('zip', {zlib: {level: 0}, store: true});
+                const archive = new ZipArchive({zlib: {level: 0}, store: true});
                 output.on('close', resolve);
                 output.on('error', reject);
                 archive.on('error', reject);

@@ -32,13 +32,13 @@ describe('mediaProbe', () => {
     let realCreateElement;
 
     beforeEach(() => {
-        global.URL.createObjectURL = jest.fn(() => 'blob:mock-url');
-        global.URL.revokeObjectURL = jest.fn();
+        global.URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+        global.URL.revokeObjectURL = vi.fn();
         realCreateElement = document.createElement.bind(document);
     });
 
     afterEach(() => {
-        jest.restoreAllMocks();
+        vi.restoreAllMocks();
         delete global.Image;
         delete global.Audio;
     });
@@ -46,7 +46,7 @@ describe('mediaProbe', () => {
     describe('probeOne', () => {
         it('resolves ok when the image fires load', async () => {
             const fakeImage = new FakeElement();
-            global.Image = jest.fn(() => fakeImage);
+            global.Image = vi.fn(function () { return fakeImage; });
 
             const promise = probeOne({src: '/tmp/img.png', type: 'image'});
             fakeImage.trigger('load');
@@ -56,7 +56,7 @@ describe('mediaProbe', () => {
 
         it('resolves decode-failed when the element fires error', async () => {
             const fakeImage = new FakeElement();
-            global.Image = jest.fn(() => fakeImage);
+            global.Image = vi.fn(function () { return fakeImage; });
 
             const promise = probeOne({src: '/tmp/img.png', type: 'image'});
             fakeImage.trigger('error');
@@ -65,22 +65,22 @@ describe('mediaProbe', () => {
         });
 
         it('resolves timeout when nothing fires before the delay', async () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
             const fakeVideo = new FakeElement();
-            jest.spyOn(document, 'createElement').mockImplementation((tag) => (
+            vi.spyOn(document, 'createElement').mockImplementation((tag) => (
                 tag === 'video' ? fakeVideo : realCreateElement(tag)
             ));
 
             const promise = probeOne({src: '/tmp/video.mp4', type: 'video'}, {timeoutMs: 8000});
-            jest.advanceTimersByTime(8000);
+            vi.advanceTimersByTime(8000);
 
             await expect(promise).resolves.toEqual({code: 'timeout'});
-            jest.useRealTimers();
+            vi.useRealTimers();
         });
 
         it('uses loadedmetadata (not load) as the success event for audio/video', async () => {
             const fakeAudio = new FakeElement();
-            global.Audio = jest.fn(() => fakeAudio);
+            global.Audio = vi.fn(function () { return fakeAudio; });
 
             const promise = probeOne({src: '/tmp/track.mp3', type: 'audio'});
             fakeAudio.trigger('load');
@@ -91,7 +91,7 @@ describe('mediaProbe', () => {
 
         it('probes a File via a blob URL instead of the file:// path when one is provided', async () => {
             const fakeAudio = new FakeElement();
-            global.Audio = jest.fn(() => fakeAudio);
+            global.Audio = vi.fn(function () { return fakeAudio; });
             const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
 
             const promise = probeOne({file, type: 'audio'});
@@ -105,7 +105,7 @@ describe('mediaProbe', () => {
 
         it('cleans up listeners, src and the blob URL once settled', async () => {
             const fakeAudio = new FakeElement();
-            global.Audio = jest.fn(() => fakeAudio);
+            global.Audio = vi.fn(function () { return fakeAudio; });
             const file = new File(['sound'], 'track.mp3', {type: 'audio/mpeg'});
 
             const promise = probeOne({file, type: 'audio'});
@@ -119,7 +119,7 @@ describe('mediaProbe', () => {
         });
 
         it('never rejects, even when element creation throws', async () => {
-            global.Image = jest.fn(() => {
+            global.Image = vi.fn(function () {
                 throw new Error('boom');
             });
 
@@ -132,7 +132,7 @@ describe('mediaProbe', () => {
 
         beforeEach(() => {
             fakeVideo = new FakeElement();
-            jest.spyOn(document, 'createElement').mockImplementation((tag) => (
+            vi.spyOn(document, 'createElement').mockImplementation((tag) => (
                 tag === 'video' ? fakeVideo : realCreateElement(tag)
             ));
         });
@@ -162,12 +162,12 @@ describe('mediaProbe', () => {
         });
 
         it('resolves null on timeout', async () => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
             const promise = probeDurationMs({src: '/tmp/video.mp4'}, {timeoutMs: 500});
-            jest.advanceTimersByTime(500);
+            vi.advanceTimersByTime(500);
 
             await expect(promise).resolves.toBeNull();
-            jest.useRealTimers();
+            vi.useRealTimers();
         });
 
         it('probes a File via a blob URL and cleans up once settled', async () => {
@@ -200,7 +200,7 @@ describe('mediaProbe', () => {
         it('preserves input order in the output regardless of resolution order', async () => {
             const fakeElements = [new FakeElement(), new FakeElement(), new FakeElement()];
             let callIndex = 0;
-            global.Audio = jest.fn(() => fakeElements[callIndex++]);
+            global.Audio = vi.fn(function () { return fakeElements[callIndex++]; });
 
             const items = [
                 {id: 'a', src: '/tmp/a.mp3', type: 'audio'},
@@ -227,7 +227,7 @@ describe('mediaProbe', () => {
 
         it('bounds concurrency: only `concurrency` probes run at a time', async () => {
             const createdElements = [];
-            global.Audio = jest.fn(() => {
+            global.Audio = vi.fn(function () {
                 const el = new FakeElement();
                 createdElements.push(el);
                 return el;

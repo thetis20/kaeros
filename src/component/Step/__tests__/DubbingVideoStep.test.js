@@ -3,7 +3,7 @@ import {render, screen, fireEvent, waitFor, act} from '@testing-library/react';
 import DubbingVideoStep, {validate} from '../DubbingVideoStep';
 import {probeDurationMs} from '../../../lib/mediaProbe';
 
-jest.mock('../../../lib/mediaProbe');
+vi.mock('../../../lib/mediaProbe');
 
 
 describe('DubbingVideoStep validate()', () => {
@@ -59,8 +59,8 @@ describe('DubbingVideoStep component', () => {
 
     function renderStep(overrides = {}) {
         const value = {id: 'step-1', ...overrides};
-        const setValue = jest.fn();
-        const setErrors = jest.fn();
+        const setValue = vi.fn();
+        const setErrors = vi.fn();
         const errors = overrides.errors || {};
         const utils = render(<DubbingVideoStep value={value} setValue={setValue} errors={errors} setErrors={setErrors}/>);
         return {value, setValue, setErrors, errors, ...utils};
@@ -175,7 +175,7 @@ describe('DubbingVideoStep component', () => {
     });
 
     it('stores segments and cutSrc when the dialog is validated, and clears their errors', async () => {
-        window.electronAPI = {dubbingCut: jest.fn().mockResolvedValue('/cut.mp4')};
+        window.electronAPI = {dubbingCut: vi.fn().mockResolvedValue('/cut.mp4')};
         const segment = {startOffsetMs: 0, endOffsetMs: 5000, fadeInMs: 1000, fadeOutMs: 1000};
         const {setValue, setErrors} = renderStep({file: {name: 'a.mp4'}, segments: [segment], errors: {segments: 'x', cut: 'y'}});
         fireEvent.click(screen.getByLabelText('Configurer le découpage'));
@@ -187,7 +187,7 @@ describe('DubbingVideoStep component', () => {
     });
 
     it('forgets the original once the cut is validated: src becomes the cut file over one full segment', async () => {
-        window.electronAPI = {dubbingCut: jest.fn().mockResolvedValue('/cut.mp4')};
+        window.electronAPI = {dubbingCut: vi.fn().mockResolvedValue('/cut.mp4')};
         const segments = [
             {startOffsetMs: 0, endOffsetMs: 5000, fadeInMs: 1000, fadeOutMs: 1000},
             {startOffsetMs: 10000, endOffsetMs: 12000, fadeInMs: 500, fadeOutMs: 0},
@@ -204,7 +204,7 @@ describe('DubbingVideoStep component', () => {
 
     it('keeps the time at the cut duration after the cut file is probed', async () => {
         probeDurationMs.mockResolvedValue(7000);
-        const setValue = jest.fn();
+        const setValue = vi.fn();
         const full = {startOffsetMs: 0, endOffsetMs: 7000, fadeInMs: 0, fadeOutMs: 0};
         const before = {id: 'step-1', src: '/a.mp4', time: '', segments: [{startOffsetMs: 0, endOffsetMs: 5000}, {startOffsetMs: 10000, endOffsetMs: 12000}]};
         const {rerender} = render(<DubbingVideoStep value={before} setValue={setValue}/>);
@@ -241,7 +241,7 @@ describe('DubbingVideoStep component', () => {
 
     it('keeps the saved time of an existing step until its segments change', async () => {
         probeDurationMs.mockResolvedValue(200000);
-        const setValue = jest.fn();
+        const setValue = vi.fn();
         const base = {id: 'step-1', file: {name: 'clip.mp4'}, time: '5min', segments: [{startOffsetMs: 0, endOffsetMs: 200000}]};
         const {rerender} = render(<DubbingVideoStep value={base} setValue={setValue}/>);
         await act(async () => {});
@@ -264,7 +264,7 @@ describe('DubbingVideoStep component', () => {
     it.each(['step-file-step-1', 'step-reveal-file-step-1'])('clears %s after a pick so the same file can be chosen again', (id) => {
         renderStep();
         const input = document.getElementById(id);
-        const setInputValue = jest.fn();
+        const setInputValue = vi.fn();
         Object.defineProperty(input, 'value', {configurable: true, get: () => '', set: setInputValue});
         fireEvent.change(input, {target: {files: [new File(['x'], 'clip.mp4', {type: 'video/mp4'})]}});
 

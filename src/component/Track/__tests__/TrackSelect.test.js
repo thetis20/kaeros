@@ -10,7 +10,7 @@ const TRACKS = [
 ];
 
 function setup(props = {}) {
-    const onChange = jest.fn();
+    const onChange = vi.fn();
     render(<TrackSelect id="ts" tracks={TRACKS} value={null} onChange={onChange} {...props}/>);
     const input = screen.queryByPlaceholderText('Rechercher une musique');
     if (input) fireEvent.focus(input);

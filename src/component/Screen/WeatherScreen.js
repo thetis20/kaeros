@@ -141,7 +141,7 @@ function WeatherScreen({ guardRef }) {
             {open && (
                 <FormDialog title={editing ? t('weatherScreen.formEdit', { date: formatDate(form.date) }) : t('weatherScreen.formAdd')} dirty={dirty} onSave={save} onClose={cancel}>
                     {({ requestClose }) => (
-                        <form onSubmit={(e) => { e.preventDefault(); save(); }}>
+                        <form noValidate onSubmit={(e) => { e.preventDefault(); save(); }}>
                             <Field id="weather-date" label={t('weatherScreen.date')} type="date" min={MIN_DATE} max={today} disabled={editing} value={form.date} onChange={(v) => change('date', v)} error={errors.date}/>
                             <Field id="weather-tmin" label={t('weatherScreen.field.tmin')} type="number" step="any" value={form.tmin} onChange={(v) => change('tmin', v)} error={errors.tmin}/>
                             <Field id="weather-tmax" label={t('weatherScreen.field.tmax')} type="number" step="any" value={form.tmax} onChange={(v) => change('tmax', v)} error={errors.tmax || errors.range}/>

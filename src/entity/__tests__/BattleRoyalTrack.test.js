@@ -2,7 +2,7 @@ import BattleRoyalTrack from '../BattleRoyalTrack';
 
 describe('BattleRoyalTrack', () => {
     beforeEach(() => {
-        window.electronAPI = {trackChange: jest.fn()};
+        window.electronAPI = {trackChange: vi.fn()};
     });
 
     const build = () => new BattleRoyalTrack({

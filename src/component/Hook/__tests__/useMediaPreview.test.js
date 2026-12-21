@@ -3,7 +3,7 @@ import useMediaPreview from '../useMediaPreview';
 
 function createMediaElement() {
     const el = document.createElement('audio');
-    el.load = jest.fn();
+    el.load = vi.fn();
     return el;
 }
 
@@ -17,14 +17,14 @@ function attach(result) {
 
 describe('useMediaPreview', () => {
     beforeEach(() => {
-        global.URL.createObjectURL = jest.fn(() => 'blob:mock-url');
-        global.URL.revokeObjectURL = jest.fn();
+        global.URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+        global.URL.revokeObjectURL = vi.fn();
     });
 
     it('seeks to the start offset and plays once metadata is loaded', () => {
         const { result } = renderHook(() => useMediaPreview());
         const mediaEl = attach(result);
-        const playSpy = jest.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
+        const playSpy = vi.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
         const file = new File(['sound'], 'track.mp3', { type: 'audio/mpeg' });
 
         act(() => {
@@ -40,8 +40,8 @@ describe('useMediaPreview', () => {
     it('pauses once currentTime reaches the end offset', () => {
         const { result } = renderHook(() => useMediaPreview());
         const mediaEl = attach(result);
-        jest.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
-        const pauseSpy = jest.spyOn(mediaEl, 'pause').mockImplementation(() => {});
+        vi.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
+        const pauseSpy = vi.spyOn(mediaEl, 'pause').mockImplementation(() => {});
         const file = new File(['video'], 'clip.mp4', { type: 'video/mp4' });
 
         act(() => {
@@ -66,8 +66,8 @@ describe('useMediaPreview', () => {
     it('never pauses when no end offset is provided', () => {
         const { result } = renderHook(() => useMediaPreview());
         const mediaEl = attach(result);
-        jest.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
-        const pauseSpy = jest.spyOn(mediaEl, 'pause').mockImplementation(() => {});
+        vi.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
+        const pauseSpy = vi.spyOn(mediaEl, 'pause').mockImplementation(() => {});
         const file = new File(['sound'], 'track.mp3', { type: 'audio/mpeg' });
 
         act(() => {
@@ -91,7 +91,7 @@ describe('useMediaPreview', () => {
             result.current.play({ file, startOffsetMs: 0 });
         });
 
-        const playSpy = jest.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
+        const playSpy = vi.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
         fireEvent(mediaEl, new Event('loadedmetadata'));
 
         expect(playSpy).toHaveBeenCalledTimes(1);
@@ -100,7 +100,7 @@ describe('useMediaPreview', () => {
     it('revokes the previous blob url when starting a new playback', () => {
         const { result } = renderHook(() => useMediaPreview());
         const mediaEl = attach(result);
-        jest.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
+        vi.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
         const file1 = new File(['sound'], 'track1.mp3', { type: 'audio/mpeg' });
         const file2 = new File(['sound'], 'track2.mp3', { type: 'audio/mpeg' });
 
@@ -119,7 +119,7 @@ describe('useMediaPreview', () => {
     it('revokes the blob url on unmount', () => {
         const { result, unmount } = renderHook(() => useMediaPreview());
         const mediaEl = attach(result);
-        jest.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
+        vi.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
         const file = new File(['sound'], 'track.mp3', { type: 'audio/mpeg' });
 
         act(() => {
@@ -140,8 +140,8 @@ describe('useMediaPreview', () => {
             result.current.play({ file, startOffsetMs: 0 });
         });
 
-        const rejectedPlayResult = { catch: jest.fn(() => rejectedPlayResult) };
-        jest.spyOn(mediaEl, 'play').mockReturnValue(rejectedPlayResult);
+        const rejectedPlayResult = { catch: vi.fn(() => rejectedPlayResult) };
+        vi.spyOn(mediaEl, 'play').mockReturnValue(rejectedPlayResult);
 
         fireEvent(mediaEl, new Event('loadedmetadata'));
 
@@ -152,9 +152,9 @@ describe('useMediaPreview', () => {
         it('calls resolveWindow with the loaded media duration only after loadedmetadata', () => {
             const { result } = renderHook(() => useMediaPreview());
             const mediaEl = attach(result);
-            jest.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
+            vi.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
             const file = new File(['sound'], 'track.mp3', { type: 'audio/mpeg' });
-            const resolveWindow = jest.fn(() => ({ startSec: 1, endSec: null }));
+            const resolveWindow = vi.fn(() => ({ startSec: 1, endSec: null }));
 
             act(() => {
                 result.current.play({ file, startOffsetMs: 250 }, resolveWindow);
@@ -171,9 +171,9 @@ describe('useMediaPreview', () => {
         it('seeks to the startSec returned by resolveWindow', () => {
             const { result } = renderHook(() => useMediaPreview());
             const mediaEl = attach(result);
-            jest.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
+            vi.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
             const file = new File(['sound'], 'track.mp3', { type: 'audio/mpeg' });
-            const resolveWindow = jest.fn(() => ({ startSec: 3.5, endSec: null }));
+            const resolveWindow = vi.fn(() => ({ startSec: 3.5, endSec: null }));
 
             act(() => {
                 result.current.play({ file, startOffsetMs: 0 }, resolveWindow);
@@ -186,10 +186,10 @@ describe('useMediaPreview', () => {
         it('pauses at the endSec returned by resolveWindow', () => {
             const { result } = renderHook(() => useMediaPreview());
             const mediaEl = attach(result);
-            jest.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
-            const pauseSpy = jest.spyOn(mediaEl, 'pause').mockImplementation(() => {});
+            vi.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
+            const pauseSpy = vi.spyOn(mediaEl, 'pause').mockImplementation(() => {});
             const file = new File(['video'], 'clip.mp4', { type: 'video/mp4' });
-            const resolveWindow = jest.fn(() => ({ startSec: 25, endSec: 30 }));
+            const resolveWindow = vi.fn(() => ({ startSec: 25, endSec: 30 }));
 
             act(() => {
                 result.current.play({ file, startOffsetMs: 0 }, resolveWindow);
@@ -208,10 +208,10 @@ describe('useMediaPreview', () => {
         it('never pauses when resolveWindow returns a null endSec', () => {
             const { result } = renderHook(() => useMediaPreview());
             const mediaEl = attach(result);
-            jest.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
-            const pauseSpy = jest.spyOn(mediaEl, 'pause').mockImplementation(() => {});
+            vi.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
+            const pauseSpy = vi.spyOn(mediaEl, 'pause').mockImplementation(() => {});
             const file = new File(['sound'], 'track.mp3', { type: 'audio/mpeg' });
-            const resolveWindow = jest.fn(() => ({ startSec: 25, endSec: null }));
+            const resolveWindow = vi.fn(() => ({ startSec: 25, endSec: null }));
 
             act(() => {
                 result.current.play({ file, startOffsetMs: 0 }, resolveWindow);
@@ -226,7 +226,7 @@ describe('useMediaPreview', () => {
         it('behaves exactly like play(value) without a resolver: seeks to the start offset', () => {
             const { result } = renderHook(() => useMediaPreview());
             const mediaEl = attach(result);
-            const playSpy = jest.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
+            const playSpy = vi.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
             const file = new File(['sound'], 'track.mp3', { type: 'audio/mpeg' });
 
             act(() => {
@@ -241,8 +241,8 @@ describe('useMediaPreview', () => {
         it('behaves exactly like play(value) without a resolver: pauses at the plain end offset', () => {
             const { result } = renderHook(() => useMediaPreview());
             const mediaEl = attach(result);
-            jest.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
-            const pauseSpy = jest.spyOn(mediaEl, 'pause').mockImplementation(() => {});
+            vi.spyOn(mediaEl, 'play').mockImplementation(() => Promise.resolve());
+            const pauseSpy = vi.spyOn(mediaEl, 'pause').mockImplementation(() => {});
             const file = new File(['video'], 'clip.mp4', { type: 'video/mp4' });
 
             act(() => {

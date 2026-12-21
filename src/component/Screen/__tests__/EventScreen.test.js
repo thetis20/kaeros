@@ -20,9 +20,9 @@ function saveViaGuard(guardRef) {
 describe('EventScreen', () => {
     beforeEach(() => {
         window.electronAPI = {
-            datedEventsList: jest.fn().mockResolvedValue(listResult()),
-            datedEventSave: jest.fn().mockResolvedValue({}),
-            datedEventRemove: jest.fn().mockResolvedValue(true),
+            datedEventsList: vi.fn().mockResolvedValue(listResult()),
+            datedEventSave: vi.fn().mockResolvedValue({}),
+            datedEventRemove: vi.fn().mockResolvedValue(true),
         };
     });
 

@@ -17,8 +17,8 @@ describe('ImageStep validate()', () => {
 describe('ImageStep component', () => {
     function renderStep(overrides = {}) {
         const value = {id: 'step-1', ...overrides};
-        const setValue = jest.fn();
-        const setErrors = jest.fn();
+        const setValue = vi.fn();
+        const setErrors = vi.fn();
         render(<ImageStep value={value} setValue={setValue} errors={overrides.errors || {}} setErrors={setErrors}/>);
         return {value, setValue, setErrors};
     }

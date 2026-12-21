@@ -5,12 +5,12 @@ import SessionCreationScreen from '../SessionCreationScreen';
 describe('SessionCreationScreen - new session, local step list', () => {
     beforeEach(() => {
         window.electronAPI = {
-            workflowFetch: jest.fn(),
-            themeFetch: jest.fn(),
-            stepFetch: jest.fn(),
-            workflowSave: jest.fn(),
-            stepSave: jest.fn(),
-            stepRemove: jest.fn(),
+            workflowFetch: vi.fn(),
+            themeFetch: vi.fn(),
+            stepFetch: vi.fn(),
+            workflowSave: vi.fn(),
+            stepSave: vi.fn(),
+            stepRemove: vi.fn(),
         };
     });
 
@@ -89,12 +89,12 @@ describe('SessionCreationScreen - new session, local step list', () => {
 describe('SessionCreationScreen - editing an existing workflow', () => {
     beforeEach(() => {
         window.electronAPI = {
-            workflowFetch: jest.fn(),
-            themeFetch: jest.fn(),
-            stepFetch: jest.fn(),
-            workflowSave: jest.fn(),
-            stepSave: jest.fn(),
-            stepRemove: jest.fn(),
+            workflowFetch: vi.fn(),
+            themeFetch: vi.fn(),
+            stepFetch: vi.fn(),
+            workflowSave: vi.fn(),
+            stepSave: vi.fn(),
+            stepRemove: vi.fn(),
         };
     });
 
@@ -136,12 +136,12 @@ describe('SessionCreationScreen - editing an existing workflow', () => {
 describe('SessionCreationScreen - saving', () => {
     beforeEach(() => {
         window.electronAPI = {
-            workflowFetch: jest.fn(),
-            themeFetch: jest.fn(),
-            stepFetch: jest.fn(),
-            workflowSave: jest.fn(),
-            stepSave: jest.fn(),
-            stepRemove: jest.fn(),
+            workflowFetch: vi.fn(),
+            themeFetch: vi.fn(),
+            stepFetch: vi.fn(),
+            workflowSave: vi.fn(),
+            stepSave: vi.fn(),
+            stepRemove: vi.fn(),
         };
     });
 
@@ -152,7 +152,7 @@ describe('SessionCreationScreen - saving', () => {
     }
 
     it('saves a new session with the chosen theme', () => {
-        render(<SessionCreationScreen workflowId={null} onDone={jest.fn()}/>);
+        render(<SessionCreationScreen workflowId={null} onDone={vi.fn()}/>);
         seedThemes([{id: 'th-1', name: 'Noël'}]);
         fireEvent.change(screen.getByLabelText('Nom de la session'), {target: {value: 'Remise des diplômes'}});
         fireEvent.change(screen.getByLabelText('Thème'), {target: {value: 'th-1'}});
@@ -163,7 +163,7 @@ describe('SessionCreationScreen - saving', () => {
     });
 
     it('saves a new session without theme as themeId null', () => {
-        render(<SessionCreationScreen workflowId={null} onDone={jest.fn()}/>);
+        render(<SessionCreationScreen workflowId={null} onDone={vi.fn()}/>);
         fireEvent.change(screen.getByLabelText('Nom de la session'), {target: {value: 'Remise des diplômes'}});
 
         fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
@@ -172,7 +172,7 @@ describe('SessionCreationScreen - saving', () => {
     });
 
     it('keeps the theme of an existing session on save and lets it be cleared', () => {
-        render(<SessionCreationScreen workflowId="wf-1" onDone={jest.fn()}/>);
+        render(<SessionCreationScreen workflowId="wf-1" onDone={vi.fn()}/>);
         seedThemes([{id: 'th-1', name: 'Noël'}]);
         act(() => {
             document.dispatchEvent(new CustomEvent('workflow-onchange', {detail: [{id: 'wf-1', name: 'Remise', color: '#378ADD', themeId: 'th-1', createdAt: '2026-01-01'}]}));
@@ -188,7 +188,7 @@ describe('SessionCreationScreen - saving', () => {
     });
 
     it('blocks save and shows a validation error when a step is invalid', () => {
-        render(<SessionCreationScreen workflowId={null} onDone={jest.fn()}/>);
+        render(<SessionCreationScreen workflowId={null} onDone={vi.fn()}/>);
         fireEvent.change(screen.getByLabelText('Nom de la session'), {target: {value: 'Remise des diplômes'}});
         fireEvent.click(screen.getByRole('button', {name: 'Image'}));
 
@@ -200,7 +200,7 @@ describe('SessionCreationScreen - saving', () => {
     });
 
     it('blocks save and shows a validation error when the session name is empty', () => {
-        render(<SessionCreationScreen workflowId={null} onDone={jest.fn()}/>);
+        render(<SessionCreationScreen workflowId={null} onDone={vi.fn()}/>);
         fireEvent.click(screen.getByRole('button', {name: 'Time'}));
 
         fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));
@@ -212,7 +212,7 @@ describe('SessionCreationScreen - saving', () => {
     });
 
     it('auto-opens a closed invalid step and shows its error when save is blocked', () => {
-        render(<SessionCreationScreen workflowId={null} onDone={jest.fn()}/>);
+        render(<SessionCreationScreen workflowId={null} onDone={vi.fn()}/>);
         fireEvent.change(screen.getByLabelText('Nom de la session'), {target: {value: 'Remise des diplômes'}});
         fireEvent.click(screen.getByRole('button', {name: 'Image'}));
 
@@ -225,7 +225,7 @@ describe('SessionCreationScreen - saving', () => {
     });
 
     it('saves a brand-new session: creates the workflow (no createdAt) then each step in order, and calls onDone', () => {
-        const onDone = jest.fn();
+        const onDone = vi.fn();
         render(<SessionCreationScreen workflowId={null} onDone={onDone}/>);
         fireEvent.change(screen.getByLabelText('Nom de la session'), {target: {value: 'Remise des diplômes'}});
         fireEvent.click(screen.getByRole('button', {name: 'Time'}));
@@ -248,7 +248,7 @@ describe('SessionCreationScreen - saving', () => {
     });
 
     it('re-saving an edited session deletes all previously-persisted steps then recreates the final list in order', () => {
-        const onDone = jest.fn();
+        const onDone = vi.fn();
         render(<SessionCreationScreen workflowId="wf-1" onDone={onDone}/>);
         act(() => {
             document.dispatchEvent(new CustomEvent('workflow-onchange', {detail: [{id: 'wf-1', name: 'Remise des diplômes', color: '#378ADD', createdAt: '2026-01-01'}]}));
@@ -293,12 +293,12 @@ describe('SessionCreationScreen - saving', () => {
 describe('SessionCreationScreen - navigation guard', () => {
     beforeEach(() => {
         window.electronAPI = {
-            workflowFetch: jest.fn(),
-            themeFetch: jest.fn(),
-            stepFetch: jest.fn(),
-            workflowSave: jest.fn(),
-            stepSave: jest.fn(),
-            stepRemove: jest.fn(),
+            workflowFetch: vi.fn(),
+            themeFetch: vi.fn(),
+            stepFetch: vi.fn(),
+            workflowSave: vi.fn(),
+            stepSave: vi.fn(),
+            stepRemove: vi.fn(),
         };
     });
 
@@ -348,7 +348,7 @@ describe('SessionCreationScreen - navigation guard', () => {
 
     it('save() returns false when the session is invalid and true (clearing dirty) when valid', () => {
         const guardRef = {current: null};
-        const onDone = jest.fn();
+        const onDone = vi.fn();
         render(<SessionCreationScreen workflowId={null} onDone={onDone} guardRef={guardRef}/>);
         fireEvent.click(screen.getByRole('button', {name: 'Time'}));
 
@@ -366,7 +366,7 @@ describe('SessionCreationScreen - navigation guard', () => {
     });
 
     it('the Enregistrer button still calls onDone after a valid save', () => {
-        const onDone = jest.fn();
+        const onDone = vi.fn();
         render(<SessionCreationScreen workflowId={null} onDone={onDone}/>);
         fireEvent.change(screen.getByLabelText('Nom de la session'), {target: {value: 'Remise des diplômes'}});
         fireEvent.click(screen.getByRole('button', {name: 'Enregistrer'}));

@@ -3,7 +3,7 @@ import useTracks from '../useTracks';
 
 describe('useTracks', () => {
     beforeEach(() => {
-        window.electronAPI = {trackFetch: jest.fn()};
+        window.electronAPI = {trackFetch: vi.fn()};
     });
 
     it('starts empty and requests tracks on mount', () => {

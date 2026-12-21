@@ -5,11 +5,11 @@ import Dashboard from '../Dashboard';
 describe('Dashboard audio integration (unmocked)', () => {
     beforeEach(() => {
         window.electronAPI = {
-            workflowFetch: jest.fn(),
-            trackFetch: jest.fn(),
-            trackPlay: jest.fn(),
-            trackEnd: jest.fn(),
-            tagFetch: jest.fn(),
+            workflowFetch: vi.fn(),
+            trackFetch: vi.fn(),
+            trackPlay: vi.fn(),
+            trackEnd: vi.fn(),
+            tagFetch: vi.fn(),
         };
         delete window.session;
     });

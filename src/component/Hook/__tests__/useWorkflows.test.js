@@ -3,7 +3,7 @@ import useWorkflows from '../useWorkflows';
 
 describe('useWorkflows', () => {
     beforeEach(() => {
-        window.electronAPI = {workflowFetch: jest.fn()};
+        window.electronAPI = {workflowFetch: vi.fn()};
     });
 
     it('starts empty and requests workflows on mount', () => {
